@@ -1,0 +1,40 @@
+---
+// Publishes tested contact routes for corrections, contributions and website defects without inventing an unmonitored address.
+// Not responsible for receiving or storing reports.
+// Reached from the footer, contribution page and email fallback.
+import ProseLayout from "@/layouts/ProseLayout.astro";
+
+const email = (import.meta.env.PUBLIC_CORRECTION_EMAIL ?? "").trim();
+---
+
+<ProseLayout
+  title="Contact — AlgSpec"
+  description="How to report a correction, contribute evidence or report a website defect. Email is published only after the inbox is monitored."
+  canonicalPath="/contact/"
+>
+  <h1>Contact</h1>
+  <p>Choose the public route that matches the request. Maintainers aim to acknowledge contributions within five business days.</p>
+  <h2>Corrections, counterexamples and evidence</h2>
+  <ul>
+    <li><a href="/contribute/#report-form">Build a report locally</a> and open the matching <a href="https://github.com/algspec/specs/issues/new/choose">specs GitHub issue form</a>.</li>
+    <li>For a proposal or full entry, follow the <a href="/contribute/#authoring">authoring guide</a> and submit a pull request against <a href="https://github.com/algspec/specs">algspec/specs</a>.</li>
+    <li>Unsure which repository owns the defect? Report it to either; maintainers can transfer or cross-link it.</li>
+  </ul>
+  <h2>Rendering, accessibility and deployment</h2>
+  <ul>
+    <li>Open a <a href="https://github.com/algspec/website/issues/new/choose">website issue</a> with the affected page and build identifier.</li>
+  </ul>
+  <h2>Email alternative</h2>
+  {email ? (
+    <p>
+      The monitored correction address is <a href={`mailto:${email}`}>{email}</a>. Use the same report template as the GitHub route and
+      never include credentials, customer data or private source.
+    </p>
+  ) : (
+    <p>
+      <strong>No email address is announced yet.</strong> The editors publish an address only after establishing and testing a monitored
+      inbox. Until then, the GitHub issue forms and the <a href="/contribute/#report-form">local report builder</a> are available.
+    </p>
+  )}
+  <p class="small muted">Do not publish private correspondence. Credit uses a public name only with permission. See <a href="/privacy/">Privacy</a>.</p>
+</ProseLayout>

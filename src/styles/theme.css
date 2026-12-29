@@ -1,0 +1,53 @@
+/* Design tokens for the AlgSpec visual system; values are defined once here and mapped to Tailwind utilities. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-rule: var(--rule);
+  --color-code: var(--code-background);
+  --color-notice: var(--notice-background);
+  --color-warning: var(--warning-background);
+  --font-app: var(--font-mono);
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #fdf5e6;
+  --foreground: #353538;
+  --accent: #1158d1;
+  --accent-foreground: #ffffff;
+  --rule: #7cadff;
+  --border: #c9b79c;
+  --control-border: #80664b;
+  --link-on-notice: #1158d1;
+  --muted: #f1e4cf;
+  --muted-foreground: #5d5147;
+  --code-background: #f4e7d2;
+  --notice-background: #f8edd9;
+  --warning-background: #fff0d4;
+  --warning-border: #a55200;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #2e1b0e;
+  --foreground: #eaedf3;
+  --accent: #617bff;
+  --accent-foreground: #0f1320;
+  --rule: #303f8a;
+  --border: #6b4a30;
+  --control-border: #a58565;
+  --link-on-notice: #9bb0ff;
+  --muted: #3a2618;
+  --muted-foreground: #d2c5b8;
+  --code-background: #3a2517;
+  --notice-background: #3b2719;
+  --warning-background: #4a2b13;
+  --warning-border: #f0a35e;
+}

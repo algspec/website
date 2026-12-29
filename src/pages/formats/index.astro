@@ -1,0 +1,21 @@
+---
+// Provides a static fallback entry to the current format reference edition.
+// Not responsible for rendering any field rules itself.
+// Reached only when a visitor types /formats/ without an edition.
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Format editions — AlgSpec"
+  description="AlgSpec format editions. Edition 1.1 is the current stable field reference."
+  canonicalPath="/formats/"
+  width="reading"
+>
+  <div class="reading-column">
+    <h1 class="page-heading">Format editions</h1>
+    <p class="page-intro">Choose a format edition. Previous editions remain under their own paths.</p>
+    <ul class="task-list">
+      <li><a href="/formats/1.1/">Algorithm Specification 1.1 — current field reference</a></li>
+    </ul>
+  </div>
+</BaseLayout>

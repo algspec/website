@@ -1,0 +1,141 @@
+---
+// Renders one practical performance scenario, its evidence class, limitations and non-judgment observations.
+// Not responsible for comparing releases or inferring speedups from prose.
+// Used by current and exact release pages.
+import type { Observation, PerformanceScenario, Source } from "@/lib/types.ts";
+
+interface Props {
+  scenario: PerformanceScenario;
+  observations: Observation[];
+  sources?: Source[];
+  headingLevel?: "h3" | "h4";
+}
+const { scenario, observations, sources = [], headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+const basisLabel: Record<string, string> = {
+  measured: "Measured observation",
+  published: "Published measurement",
+  analytical: "Analytical estimate",
+  judgment: "Judgment scenario — no numeric observations",
+};
+const shownObservations = scenario.basis === "judgment" ? [] : observations.filter((item) => item.scenario === scenario.id);
+const sourceNames = (scenario.sources ?? []).map((id) => {
+  const source = sources.find((item) => item.id === id);
+  return source ? `${source.id}: ${source.title}` : id;
+});
+const numberOf = (value: string | number | undefined): string => (value === undefined ? "" : String(value));
+---
+
+<article class="scenario" id={`scenario-${scenario.id}`} aria-labelledby={`scenario-${scenario.id}-title`}>
+  <Heading id={`scenario-${scenario.id}-title`} class="subsection-heading">
+    {scenario.id}: {scenario.operation}
+  </Heading>
+  <p class="meta-line">
+    <span><strong>Basis:</strong> {basisLabel[scenario.basis] ?? scenario.basis}</span>
+    <span><strong>Operation:</strong> <a href={`#operation-${scenario.operation}`}>{scenario.operation}</a></span>
+  </p>
+  <p><strong>Practical expectation:</strong> {scenario.expectation}</p>
+  <dl class="definition-list">
+    <dt>Workload</dt>
+    <dd>{scenario.workload}</dd>
+    <dt>Environment</dt>
+    <dd>{scenario.environment}</dd>
+    <dt>Bottlenecks</dt>
+    <dd>{scenario.bottlenecks.join(" ")}</dd>
+    <dt>Sensitivity</dt>
+    <dd>{scenario.sensitivity}</dd>
+    <dt>Comparison</dt>
+    <dd>{scenario.comparison}</dd>
+    <dt>Evidence</dt>
+    <dd>{scenario.evidence}</dd>
+    <dt>Limitations</dt>
+    <dd>{scenario.limitations}</dd>
+    {scenario.implementation && (
+      <>
+        <dt>Implementation</dt>
+        <dd>{scenario.implementation}</dd>
+      </>
+    )}
+    {scenario.protocol && (
+      <>
+        <dt>Protocol</dt>
+        <dd>{scenario.protocol}</dd>
+      </>
+    )}
+    {scenario.runs !== undefined && (
+      <>
+        <dt>Independent runs</dt>
+        <dd>{numberOf(scenario.runs)}</dd>
+      </>
+    )}
+    {scenario.date && (
+      <>
+        <dt>Date</dt>
+        <dd>{scenario.date}</dd>
+      </>
+    )}
+    {sourceNames.length > 0 && (
+      <>
+        <dt>Scenario sources</dt>
+        <dd>{sourceNames.join("; ")}</dd>
+      </>
+    )}
+  </dl>
+  {
+    scenario.basis === "analytical" && (
+      <p class="small muted">Analytical figures below are derived estimates, not measurements.</p>
+    )
+  }
+  {
+    scenario.basis === "published" && (
+      <p class="small muted">Published figures are reported by the cited source and have not been independently reproduced here.</p>
+    )
+  }
+  {
+    scenario.basis === "judgment" && observations.length > 0 && (
+      <p class="small muted">Numeric observations attached to this judgment scenario are deliberately not displayed.</p>
+    )
+  }
+  {
+    shownObservations.length > 0 && (
+      <div class="code-scroll" tabindex="0" role="region" aria-label={`Observations for scenario ${scenario.id}`}>
+        <table>
+          <caption class="small">
+            {basisLabel[scenario.basis] ?? scenario.basis} observations for <code>{scenario.id}</code>
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col">Statistic</th>
+              <th scope="col">Value</th>
+              <th scope="col">Unit</th>
+              <th scope="col">Samples</th>
+              <th scope="col">Scope</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shownObservations.map((observation) => (
+              <tr>
+                <td>{observation.metric}</td>
+                <td>{observation.statistic}</td>
+                <td>
+                  {observation.statistic === "range"
+                    ? `${numberOf(observation.low)} – ${numberOf(observation.high)}`
+                    : numberOf(observation.value)}
+                </td>
+                <td>{observation.unit}</td>
+                <td>{observation.samples === undefined ? "Unspecified" : numberOf(observation.samples)}</td>
+                <td>{observation.scope}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+  {
+    shownObservations.length === 0 && scenario.basis !== "judgment" && (
+      <p class="small muted">No numeric observations are supplied for this scenario.</p>
+    )
+  }
+</article>

@@ -1,0 +1,311 @@
+---
+// Renders contribution routes, the local report builder and the self-identifying TOML authoring workspace.
+// Not responsible for submitting issues, validating conformance in the browser or storing data on a server.
+// Reached from navigation, release return paths, editorial needs and corrections links.
+import ProseLayout from "@/layouts/ProseLayout.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+
+const correctionEmail = (import.meta.env.PUBLIC_CORRECTION_EMAIL ?? "").trim();
+const releaseContext = Object.fromEntries(
+  snapshot.releases.map((release) => [
+    `${release.id}@${release.version}`,
+    {
+      id: release.id,
+      version: release.version,
+      format: release.format,
+      title: release.title,
+      status: release.status,
+      effectiveStatus: release.effectiveStatus,
+      releasePage: `https://algspec.org${release.releasePagePath}`,
+      tomlUrl: `https://algspec.org${release.tomlPath}`,
+      digest: release.sha256,
+    },
+  ]),
+);
+const contextJson = JSON.stringify(releaseContext).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
+const actions = [
+  ["Correct wording", "Section, proposed wording, reason", "Patch or explanation"],
+  ["Report a counterexample", "Input, expected behavior, observed behavior", "Reproduce, minimize, add regression, correct contract or code"],
+  ["Report reuse", "Release, language, outcome, optional public link", "Credited report if approved for publication"],
+  ["Supply measurements", "Operation, workload, hardware, build, protocol, runs, date, values and limitations", "Review against performance and observation rules"],
+  ["Reproduce an entry", "Implementation revision, independence, checks run, failures, report", "Evidence assessed against review requirements"],
+  ["Propose an algorithm", "Problem, method, existing alternatives, distinctive value, source or derivation", "Scope review before full authoring"],
+  ["Submit a full entry", "One TOML file plus provenance and contribution terms", "Automated validation, preview and human review"],
+];
+const formActions: Array<[string, string, string]> = [
+  ["correction", "Correct wording or a claim", "correction.yml"],
+  ["counterexample", "Report a counterexample", "counterexample.yml"],
+  ["reuse", "Report reuse", "evidence.yml"],
+  ["evidence", "Supply measurements or evidence", "evidence.yml"],
+  ["reproduce", "Report a reproduction", "evidence.yml"],
+  ["proposal", "Propose an algorithm", "proposal.yml"],
+  ["full-entry", "Submit a full entry", "proposal.yml"],
+];
+---
+
+<ProseLayout
+  title="Contribute — AlgSpec"
+  description="Report a counterexample, correct a claim, report reuse, supply measurements, reproduce an entry or author a self-identifying AlgSpec TOML release."
+  canonicalPath="/contribute/"
+>
+  <p class="small"><a href="/needs/">Open editorial needs</a> · <a href="/specs/">Browse specifications</a> · <a href="/formats/1.1/">Format 1.1 reference</a></p>
+  <h1>Contribute a correction or specification</h1>
+  <p>
+    Reading and reuse require no registration. Correcting one sentence does not require understanding the complete schema.
+    Choose the path that matches what you know. A report is assembled locally in your browser and is only sent when you explicitly
+    copy it into a GitHub issue or an announced email route.
+  </p>
+
+  <section id="paths" aria-labelledby="paths-heading">
+    <h2 id="paths-heading">What do you know?</h2>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th scope="col">Action</th><th scope="col">Minimum information</th><th scope="col">Editorial outcome</th></tr></thead>
+        <tbody>
+          {actions.map(([action, minimum, outcome]) => (
+            <tr><td>{action}</td><td>{minimum}</td><td>{outcome}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="small">
+      A reader may be unsure whether a bad result came from the TOML or the renderer. Report it in either project; maintainers can
+      transfer or cross-link it and will preserve your original reproduction steps. Rendering, layout, accessibility and deployment
+      defects belong in the <a href="https://github.com/algspec/website/issues/new/choose">website issue tracker</a>.
+    </p>
+    <p class="small">
+      Smallest next step: <a href="#report-form" data-set-intent="counterexample">report a counterexample</a>,
+      <a href="#report-form" data-set-intent="reproduce">report a reproduction</a>, or
+      <a href="#authoring">author a TOML file</a>.
+    </p>
+  </section>
+
+  <section id="report-form" aria-labelledby="report-heading">
+    <h2 id="report-heading">Build a report locally</h2>
+    <p>
+      The form pins the displayed algorithm ID, exact release, format edition, release page, exact TOML URL, digest, section and
+      case or scenario ID. Changing a recommendation later does not change this selection. Nothing leaves this page until you copy,
+      download or explicitly open a destination.
+    </p>
+    <noscript>
+      <div class="notice notice--warning">
+        <h3>Scripts are disabled</h3>
+        <p>The local report preview and authoring diff need JavaScript. You can still use the <a href="https://github.com/algspec/specs/issues/new/choose">GitHub issue forms</a> directly, paste the relevant release ID, version, link and reproduction steps there, and use the <a href="#paths">contribution guidance</a> on this page.</p>
+      </div>
+    </noscript>
+    <aside class="notice notice--warning" role="note">
+      <h3>Do not include secrets or private material</h3>
+      <p>Never include credentials, customer data, private source code or anything you are not permitted to publish. Public identifiers and a minimal reproducer are enough for triage.</p>
+    </aside>
+
+    <form id="contribution-form" novalidate>
+      <div class="form-grid form-grid--two">
+        <div class="field">
+          <label for="report-intent">Contribution action</label>
+          <select id="report-intent" name="intent">
+            {formActions.map(([value, label]) => <option value={value}>{label}</option>)}
+          </select>
+        </div>
+        <div class="field">
+          <label for="report-section">Section or claim</label>
+          <input id="report-section" name="section" type="text" placeholder="For example: method, verification, contract" />
+        </div>
+        <div class="field">
+          <label for="report-id">Algorithm ID</label>
+          <input id="report-id" name="algorithmId" type="text" autocomplete="off" spellcheck="false" placeholder="sliding-argmax-deque" />
+        </div>
+        <div class="field">
+          <label for="report-version">Exact release version</label>
+          <input id="report-version" name="version" type="text" autocomplete="off" spellcheck="false" placeholder="1.0.1" />
+        </div>
+        <div class="field">
+          <label for="report-case">Case or scenario ID</label>
+          <input id="report-case" name="caseOrScenario" type="text" autocomplete="off" spellcheck="false" placeholder="For example: tie or sensor" />
+        </div>
+        <div class="field">
+          <label for="report-language">Language, implementation or outcome context</label>
+          <input id="report-language" name="language" type="text" placeholder="For example: Rust port, release build, reused in a library" />
+        </div>
+        <div class="field">
+          <label for="report-format">Format edition (from selected release)</label>
+          <input id="report-format" name="format" type="text" readonly placeholder="1.1" />
+        </div>
+        <div class="field">
+          <label for="report-page">Release page URL (from selected release)</label>
+          <input id="report-page" name="releasePage" type="text" readonly placeholder="https://algspec.org/specs/id/version/" />
+        </div>
+        <div class="field">
+          <label for="report-toml">Pinned TOML URL (from selected release)</label>
+          <input id="report-toml" name="tomlUrl" type="text" readonly placeholder="https://algspec.org/specs/id-version.toml" />
+        </div>
+        <div class="field">
+          <label for="report-digest">SHA-256 of original TOML</label>
+          <input id="report-digest" name="digest" type="text" readonly />
+        </div>
+      </div>
+      <p class="small muted" id="report-context-note">Enter an algorithm ID and version to resolve validated release context from this build. Unknown selections remain blank rather than guessing a nearby release.</p>
+
+      <div class="field">
+        <label for="report-expected">Expected behavior or proposed wording</label>
+        <textarea id="report-expected" name="expected" placeholder="What should happen, or what should this text say?"></textarea>
+      </div>
+      <div class="field">
+        <label for="report-observed">Observed behavior or current text</label>
+        <textarea id="report-observed" name="observed" placeholder="What happened instead? Include exact output, errors and the smallest input you found."></textarea>
+      </div>
+      <div class="field">
+        <label for="report-steps">Reproduction steps and evidence</label>
+        <textarea id="report-steps" name="steps" placeholder="Commands, code revision, seeds, fixture input and what you ran. Keep it minimal and public."></textarea>
+      </div>
+      <div class="form-grid form-grid--two">
+        <div class="field">
+          <label for="report-link">Optional public link</label>
+          <input id="report-link" name="publicLink" type="url" placeholder="https://…" />
+        </div>
+        <div class="field">
+          <label for="report-name">Public name for credit (optional, with permission)</label>
+          <input id="report-name" name="publicName" type="text" autocomplete="name" />
+        </div>
+      </div>
+      <label class="compare-check">
+        <input id="report-credit" name="creditPermission" type="checkbox" />
+        <span>I permit the editors to credit this report using the public name above if it is approved for publication.</span>
+      </label>
+      <label class="compare-check">
+        <input id="report-safe" name="publicConfirmation" type="checkbox" />
+        <span>I confirm this report contains no credentials, customer data, private source or material I cannot publish.</span>
+      </label>
+
+      <div class="form-actions no-print">
+        <button id="report-refresh" class="button-secondary" type="button">Refresh preview</button>
+        <button id="report-copy" class="button-primary" type="button">Copy report</button>
+        <button id="report-save" class="button-secondary" type="button">Save draft (.txt)</button>
+        <a id="report-issue" class="button-secondary" href="https://github.com/algspec/specs/issues/new/choose" target="_blank" rel="noopener">Open the matching GitHub issue template</a>
+        {correctionEmail ? (
+          <a id="report-email" class="button-secondary" href={`mailto:${correctionEmail}`}>Open email draft</a>
+        ) : (
+          <a id="report-email" class="button-secondary" href="/contact/">Email route not yet announced</a>
+        )}
+        <button id="report-clear" class="button-quiet" type="button">Clear saved draft</button>
+      </div>
+      <p id="report-feedback" class="copy-feedback" aria-live="polite"></p>
+      <p class="small muted">
+        Opening GitHub does not complete a submission: you must submit the issue there. Only short public identifiers are placed in the
+        GitHub URL; paste the report body into the issue form. The editors aim to acknowledge contributions within five business days.
+        {!correctionEmail && " The email alternative is published only after a monitored inbox is established and tested."}
+      </p>
+
+      <div class="field">
+        <label for="report-preview">Report preview (exactly what will be copied or saved)</label>
+        <textarea id="report-preview" class="report-preview" readonly aria-describedby="report-preview-help"></textarea>
+        <small id="report-preview-help">Review this before taking any action. You can edit any field above and refresh. If clipboard access fails, this text remains selectable and the draft can be downloaded.</small>
+      </div>
+    </form>
+    <script type="application/json" id="contribution-context" set:html={contextJson} />
+    <script type="application/json" id="contribution-email" set:html={JSON.stringify({ email: correctionEmail })} />
+  </section>
+
+  <section id="authoring" aria-labelledby="authoring-heading">
+    <h2 id="authoring-heading">Author a self-identifying TOML file</h2>
+    <p>
+      Ask for the algorithm ID and release version once. The filename, format URL and canonical URL below are derived from them.
+      Keep the original bytes of any uploaded draft available while previewing changes. A local browser preview is limited to TOML
+      parsing and basic header checks: it is labeled <strong>Preliminary checks</strong>, never conformance, and CI remains authoritative.
+    </p>
+    <p class="small">
+      <a href="/templates/starter.toml">Starter file (intentionally incomplete)</a> ·
+      <a href="/templates/example.toml">Complete sliding argmax example</a> ·
+      <a href="/templates/README.md">Annotated authoring walkthrough</a> ·
+      <a href="/formats/1.1/">Field rules</a>
+    </p>
+
+    <div class="form-grid form-grid--two">
+      <div class="field">
+        <label for="author-id">Algorithm ID</label>
+        <input id="author-id" type="text" autocomplete="off" spellcheck="false" placeholder="your-algorithm-id" />
+      </div>
+      <div class="field">
+        <label for="author-version">Release version</label>
+        <input id="author-version" type="text" autocomplete="off" spellcheck="false" placeholder="0.1.0" />
+      </div>
+    </div>
+    <dl class="definition-list">
+      <dt>Derived filename</dt><dd><code id="author-filename">—</code></dd>
+      <dt>Format URL</dt><dd><code>https://algspec.org/formats/1.1/</code></dd>
+      <dt>Canonical URL (required before catalog publication)</dt><dd><code id="author-canonical">—</code></dd>
+    </dl>
+    <p id="author-derive-warning" class="notice notice--warning" role="alert" hidden></p>
+
+    <h3>Copyable identity header</h3>
+    <pre id="author-header" tabindex="0" aria-label="Copyable AlgSpec identity header"><code>[spec]
+format = "1.1"
+format_url = "https://algspec.org/formats/1.1/"
+id = "your-algorithm-id"
+version = "0.1.0"
+canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code></pre>
+    <div class="form-actions no-print">
+      <button id="author-copy-header" class="button-secondary" type="button">Copy identity header</button>
+      <button id="author-load-starter" class="button-quiet" type="button">Load starter into draft</button>
+      <button id="author-load-example" class="button-quiet" type="button">Load complete example into draft</button>
+    </div>
+
+    <div class="field">
+      <label for="author-upload">Upload a TOML draft (read locally; original bytes are retained for comparison and download)</label>
+      <input id="author-upload" type="file" accept=".toml,text/plain,application/toml" />
+    </div>
+    <p id="author-upload-note" class="small muted"></p>
+    <div class="field">
+      <label for="author-draft">Draft TOML (comments and formatting remain yours)</label>
+      <textarea id="author-draft" class="report-preview" spellcheck="false" placeholder="Paste or load a draft TOML file here."></textarea>
+    </div>
+    <div class="form-actions no-print">
+      <button id="author-preview-header" class="button-secondary" type="button">Preview header change and diff</button>
+      <button id="author-apply-header" class="button-primary" type="button" disabled>Apply header change to draft</button>
+      <button id="author-check" class="button-secondary" type="button">Run preliminary checks (not conformance)</button>
+      <button id="author-save" class="button-secondary" type="button">Save proposed file with derived name</button>
+      <a id="author-original-download" class="button-quiet" href="#" hidden>Download original uploaded bytes</a>
+    </div>
+    <p id="author-feedback" class="copy-feedback" aria-live="polite"></p>
+    <div id="author-diff-wrap" hidden>
+      <h3>Line diff of the proposed identity-header change</h3>
+      <p class="small muted">Lines marked <code>-</code> would be removed and lines marked <code>+</code> added. The draft is not changed until you choose “Apply”.</p>
+      <pre id="author-diff" tabindex="0" aria-label="Line diff of proposed identity header change"></pre>
+    </div>
+    <div id="author-check-output" hidden>
+      <h3>Preliminary checks (not conformance)</h3>
+      <div class="notice" role="status">
+        <p><strong>Preliminary checks only.</strong> These basic browser checks parse TOML and inspect header fields. They do not run cross-field semantics, validate fixtures, assess evidence or establish catalog eligibility. The C# validator and CI are authoritative.</p>
+        <ul id="author-check-list"></ul>
+      </div>
+    </div>
+
+    <h3>Authoring and contribution terms</h3>
+    <ul class="task-list">
+      <li>Use <code>CC0-1.0</code> in the catalog starter unless an editor approves another eligible license.</li>
+      <li>Confirm you have the right to submit the material. Keep credit, citations and third-party provenance visible.</li>
+      <li>Apply the same accountability to AI-assisted entries: identify what you independently checked.</li>
+      <li>Do not change a published release file. Preserve earlier bytes and publish a correction as a new version; an editor updates the catalog separately.</li>
+      <li>Submit the file under <code>entries/&lt;id&gt;/&lt;id&gt;-&lt;version&gt;.toml</code> with provenance and contribution terms. A wrong URL inside the file is a validation error, not something deployment injects.</li>
+      <li>Do not rename an approved artifact to inject fields. If a local draft has another name, save a correctly named copy here and keep the original available.</li>
+    </ul>
+  </section>
+
+  <section id="review" aria-labelledby="review-heading">
+    <h2 id="review-heading">What happens after you send a report</h2>
+    <p>
+      Maintainers acknowledge receipt, assign an owner and label the request by type and status. The editorial sequence is
+      <strong>proposal → accepted scope → draft → independent review → release</strong>; workflow labels stay separate from
+      specification status. A solo editor may publish clearly labeled drafts while awaiting independent review. Reproduction is
+      optional and evidence-based. A material defect gets a catalog notice immediately, even before corrected TOML is ready, and a
+      correction ships as a new release.
+    </p>
+    <p class="small muted">
+      See <a href="/editorial-policy/">editorial policy</a>, <a href="/corrections/">corrections</a>, <a href="/licensing/">licensing</a>
+      and <a href="/contact/">contact</a>. Do not publish private correspondence. Contributor counts are never invented.
+    </p>
+  </section>
+</ProseLayout>
+
+<script>
+  import "@/scripts/contribute.ts";
+</script>

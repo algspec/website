@@ -1,0 +1,91 @@
+---
+// Provides the single document shell, metadata, landmarks and pre-paint theme initialization.
+// Not responsible for page content, catalog rendering or route-specific actions.
+// Wrapped by every AlgSpec page layout.
+import "@/styles/global.css";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import { devStatus } from "@/lib/snapshot.ts";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  width?: "reading" | "browse" | "compare";
+  noindex?: boolean;
+  bodyClass?: string;
+  alternateTomlPath?: string;
+}
+
+const { title, description, canonicalPath, width = "reading", noindex = false, bodyClass = "", alternateTomlPath } = Astro.props;
+const canonical = new URL(canonicalPath, Astro.site ?? "https://algspec.org").href;
+const widthClass = width === "browse" ? "app-layout-wide" : width === "compare" ? "app-layout-compare" : "app-layout";
+const showDevWarning = import.meta.env.DEV && !devStatus.ok;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="AlgSpec editors" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="alternate" type="application/rss+xml" title="AlgSpec updates" href="https://algspec.org/rss.xml" />
+    {alternateTomlPath && <link rel="alternate" type="application/toml" title="Original AlgSpec TOML release" href={new URL(alternateTomlPath, Astro.site ?? "https://algspec.org").href} />}
+    <link rel="sitemap" href="https://algspec.org/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AlgSpec" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="theme-color" content="#FDF5E6" />
+    <slot name="head" />
+    <script is:inline>
+      (function () {
+        var theme = "light";
+        try {
+          var stored = window.localStorage.getItem("theme");
+          if (stored === "light" || stored === "dark") theme = stored;
+          else if (window.matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+        } catch (error) {
+          if (window.matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+        }
+        document.documentElement.setAttribute("data-theme", theme);
+        document.documentElement.classList.toggle("dark", theme === "dark");
+      })();
+    </script>
+  </head>
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <Header />
+    <main id="main-content" tabindex="-1" class={widthClass}>
+      {
+        showDevWarning && (
+          <div class="notice notice--warning" role="alert">
+            <h2>Local preview data is stale</h2>
+            <p>The latest specs change did not validate. The previous valid snapshot is still displayed.</p>
+            <ul>
+              {devStatus.diagnostics.slice(0, 12).map((line) => (
+                <li class="break-anywhere"><code>{line}</code></li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+      <slot />
+    </main>
+    <Footer />
+    <script>
+      import "@/scripts/theme.ts";
+    </script>
+  </body>
+</html>

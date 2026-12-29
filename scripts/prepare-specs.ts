@@ -1,0 +1,216 @@
+// Resolves the specs checkout, runs the authoritative C# validator and regenerates all derived website artifacts.
+// Not responsible for building HTML, copying validated downloads or promoting a deployment.
+// Invoked by scripts/dev.ts, scripts/build.ts and the package prepare:specs command.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { DevStatus, Snapshot } from "../src/lib/types.ts";
+import {
+  buildCatalogApi,
+  buildCasesJsonl,
+  buildHeaders,
+  buildRedirects,
+  buildReleaseApi,
+  buildSearchIndex,
+  buildSpecMarkdown,
+  buildWorkerScript,
+  headerRuleCount,
+  HEADER_RULE_LIMIT,
+} from "../src/lib/derive.ts";
+import { HOME_EXAMPLES } from "../src/lib/home-examples.ts";
+import { emptyFilters, searchRecords } from "../src/lib/search.ts";
+import { validateHomeDemo } from "../src/lib/home-demo.ts";
+
+const websiteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const buildRoot = join(websiteRoot, "build");
+const snapshotDir = join(buildRoot, "snapshot");
+const snapshotPath = join(snapshotDir, "snapshot.json");
+const statusPath = join(snapshotDir, "dev-status.json");
+const generatedRoot = join(buildRoot, "generated");
+const devMode = process.argv.includes("--dev");
+
+function resolveSpecsDir(): string {
+  const configured = process.env.ALGSPEC_SPECS_DIR;
+  const resolved = configured
+    ? resolve(isAbsolute(configured) ? configured : join(websiteRoot, configured))
+    : resolve(websiteRoot, "../specs");
+  return resolved;
+}
+
+function gitRevision(directory: string): string {
+  if (process.env.GITHUB_SHA && directory === resolve(process.env.GITHUB_WORKSPACE ?? "", "specs")) {
+    return process.env.GITHUB_SHA;
+  }
+  const result = spawnSync("git", ["-C", directory, "rev-parse", "HEAD"], { encoding: "utf8" });
+  if (result.status === 0) {
+    const value = result.stdout.trim();
+    if (value.length >= 7) return value;
+  }
+  return "unknown";
+}
+
+function writeStatus(status: DevStatus): void {
+  mkdirSync(snapshotDir, { recursive: true });
+  writeFileSync(statusPath, `${JSON.stringify(status, null, 2)}\n`);
+}
+
+function writeArtifact(path: string, content: string | Uint8Array, manifest: Array<{ path: string; sha256: string; bytes: number }>): void {
+  const absolute = join(generatedRoot, path);
+  mkdirSync(dirname(absolute), { recursive: true });
+  writeFileSync(absolute, content);
+  const bytes = typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(content);
+  manifest.push({
+    path: path.replaceAll("\\", "/"),
+    sha256: createHash("sha256").update(bytes).digest("hex"),
+    bytes: bytes.length,
+  });
+}
+
+function copyArtifact(source: string, target: string, manifest: Array<{ path: string; sha256: string; bytes: number }>): void {
+  if (!existsSync(source)) return;
+  writeArtifact(target, readFileSync(source), manifest);
+}
+
+function fail(message: string, diagnostics: string[]): never {
+  writeStatus({ ok: false, updatedAt: new Date().toISOString(), diagnostics });
+  if (!devMode) {
+    for (const line of diagnostics) console.error(line);
+    console.error(message);
+  }
+  process.exit(1);
+}
+
+if (!existsSync(snapshotDir)) mkdirSync(snapshotDir, { recursive: true });
+
+const specsDir = resolveSpecsDir();
+console.log(`Specs directory: ${specsDir}`);
+if (!existsSync(join(specsDir, "entries")) || !existsSync(join(specsDir, "catalog"))) {
+  const message = [
+    `Required specs inputs are absent at ${specsDir}.`,
+    "Clone the collection beside this repository or set ALGSPEC_SPECS_DIR:",
+    "  git clone https://github.com/algspec/specs.git ../specs",
+    "  ALGSPEC_SPECS_DIR=/absolute/path/to/specs pnpm dev",
+  ].join("\n");
+  writeStatus({ ok: false, updatedAt: new Date().toISOString(), diagnostics: message.split("\n") });
+  if (!devMode) console.error(message);
+  process.exit(1);
+}
+
+const specsSha = gitRevision(specsDir);
+const validatorProject = join(specsDir, "validator");
+const inventoryPath = join(specsDir, "inventory", "published-inventory.json");
+if (!existsSync(inventoryPath)) {
+  fail("The trusted published inventory is missing; publication is halted.", [
+    `Missing inventory: ${inventoryPath}`,
+    "An editor must establish the first inventory with:",
+    `  dotnet run --project ${validatorProject} -- validate ${specsDir} --bootstrap-inventory ${inventoryPath}`,
+  ]);
+}
+
+const validator = spawnSync(
+  "dotnet",
+  [
+    "run",
+    "--project",
+    validatorProject,
+    "--",
+    "validate",
+    specsDir,
+    "--snapshot",
+    snapshotDir,
+    "--inventory",
+    inventoryPath,
+    "--specs-sha",
+    specsSha,
+  ],
+  {
+    cwd: specsDir,
+    encoding: "utf8",
+    env: { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_NOLOGO: "1" },
+    timeout: 180_000,
+  },
+);
+if (validator.status !== 0) {
+  const diagnostics = `${validator.stdout ?? ""}\n${validator.stderr ?? ""}`
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter((line) => line.length > 0 && !line.startsWith("Wrote snapshot") && !line.startsWith("Validated "));
+  fail("Validation failed. The previous valid snapshot was left in place for local preview.", diagnostics);
+}
+
+let snapshot: Snapshot;
+try {
+  snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot;
+} catch (error) {
+  fail("The validator did not produce a readable snapshot.", [error instanceof Error ? error.message : String(error)]);
+}
+
+if (snapshot.schemaVersion !== 1) {
+  fail(`Unsupported snapshot schema version: ${String(snapshot.schemaVersion)}`, [
+    `Expected snapshot schema version 1, received ${String(snapshot.schemaVersion)}.`,
+  ]);
+}
+
+rmSync(generatedRoot, { recursive: true, force: true });
+mkdirSync(generatedRoot, { recursive: true });
+const manifest: Array<{ path: string; sha256: string; bytes: number }> = [];
+const websiteSha = gitRevision(websiteRoot);
+
+const searchIndex = buildSearchIndex(snapshot);
+for (const example of HOME_EXAMPLES) {
+  const outcome = searchRecords(searchIndex.records, example.query, emptyFilters());
+  const found = outcome.results.some((match) => match.record.id === example.expectId);
+  if (!found) {
+    fail("A homepage search suggestion does not resolve to its expected entry.", [
+      `Suggestion: "${example.query}" expected ${example.expectId}.`,
+      `Returned: ${outcome.results.map((match) => match.record.id).join(", ") || "no results"}.`,
+    ]);
+  }
+}
+
+const demo = validateHomeDemo(snapshot);
+if (!demo.valid) console.warn(`Homepage demonstration needs editorial review: ${demo.message}`);
+
+writeArtifact("data/v1/search-index.json", JSON.stringify(searchIndex), manifest);
+writeArtifact("data/v1/catalog.json", `${JSON.stringify(buildCatalogApi(snapshot, websiteSha), null, 2)}\n`, manifest);
+for (const release of snapshot.releases) {
+  const api = buildReleaseApi(snapshot, release, websiteSha);
+  writeArtifact(`data/v1/${release.id}/${release.version}.json`, `${JSON.stringify(api, null, 2)}\n`, manifest);
+  writeArtifact(`specs/${release.id}/${release.version}/spec.md`, buildSpecMarkdown(snapshot, release), manifest);
+  const cases = buildCasesJsonl(release);
+  if (cases !== null) writeArtifact(`specs/${release.id}/${release.version}/cases.jsonl`, cases, manifest);
+}
+
+for (const template of ["starter.toml", "example.toml", "README.md"]) {
+  copyArtifact(join(specsDir, "templates", template), `templates/${template}`, manifest);
+}
+copyArtifact(
+  join(specsDir, "formats", "1.1", "Algorithm-Specification-1.1.md"),
+  "formats/1.1/standard.md",
+  manifest,
+);
+for (const guide of readdirSync(join(specsDir, "guides")).filter((name) => name.endsWith(".json"))) {
+  copyArtifact(join(specsDir, "guides", guide), `guides/${guide}`, manifest);
+}
+copyArtifact(join(specsDir, "needs", "open-tasks.json"), "needs/open-tasks.json", manifest);
+
+const useWorker = headerRuleCount(snapshot) > HEADER_RULE_LIMIT;
+const headers = buildHeaders(snapshot, useWorker);
+writeArtifact("_headers", headers.content, manifest);
+const redirects = buildRedirects(snapshot, useWorker);
+if (redirects.length > 0) writeArtifact("_redirects", redirects, manifest);
+if (useWorker) writeArtifact("_worker.js", buildWorkerScript(snapshot), manifest);
+writeFileSync(join(buildRoot, "generated", "artifact-manifest.json"), `${JSON.stringify({
+  artifacts: manifest.sort((a, b) => a.path.localeCompare(b.path)),
+  headerRuleCount: headers.ruleCount,
+  headerRuleLimit: HEADER_RULE_LIMIT,
+  usesWorker: useWorker,
+}, null, 2)}\n`);
+
+writeStatus({ ok: true, updatedAt: new Date().toISOString(), diagnostics: [] });
+console.log(
+  `Prepared snapshot (${snapshot.releases.length} releases), search index (${searchIndex.records.length} records), and ${manifest.length} derived artifacts.`,
+);
+console.log(`Header rule count: ${headers.ruleCount}/${HEADER_RULE_LIMIT}${useWorker ? " (using Pages Worker fallback)" : ""}.`);

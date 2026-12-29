@@ -1,0 +1,180 @@
+---
+// Renders the AlgSpec homepage: search, live-catalog examples, the verified sliding-argmax tie demonstration and an editorial need.
+// Not responsible for the full catalog index, release rendering or contribution form handling.
+// Reached from the wordmark and site root.
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import CaseBlock from "@/components/CaseBlock.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import { snapshot, getCatalog, selectedRelease } from "@/lib/snapshot.ts";
+import { HOME_EXAMPLES } from "@/lib/home-examples.ts";
+import { validateHomeDemo } from "@/lib/home-demo.ts";
+import { editorNeeds, needHref, rotatedNeed } from "@/lib/needs.ts";
+import type { Case } from "@/lib/types.ts";
+
+const demo = validateHomeDemo(snapshot);
+const slidingCatalog = getCatalog("sliding-argmax-deque");
+const slidingRelease = slidingCatalog ? selectedRelease(slidingCatalog) : null;
+const fixture: Case | null = slidingRelease?.document.cases?.find((item) => item.id === "tie") ?? null;
+const rotated = rotatedNeed(Math.floor(Date.now() / 86_400_000));
+const exampleHref = (query: string): string => `/specs/#q=${encodeURIComponent(query)}`;
+const recommendedCount = snapshot.catalog.filter((record) => record.recommendedVersion !== null).length;
+const recordCount = snapshot.catalog.length;
+const guideLinks = [
+  { href: "/problems/approximate-membership/", title: "Choose an approximate membership method", detail: "Static vs mutable sets, deletion, false-positive cost and candidate verification." },
+  { href: "/problems/sliding-argmax/", title: "Find the earliest maximum in every moving window", detail: "When a monotonic deque helps and why equal ties are easy to mishandle." },
+];
+---
+
+<BaseLayout
+  title="AlgSpec — Find an algorithm"
+  description="Compare algorithms, download versioned specifications and test implementations. AlgSpec publishes reproducible release bytes, conditions and evidence."
+  canonicalPath="/"
+  width="reading"
+>
+  <div class="reading-column">
+    <h1 class="page-heading">Find an algorithm</h1>
+    <p class="page-intro">Compare methods, download a specification and test your implementation.</p>
+
+    <form id="home-search-form" class="search-form" action="/specs/" method="get" role="search">
+      <label class="sr-only" for="home-search">What are you trying to do?</label>
+      <input id="home-search" name="q" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
+      <button class="button-primary" type="submit">Search</button>
+    </form>
+    <p class="small muted">
+      Search runs locally in your browser. Without scripts, the form opens the complete alphabetical <a href="/specs/">Browse index</a>.
+    </p>
+
+    <section aria-labelledby="examples-heading">
+      <h2 id="examples-heading" class="subsection-heading">Try a problem</h2>
+      <ul class="task-list">
+        {HOME_EXAMPLES.map((example) => (
+          <li><a href={exampleHref(example.query)}>{example.query}</a></li>
+        ))}
+      </ul>
+      <p class="small muted">Each suggestion is checked against the generated search index during the build.</p>
+    </section>
+
+    <section aria-labelledby="guides-heading">
+      <h2 id="guides-heading" class="subsection-heading">Problem guides</h2>
+      <ul class="task-list">
+        {guideLinks.map((guide) => (
+          <li><a href={guide.href}>{guide.title}</a><br /><span class="small muted">{guide.detail}</span></li>
+        ))}
+      </ul>
+      <p class="small muted">
+        The initial collection contains {recordCount} catalog record{recordCount === 1 ? "" : "s"} and {recommendedCount} current recommendation{recommendedCount === 1 ? "" : "s"}.
+        Draft previews are explicitly labeled and remain separate from recommendations.
+      </p>
+    </section>
+
+    <hr class="rule" />
+
+    <section aria-labelledby="demo-heading">
+      <h2 id="demo-heading" class="section-heading">Worked case: the tie that breaks a sliding maximum</h2>
+      <p>
+        For <code>[5, 5, 1]</code> with window width <code>2</code>, the earliest indices of the two window maxima are
+        <code>[0, 1]</code>. When the second <code>5</code> arrives, the front value is equal, not smaller. Removing equal values
+        from the back evicts index <code>0</code> too early and produces <code>[1, 1]</code>.
+      </p>
+      {
+        slidingRelease && (
+          <p class="small">
+            Read from <a href={`${slidingRelease.releasePagePath}#case-tie`}>{slidingRelease.id}@{slidingRelease.version}, fixture <code>tie</code></a>{" "}
+            · <StatusBadge status={slidingRelease.status} effectiveStatus={slidingRelease.effectiveStatus} />
+          </p>
+        )
+      }
+
+      {
+        demo.input && demo.expected && demo.computed && (
+          <figure>
+            <figcaption class="small muted">First window highlighted: indices 0 and 1 are the first complete width-2 window.</figcaption>
+            <div class="code-scroll" tabindex="0" role="region" aria-label="Worked sliding argmax tie example">
+              <table>
+                <thead>
+                  <tr><th scope="col">Index</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Input value</th>
+                    {demo.input.x.map((value, index) => (
+                      <td style={index < demo.input!.k ? "background: var(--notice-background); font-weight: 700;" : undefined}>
+                        {value}{index < demo.input!.k ? " (first window)" : ""}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row">Correct earliest maximum</th>
+                    {demo.input.x.map((_, index) => (
+                      <td>{demo.expected!.includes(index) ? `chosen at ${index}` : "not emitted"}</td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row">Broken pop-equal variant</th>
+                    {demo.input.x.map((_, index) => (
+                      <td>{demo.buggy?.includes(index) ? `emitted ${index}` : "not emitted"}</td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </figure>
+        )
+      }
+
+      <p>
+        Relevant comparison at index <code>1</code>: incoming value <code>5</code> versus back value <code>5</code>.
+        The correct rule removes the back only when it is <strong>strictly below</strong> the incoming value, so both
+        <code>5</code>s remain. At index <code>2</code>, index <code>0</code> expires and index <code>1</code> is emitted.
+        The broken rule uses <code>≤</code>, removes index <code>0</code>, and cannot recover it.
+      </p>
+      <p class="small">
+        Correct output on the fixture: <code>{JSON.stringify(demo.expected)}</code>. Broken variant: <code>{JSON.stringify(demo.buggy)}</code>.
+        {fixture && <> Fixture input: <code>{fixture.input}</code>.</>}
+      </p>
+      {
+        !demo.valid && (
+          <aside class="notice notice--warning" role="alert">
+            <h2>Demonstration flagged for editorial review</h2>
+            <p>{demo.message}</p>
+          </aside>
+        )
+      }
+      {fixture && demo.valid && <CaseBlock fixture={fixture} headingLevel="h3" compact />}
+    </section>
+
+    <hr class="rule" />
+
+    <section aria-labelledby="contribute-heading">
+      <h2 id="contribute-heading" class="section-heading">Have a smaller failing case?</h2>
+      {rotated ? (
+        <>
+          <p><strong>{rotated.title}.</strong> {rotated.detail}</p>
+          <p class="small muted">Current editorial request: {rotated.needs}</p>
+          <div class="release-action-row">
+            <a class="button-primary" href={needHref(rotated)}>Open a report with this release selected</a>
+            <a class="button-secondary" href="/needs/">See all open needs</a>
+          </div>
+          <p class="small muted">Prompts rotate from the editor-maintained list of genuine needs ({editorNeeds.length} open).</p>
+        </>
+      ) : (
+        <>
+          <p>No specific need is listed right now. A reproduction report still helps: tell the editors what you implemented, what you ran and what differed.</p>
+          <div class="release-action-row">
+            <a class="button-primary" href="/contribute/?intent=reproduce#report-form">Request a reproduction report</a>
+          </div>
+        </>
+      )}
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const homeForm = document.querySelector<HTMLFormElement>("#home-search-form");
+  const homeInput = document.querySelector<HTMLInputElement>("#home-search");
+  homeForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const query = homeInput?.value.trim() ?? "";
+    window.location.href = query.length > 0 ? `/specs/#q=${encodeURIComponent(query)}` : "/specs/";
+  });
+</script>

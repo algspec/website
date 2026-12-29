@@ -1,0 +1,30 @@
+---
+// Renders one decoded fixture case with stable ID, operation, input, expected value or portable error and note.
+// Not responsible for running fixtures or displaying statistical checks.
+// Used by the homepage demonstration and release verification section.
+import type { Case } from "@/lib/types.ts";
+
+interface Props {
+  fixture: Case;
+  headingLevel?: "h3" | "h4";
+  compact?: boolean;
+}
+const { fixture, headingLevel = "h3", compact = false } = Astro.props;
+const Heading = headingLevel;
+---
+
+<div class="case-block" id={`case-${fixture.id}`}>
+  <Heading class="subsection-heading">Case <code>{fixture.id}</code> — {fixture.operation}</Heading>
+  {!compact && <p class="small muted">Stable anchor: <code>#case-{fixture.id}</code>. Input and expected value are JSON decoded from the exact release.</p>}
+  <div class="form-grid form-grid--two">
+    <div>
+      <p class="small"><strong>Input</strong></p>
+      <pre tabindex="0" aria-label={`Input for case ${fixture.id}`}><code>{fixture.input}</code></pre>
+    </div>
+    <div>
+      <p class="small"><strong>{fixture.error ? "Error" : "Expected"}</strong></p>
+      <pre tabindex="0" aria-label={`Expected result for case ${fixture.id}`}><code>{fixture.error ?? fixture.expected ?? ""}</code></pre>
+    </div>
+  </div>
+  {fixture.note && <p class="small">{fixture.note}</p>}
+</div>

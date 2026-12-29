@@ -1,0 +1,21 @@
+---
+// Builds a contextual contribution link pinned to one release and section.
+// Not responsible for rendering the contribution form or submitting anything.
+// Placed beside release-page sections that can be corrected or challenged.
+import type { SnapshotRelease } from "@/lib/types.ts";
+
+interface Props {
+  release: SnapshotRelease;
+  section: string;
+  intent?: "correction" | "counterexample" | "evidence" | "reuse" | "reproduce";
+  label?: string;
+}
+const { release, section, intent = "correction", label = "Correct or challenge this section" } = Astro.props;
+const query = new URLSearchParams({ intent, id: release.id, version: release.version, section });
+const href = `/contribute/?${query.toString()}#report-form`;
+---
+
+<p class="small no-print">
+  <a href={href}>{label}</a>
+  <span class="muted"> (release pinned to <code>{release.id}@{release.version}</code>, section <code>{section}</code>)</span>
+</p>

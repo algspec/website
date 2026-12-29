@@ -1,0 +1,17 @@
+# generated
+dist/
+build/
+.astro/
+node_modules/
+.pnpm-store/
+# environment
+.env
+.env.*
+!.env.example
+# playwright
+test-results/
+playwright-report/
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

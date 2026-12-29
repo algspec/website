@@ -1,0 +1,44 @@
+---
+// Explains correction, withdrawal, rollback and historical-byte preservation procedures for readers and reporters.
+// Not responsible for publishing notices or changing catalog records.
+// Reached from the footer and contribution guidance.
+import ProseLayout from "@/layouts/ProseLayout.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+---
+
+<ProseLayout
+  title="Corrections — AlgSpec"
+  description="How AlgSpec handles counterexamples, withdrawn releases, catalog notices and corrected releases while preserving original bytes."
+  canonicalPath="/corrections/"
+>
+  <h1>Corrections and withdrawals</h1>
+  <p>
+    A correction is a new release. A catalog notice may change immediately when a material defect is found, but historical release files
+    are never edited, deleted, overwritten or redirected to a successor.
+  </p>
+  <h2>If you found a problem</h2>
+  <ol>
+    <li>Open the exact release page for the file you used. Copy its release link, version, digest and section or case ID.</li>
+    <li>Use the <a href="/contribute/#report-form">report form</a> to assemble a plain-text report with input, expected behavior, observed behavior and the smallest reproduction you can manage.</li>
+    <li>Choose the matching GitHub issue template or, once announced, the monitored email route. Opening an external page is not a completed submission until you submit or send it.</li>
+    <li>If you are unsure whether the defect is in the TOML or the renderer, report it to either repository. Maintainers can transfer or cross-link it and will preserve your original steps.</li>
+  </ol>
+  <h2>What editors do</h2>
+  <ul>
+    <li><strong>Material defect:</strong> publish a catalog notice immediately, naming the affected version, severity, date, reason and any replacement. Remove an ineligible recommendation and update the rolling link atomically.</li>
+    <li><strong>Withdrawal:</strong> keep the exact release page and original TOML available with a prominent withdrawal notice and historical stored status. The unversioned download returns 404 if no recommendation remains.</li>
+    <li><strong>Correction:</strong> ship corrected TOML as a new version with a fresh digest and release date, and reassess review evidence for the new bytes.</li>
+    <li><strong>Recovery:</strong> preserve all published files. A rollback rebuilds the last compatible pair against the latest approved catalog and notices; it never blanket-restores an older deployment that would erase new releases or revive a withdrawn recommendation.</li>
+  </ul>
+  <h2>Current notices</h2>
+  {snapshot.catalog.every((record) => record.notices.length === 0) ? (
+    <p>No catalog notices are currently published in this build.</p>
+  ) : (
+    <ul>
+      {snapshot.catalog.flatMap((record) => record.notices.map((notice) => (
+        <li><strong>{record.id}@{notice.version}</strong> — {notice.severity}, {notice.date}: {notice.reason}</li>
+      )))}
+    </ul>
+  )}
+  <p class="small muted">Every release page shows notices affecting that exact release. See the <a href="/specs/">catalog</a> for current status and history.</p>
+</ProseLayout>

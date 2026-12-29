@@ -1,0 +1,140 @@
+---
+// Renders the stable AlgSpec 1.1 field reference with section, field and migration anchors.
+// Not responsible for validating submissions, executing pseudocode or serving as a second schema implementation.
+// Referenced from navigation, release identity and parameter links.
+import type { GetStaticPaths } from "astro";
+import ReferenceLayout from "@/layouts/ReferenceLayout.astro";
+import { FORMAT_SECTIONS, FORMAT_ROUTE_SECTIONS, fieldAnchor } from "@/data/format-1.1.ts";
+
+export const getStaticPaths = (() => [
+  { params: { edition: "1.1" } },
+]) satisfies GetStaticPaths;
+
+const toc = [
+  ...FORMAT_SECTIONS.map((section) => ({ id: `section-${section.id}`, label: section.title.split(" — ")[0] ?? section.title })),
+  { id: "section-publication-routes", label: "Publication routes" },
+  { id: "section-migration", label: "Migrating from 1.0" },
+  { id: "section-validator", label: "Validator and data exports" },
+];
+---
+
+<ReferenceLayout
+  title="AlgSpec format 1.1 — field reference"
+  description="Stable field reference for Algorithm Specification 1.1: identity, classification, assessment, contract, method, performance evidence, checks, cases, sources, reviews and publication routes."
+  canonicalPath="/formats/1.1/"
+  toc={toc}
+>
+  <Fragment slot="before-toc">
+    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a></p>
+    <h1 class="page-heading">Algorithm Specification 1.1</h1>
+    <p class="page-intro">
+      The stable field reference for every release that declares <code>format = "1.1"</code>. One UTF-8 TOML file defines one release;
+      the same bytes are the catalog source, human reference and selectively retrievable coding-agent input.
+    </p>
+    <div class="release-action-row no-print">
+      <label for="format-edition"><strong>Edition</strong></label>
+      <select id="format-edition" aria-label="Format edition">
+        <option value="/formats/1.1/" selected>1.1 — current</option>
+      </select>
+      <a class="button-secondary" href="/formats/1.1/standard.md">Complete 1.1 standard (Markdown)</a>
+      <a class="button-secondary" href="https://github.com/algspec/specs/tree/main/formats/1.1">Format files in specs</a>
+    </div>
+    <p class="small muted">
+      This reference summarizes field rules and supplies stable anchors such as <code>#field-contract-inputs</code>.
+      The <a href="/formats/1.1/standard.md">complete standard</a> and the C# validator remain authoritative for conformance.
+    </p>
+    <hr class="rule" />
+  </Fragment>
+
+  <section aria-labelledby="reading-heading">
+    <h2 id="reading-heading" class="section-heading">How to read the field tables</h2>
+    <p>
+      <strong>R</strong> required, <strong>O</strong> optional, <strong>C</strong> conditional under the stated rule. Records are closed: unknown keys are errors.
+      Field names, IDs and enum strings are case-sensitive. Omission means unspecified; empty strings, empty tables, null sentinels and type coercion are prohibited.
+    </p>
+    <p class="small">
+      Text must contain a non-whitespace character and no forbidden controls. Line is one line with no tab, CR, LF or leading/trailing ASCII space.
+      ID is a lowercase hyphenated token; Version is three decimal components; Date is a quoted Gregorian YYYY-MM-DD string; Int is a signed 64-bit TOML integer;
+      Num is an Int or finite binary64 float. An integer is never accepted where a boolean or string is required.
+    </p>
+  </section>
+
+  {FORMAT_SECTIONS.map((section) => (
+    <section id={`section-${section.id}`} aria-labelledby={`heading-${section.id}`}>
+      <h2 id={`heading-${section.id}`} class="section-heading">{section.title}</h2>
+      <p>{section.intro}</p>
+      <div class="code-scroll" tabindex="0" role="region" aria-label={`${section.title} fields`}>
+        <table class="field-table">
+          <thead>
+            <tr><th scope="col">Field</th><th scope="col">Req</th><th scope="col">Type</th><th scope="col">Rule, values and permitted use</th></tr>
+          </thead>
+          <tbody>
+            {section.fields.map((field) => (
+              <tr id={fieldAnchor(section.id, field.name)}>
+                <th scope="row"><a href={`#${fieldAnchor(section.id, field.name)}`}><code>{field.name}</code></a></th>
+                <td>{field.req}</td>
+                <td>{field.type}</td>
+                <td>{field.rule}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+
+  {FORMAT_ROUTE_SECTIONS.map((section) => (
+    <section id={`section-${section.id}`} aria-labelledby={`heading-${section.id}`}>
+      <h2 id={`heading-${section.id}`} class="section-heading">{section.title}</h2>
+      <p>{section.intro}</p>
+      <div class="code-scroll" tabindex="0" role="region" aria-label="Public route contracts">
+        <table class="field-table">
+          <thead><tr><th scope="col">Route</th><th scope="col">Contract</th></tr></thead>
+          <tbody>
+            {section.rows.map(([route, contract]) => (
+              <tr><td><code>{route}</code></td><td>{contract}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small">
+        Versioned downloads use <code>Content-Disposition: attachment; filename="&lt;id&gt;-&lt;version&gt;.toml"</code> and
+        <code>Cache-Control: public, max-age=31536000, immutable</code>. Rolling redirects and missing-recommendation responses use <code>no-store</code>.
+        Unknown paths return a real 404, not an app-shell fallback.
+      </p>
+    </section>
+  ))}
+
+  <section id="section-migration" aria-labelledby="heading-migration">
+    <h2 id="heading-migration" class="section-heading">Migrating specification format 1.0</h2>
+    <ol>
+      <li>Inventory files by embedded ID and version. Separate public releases from local examples and work in progress. Record existing public links and release digests before moving any files.</li>
+      <li>For an unpublished draft, keep the intended version, set <code>format = "1.1"</code>, add <code>format_url</code>, derive its filename and add <code>canonical_url</code> before publication. Show proposed changes to the author.</li>
+      <li>For a published 1.0 release, retain its bytes, working URLs and 1.0 validator. Map legacy source paths explicitly in the manifest. The catalog may supply a missing URL separately without inserting it into old TOML.</li>
+      <li>Publish a migrated 1.1 file under a fresh version. A metadata-only change can move <code>1.0.0</code> to <code>1.0.1</code>. Update release date, change description, filename and URL together; reassess review evidence for the new version.</li>
+      <li>Preserve working historical HTML links through explicit mappings to corresponding pages. Keep old direct downloads available and remove obsolete route templates from new navigation, examples and feeds.</li>
+    </ol>
+  </section>
+
+  <section id="section-validator" aria-labelledby="heading-validator">
+    <h2 id="heading-validator" class="section-heading">Validator and data exports</h2>
+    <p>The standalone C# validator owns TOML parsing, edition checks, editorial resolution and path generation. Contributors need only a specs checkout and .NET SDK:</p>
+    <pre tabindex="0" aria-label="Validator command"><code>dotnet run --project validator -- validate .</code></pre>
+    <p>
+      The website build runs the same CLI before Astro, loads the typed snapshot, renders pages and copies original TOML bytes into the
+      <code>/specs/</code> namespace. Machine exports are versioned independently of the format:
+      <a href="/data/v1/catalog.json"><code>/data/v1/catalog.json</code></a> and
+      <code>/data/v1/&lt;id&gt;/&lt;version&gt;.json</code>.
+      TOML integers appear there as decimal strings, with JSON Pointer paths in <code>integerPointers</code>, so signed 64-bit values survive without precision loss.
+      Fixture JSON strings remain unchanged. Always verify a digest against the original versioned TOML, not derived data.
+    </p>
+    <p class="small muted">Format edition 1.1 · Catalog API v1 · Snapshot schema 1. A layout change does not require a new TOML release and does not change any public release URL.</p>
+  </section>
+</ReferenceLayout>
+
+<script>
+  const selector = document.querySelector<HTMLSelectElement>("#format-edition");
+  selector?.addEventListener("change", () => {
+    if (selector.value) window.location.href = selector.value;
+  });
+</script>

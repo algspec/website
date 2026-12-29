@@ -1,0 +1,420 @@
+---
+// Renders one exact AlgSpec release with its identity, actions, contract, method, evidence and return paths.
+// Not responsible for selecting recommendations or replacing historical bytes with a newer version.
+// Generated once per snapshot release by getStaticPaths.
+import type { GetStaticPaths } from "astro";
+import ReferenceLayout from "@/layouts/ReferenceLayout.astro";
+import ReleaseIdentity from "@/components/ReleaseIdentity.astro";
+import NoticeList from "@/components/NoticeList.astro";
+import DownloadLinks from "@/components/DownloadLinks.astro";
+import AgentCopy from "@/components/AgentCopy.astro";
+import PerformanceScenario from "@/components/PerformanceScenario.astro";
+import CaseBlock from "@/components/CaseBlock.astro";
+import CorrectionLink from "@/components/CorrectionLink.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import { snapshot, getCatalog, getRelease, releasesFor, sourceRepositoryUrl, historyUrl } from "@/lib/snapshot.ts";
+import type { SnapshotRelease } from "@/lib/types.ts";
+
+export const getStaticPaths = (() =>
+  snapshot.releases.map((release) => ({
+    params: { id: release.id, version: release.version },
+    props: { release },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  release: SnapshotRelease;
+}
+const { release } = Astro.props;
+const doc = release.document;
+const catalog = getCatalog(release.id);
+const observations = doc.observations ?? [];
+const sources = doc.sources ?? [];
+const relations = doc.relations ?? [];
+const cases = doc.cases ?? [];
+const parameters = doc.parameters ?? [];
+const reviews = doc.reviews ?? [];
+const successors = relations.filter((relation) => relation.kind === "superseded-by");
+const firstCase = cases[0] ?? null;
+const remainingCases = cases.slice(1);
+const otherReleases = releasesFor(release.id).filter((item) => item.version !== release.version);
+const isRecommended = catalog?.recommendedVersion === release.version;
+const supersessionLabels: Record<string, string> = {
+  unknown: "Unknown — the history was not established",
+  "none-known": "None known — investigated with no successor found",
+  partial: "Partial — a newer method is preferred for named workloads",
+  general: "General — a newer method is preferred across ordinary target workloads",
+};
+const toc = [
+  { id: "agent-copy-heading", label: "Copy for an AI coding agent" },
+  { id: "assessment", label: "Suitability and decision" },
+  { id: "practical-performance", label: "Practical performance" },
+  { id: "contract", label: "Contract and parameters" },
+  { id: "method", label: "Method and invariants" },
+  { id: "verification", label: "Verification and fixtures" },
+  { id: "evidence", label: "Evidence and reviews" },
+  { id: "history", label: "History and source" },
+  { id: "return-path", label: "Did you use this?" },
+];
+const relationHref = (entry?: string, version?: string): string | null => {
+  if (!entry) return null;
+  if (version && getRelease(entry, version)) return `/specs/${entry}/${version}/`;
+  if (getCatalog(entry)) return `/specs/${entry}/`;
+  return null;
+};
+const formatNumber = (value: string | number | undefined): string => (value === undefined ? "" : String(value));
+---
+
+<ReferenceLayout
+  title={`${release.title} ${release.version} — AlgSpec`}
+  description={doc.spec.summary}
+  canonicalPath={release.releasePagePath}
+  toc={toc}
+  alternateTomlPath={release.tomlPath}
+>
+  <Fragment slot="before-toc">
+    <NoticeList notices={release.notices} id={release.id} />
+    {
+      doc.spec.status === "withdrawn" && doc.spec.withdrawal && (
+        <aside class="notice notice--warning" role="note" aria-label="Embedded withdrawal statement">
+          <h2>Withdrawal statement in release {release.version}</h2>
+          <p>{doc.spec.withdrawal}</p>
+        </aside>
+      )
+    }
+    <ReleaseIdentity release={release} />
+    {
+      successors.length > 0 && (
+        <aside class="notice" aria-label="Successor conditions">
+          <h2>Before using this release: successor conditions</h2>
+          <ul>
+            {successors.map((relation) => {
+              const href = relationHref(relation.entry, relation.version);
+              return (
+                <li>
+                  <strong>{href ? <a href={href}>{relation.target}</a> : relation.target}:</strong>{" "}
+                  {relation.conditions ?? relation.reason}
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      )
+    }
+    <DownloadLinks release={release} showFollowLink={isRecommended} />
+    <p class="small muted">
+      Exact release link: <code>https://algspec.org{release.releasePagePath}</code>. Historical releases stay at their own immutable links.
+    </p>
+    <hr class="rule" />
+  </Fragment>
+
+  <AgentCopy snapshot={snapshot} release={release} />
+  <CorrectionLink release={release} section="agent-context" intent="correction" label="Report a problem with the copied context" />
+
+  <section id="assessment" aria-labelledby="assessment-heading">
+    <div class="section-heading-row">
+      <h2 id="assessment-heading" class="section-heading">Suitability and decision</h2>
+      <CorrectionLink release={release} section="assessment" />
+    </div>
+    <p><strong>Problem addressed:</strong> {doc.spec.summary}</p>
+    <h3 class="subsection-heading">Recommended applications</h3>
+    <ul>{doc.assessment.applications.map((item) => <li>{item}</li>)}</ul>
+    <h3 class="subsection-heading">Avoid when</h3>
+    <ul>{doc.assessment.avoid.map((item) => <li>{item}</li>)}</ul>
+    <h3 class="subsection-heading">Strengths</h3>
+    <ul>{doc.assessment.strengths.map((item) => <li>{item}</li>)}</ul>
+    <h3 class="subsection-heading">Drawbacks</h3>
+    <ul>{doc.assessment.drawbacks.map((item) => <li>{item}</li>)}</ul>
+    <h3 class="subsection-heading">Implementation difficulty</h3>
+    <p><strong>{doc.assessment.implementation}.</strong> {doc.assessment.difficulty_reason}</p>
+    <h3 class="subsection-heading">Failure modes</h3>
+    <ul>{doc.assessment.failure_modes.map((item) => <li>{item}</li>)}</ul>
+    <h3 class="subsection-heading">Supersession</h3>
+    <p>{supersessionLabels[doc.assessment.supersession] ?? doc.assessment.supersession}.</p>
+    {doc.assessment.selection_advice && <p><strong>Selection advice:</strong> {doc.assessment.selection_advice}</p>}
+    {doc.assessment.maintenance && <p><strong>Maintenance:</strong> {doc.assessment.maintenance}</p>}
+    {doc.assessment.portability && <p><strong>Portability:</strong> {doc.assessment.portability}</p>}
+    {
+      relations.length > 0 && (
+        <>
+          <h3 class="subsection-heading">Related methods</h3>
+          <ul>
+            {relations.map((relation) => {
+              const href = relationHref(relation.entry, relation.version);
+              return (
+                <li>
+                  <strong>{relation.kind}:</strong> {href ? <a href={href}>{relation.target}</a> : relation.target}. {relation.reason}
+                  {relation.conditions ? ` Conditions: ${relation.conditions}` : ""}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )
+    }
+  </section>
+
+  <section id="practical-performance" aria-labelledby="performance-heading">
+    <div class="section-heading-row">
+      <h2 id="performance-heading" class="section-heading">Practical performance</h2>
+      <CorrectionLink release={release} section="practical-performance" />
+    </div>
+    <p>Workload expectations come before notation. Basis labels are shown on every scenario and observation; analytical estimates are not measurements.</p>
+    {doc.performance.map((scenario) => (
+      <PerformanceScenario scenario={scenario} observations={observations} sources={sources} />
+    ))}
+
+    <h3 class="subsection-heading" id="complexity">Complexity notation</h3>
+    <dl class="definition-list">
+      <dt>Symbols</dt>
+      <dd><ul>{doc.complexity.symbols.map((symbol) => <li>{symbol}</li>)}</ul></dd>
+      <dt>Cost model</dt>
+      <dd>{doc.complexity.model}</dd>
+      <dt>Space</dt>
+      <dd>{doc.complexity.space}</dd>
+      <dt>Reasoning</dt>
+      <dd>{doc.complexity.reason}</dd>
+    </dl>
+    <h3 class="subsection-heading">Operation costs</h3>
+    {doc.costs.map((cost) => (
+      <div class="scenario">
+        <h4><a href={`#operation-${cost.operation}`}><code>{cost.operation}</code></a></h4>
+        <dl class="definition-list">
+          <dt>Worst case</dt><dd>{cost.worst}</dd>
+          <dt>Typical</dt><dd>{cost.typical}</dd>
+          {cost.best && <><dt>Best case</dt><dd>{cost.best}</dd></>}
+          {cost.expected && <><dt>Expected</dt><dd>{cost.expected}</dd></>}
+          {cost.amortized && <><dt>Amortized</dt><dd>{cost.amortized}</dd></>}
+          {cost.auxiliary && <><dt>Auxiliary space</dt><dd>{cost.auxiliary}</dd></>}
+          {cost.io && <><dt>I/O</dt><dd>{cost.io}</dd></>}
+        </dl>
+      </div>
+    ))}
+  </section>
+
+  <section id="contract" aria-labelledby="contract-heading">
+    <div class="section-heading-row">
+      <h2 id="contract-heading" class="section-heading">Contract and parameters</h2>
+      <CorrectionLink release={release} section="contract" />
+    </div>
+    <dl class="definition-list">
+      <dt><a href="/formats/1.1/#field-contract-inputs">Inputs</a></dt><dd class="preserve-lines">{doc.contract.inputs}</dd>
+      <dt><a href="/formats/1.1/#field-contract-outputs">Outputs</a></dt><dd class="preserve-lines">{doc.contract.outputs}</dd>
+      <dt><a href="/formats/1.1/#field-contract-preconditions">Preconditions</a></dt><dd><ul>{doc.contract.preconditions.map((item) => <li>{item}</li>)}</ul></dd>
+      <dt><a href="/formats/1.1/#field-contract-postconditions">Postconditions</a></dt><dd><ul>{doc.contract.postconditions.map((item) => <li>{item}</li>)}</ul></dd>
+      <dt><a href="/formats/1.1/#field-contract-errors">Errors</a></dt><dd><ul>{doc.contract.errors.map((item) => <li>{item}</li>)}</ul></dd>
+      <dt><a href="/formats/1.1/#field-contract-edge-cases">Edge cases</a></dt><dd><ul>{doc.contract.edge_cases.map((item) => <li>{item}</li>)}</ul></dd>
+      <dt><a href="/formats/1.1/#field-contract-freedom">Freedom</a></dt><dd><ul>{doc.contract.freedom.map((item) => <li>{item}</li>)}</ul></dd>
+      {doc.contract.randomness && <><dt><a href="/formats/1.1/#field-contract-randomness">Randomness</a></dt><dd class="preserve-lines">{doc.contract.randomness}</dd></>}
+      {doc.contract.accuracy && <><dt><a href="/formats/1.1/#field-contract-accuracy">Accuracy</a></dt><dd class="preserve-lines">{doc.contract.accuracy}</dd></>}
+      {doc.contract.concurrency && <><dt><a href="/formats/1.1/#field-contract-concurrency">Concurrency</a></dt><dd class="preserve-lines">{doc.contract.concurrency}</dd></>}
+      {doc.contract.persistence && <><dt><a href="/formats/1.1/#field-contract-persistence">Persistence</a></dt><dd class="preserve-lines">{doc.contract.persistence}</dd></>}
+    </dl>
+
+    <h3 class="subsection-heading">Parameters</h3>
+    {
+      parameters.length === 0 ? (
+        <p class="muted">No tunable parameters are declared in this release.</p>
+      ) : (
+        parameters.map((parameter) => (
+          <article class="scenario" id={`parameter-${parameter.id}`}>
+            <h4><code>{parameter.id}</code> <span class="small muted">({parameter.type})</span></h4>
+            <p>{parameter.meaning}</p>
+            <p class="small">
+              {parameter.min !== undefined && <>Minimum: <code>{formatNumber(parameter.min)}</code>{parameter.min_open ? " (open)" : " (inclusive)"}. </>}
+              {parameter.max !== undefined && <>Maximum: <code>{formatNumber(parameter.max)}</code>{parameter.max_open ? " (open)" : " (inclusive)"}. </>}
+              {parameter.default !== undefined && <>Default: <code>{String(parameter.default)}</code>. </>}
+              {parameter.choices && <>Choices: {parameter.choices.join(", ")}. </>}
+            </p>
+            {parameter.guidance && <p class="small"><strong>Guidance:</strong> {parameter.guidance}</p>}
+          </article>
+        ))
+      )
+    }
+    <p class="small"><a href="/formats/1.1/#section-parameters">Field rules for parameters</a></p>
+  </section>
+
+  <section id="method" aria-labelledby="method-heading">
+    <div class="section-heading-row">
+      <h2 id="method-heading" class="section-heading">Method and invariants</h2>
+      <CorrectionLink release={release} section="method" />
+    </div>
+    <h3 class="subsection-heading"><a href="/formats/1.1/#field-method-state">State</a></h3>
+    <p class="preserve-lines">{doc.method.state}</p>
+    <h3 class="subsection-heading"><a href="/formats/1.1/#field-method-steps">Steps</a></h3>
+    <p class="preserve-lines">{doc.method.steps}</p>
+    <h3 class="subsection-heading"><a href="/formats/1.1/#field-method-correctness">Correctness argument</a></h3>
+    <p class="preserve-lines">{doc.method.correctness}</p>
+    <h3 class="subsection-heading">Pitfalls</h3>
+    <ul>{doc.method.pitfalls.map((item) => <li>{item}</li>)}</ul>
+    {doc.method.optimizations && <><h3 class="subsection-heading">Optimizations</h3><ul>{doc.method.optimizations.map((item) => <li>{item}</li>)}</ul></>}
+    {doc.method.implementation_notes && <><h3 class="subsection-heading">Implementation notes</h3><ul>{doc.method.implementation_notes.map((item) => <li>{item}</li>)}</ul></>}
+    {doc.method.example && <><h3 class="subsection-heading">Worked example</h3><p class="preserve-lines">{doc.method.example}</p></>}
+
+    <h3 class="subsection-heading">Invariants</h3>
+    {doc.invariants.map((invariant) => (
+      <article class="scenario" id={`invariant-${invariant.id}`}>
+        <h4><code>{invariant.id}</code></h4>
+        <p>{invariant.statement}</p>
+        <p class="small muted">Holds {invariant.when}.</p>
+      </article>
+    ))}
+
+    <h3 class="subsection-heading">Operations</h3>
+    {doc.operations.map((operation) => (
+      <article class="operation" id={`operation-${operation.id}`}>
+        <h4><code>{operation.id}</code></h4>
+        <p>{operation.behavior}</p>
+        <p class="small">
+          Invariants:{" "}
+          {operation.invariants.map((id, index) => (
+            <>{index > 0 ? ", " : ""}<a href={`#invariant-${id}`}><code>{id}</code></a></>
+          ))}
+        </p>
+        {operation.steps && <p class="preserve-lines small">{operation.steps}</p>}
+        {operation.errors && <ul>{operation.errors.map((item) => <li>{item}</li>)}</ul>}
+      </article>
+    ))}
+  </section>
+
+  <section id="verification" aria-labelledby="verification-heading">
+    <div class="section-heading-row">
+      <h2 id="verification-heading" class="section-heading">Verification and fixtures</h2>
+      <CorrectionLink release={release} section="verification" />
+    </div>
+    {firstCase ? (
+      <>
+        <h3 class="subsection-heading">{release.id === "sliding-argmax-deque" && firstCase.id === "tie" ? "Smallest revealing example: tie handling" : "Representative fixture"}</h3>
+        <CaseBlock fixture={firstCase} headingLevel="h4" />
+        {doc.assessment.failure_modes.length > 0 && (
+          <p class="small"><strong>Failure mode illustrated:</strong> {doc.assessment.failure_modes[0]}</p>
+        )}
+        {remainingCases.length > 0 && (
+          <details class="disclosure" open>
+            <summary>All remaining fixture cases ({remainingCases.length})</summary>
+            {remainingCases.map((fixture) => <CaseBlock fixture={fixture} headingLevel="h4" compact />)}
+          </details>
+        )}
+        <p class="small">
+          Machine-readable fixtures: <a href={`${release.releasePagePath}cases.jsonl`}>cases.jsonl</a> (decoded once from the original TOML; retain strings for exact comparison).
+        </p>
+      </>
+    ) : (
+      <p>This release supplies no fixture cases. The checks below still define manual, differential or statistical procedures and expected outcomes.</p>
+    )}
+
+    <h3 class="subsection-heading">Checks and coverage</h3>
+    {doc.checks.map((check) => (
+      <article class="check" id={`check-${check.id}`}>
+        <h4><code>{check.id}</code> <span class="small muted">({check.kind})</span></h4>
+        <p class="small">
+          Operations: {check.operations.map((id) => <a href={`#operation-${id}`}><code>{id}</code></a>)}
+          {check.cases && <> · Cases: {check.cases.map((id) => <a href={`#case-${id}`}><code>{id}</code></a>)}</>}
+          {check.invariants && <> · Invariants: {check.invariants.map((id) => <a href={`#invariant-${id}`}><code>{id}</code></a>)}</>}
+        </p>
+        <p><strong>Procedure:</strong> <span class="preserve-lines">{check.procedure}</span></p>
+        <p><strong>Acceptance:</strong> {check.acceptance}</p>
+        {check.seed !== undefined && <p class="small">Replay seed: <code>{formatNumber(check.seed)}</code></p>}
+      </article>
+    ))}
+  </section>
+
+  <section id="evidence" aria-labelledby="evidence-heading">
+    <div class="section-heading-row">
+      <h2 id="evidence-heading" class="section-heading">Evidence and reviews</h2>
+      <CorrectionLink release={release} section="evidence" intent="evidence" />
+    </div>
+    <p>
+      <strong>Status for this exact release:</strong> <StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} />.
+      A status applies to the specified release and is not a certification of every implementation.
+    </p>
+    <p class="small">
+      <strong>What “reproduced” means here:</strong> two passing reproduction records from distinct implementations covering every check in this release, with at least one independent of the authors. A draft has no accepted independent review; “reproduced” is never inferred from parsing, publication or a single passing example.
+    </p>
+    <h3 class="subsection-heading">Reviews</h3>
+    {reviews.length === 0 ? (
+      <p>No editorial or reproduction reviews are recorded for release {release.version}.</p>
+    ) : (
+      reviews.map((review) => (
+        <article class="check" id={`review-${review.id}`}>
+          <h4><code>{review.id}</code> — {review.kind}, {review.result}{review.independent ? ", independent" : ""}</h4>
+          <p class="small">Reviewer: {review.reviewer} · Date: {review.date}</p>
+          <p>{review.report}</p>
+          {review.kind === "reproduction" && (
+            <p class="small">Implementation: {review.implementation} · Language: {review.language} · Checks: {(review.checks ?? []).join(", ")}</p>
+          )}
+        </article>
+      ))
+    )}
+    <h3 class="subsection-heading">Sources</h3>
+    {sources.length === 0 ? (
+      <p>No external sources are listed for this release.</p>
+    ) : (
+      <ul class="link-list">
+        {sources.map((source) => (
+          <li id={`source-${source.id}`}>
+            <strong><code>{source.id}</code></strong> — {source.authors?.join(", ") ? `${source.authors.join(", ")}. ` : ""}{source.title}. {source.year ? `${source.year}. ` : ""}<span class="break-anywhere">{source.locator}</span>.
+            {source.note && <> <span class="small muted">{source.note}</span></>}
+          </li>
+        ))}
+      </ul>
+    )}
+    <p class="small"><strong>Release change:</strong> {doc.spec.change ?? "No separate change note is recorded for this first release."}</p>
+  </section>
+
+  <section id="history" aria-labelledby="history-heading">
+    <div class="section-heading-row">
+      <h2 id="history-heading" class="section-heading">History and source</h2>
+      <CorrectionLink release={release} section="history" />
+    </div>
+    <p>
+      <a href={`/specs/${release.id}/`}>Current page for {doc.spec.title}</a>
+      {isRecommended ? " selects this release." : ` does not currently recommend release ${release.version}.`}
+    </p>
+    <p class="small">
+      <a href={sourceRepositoryUrl(release)}>View exact source at specs commit {snapshot.specsCommit.slice(0, 12)}</a> ·
+      <a href={historyUrl(release.id)}>Revision history for the algorithm directory</a>
+    </p>
+    <h3 class="subsection-heading">All releases of this algorithm</h3>
+    <ul class="link-list">
+      {releasesFor(release.id).map((item) => (
+        <li>
+          <a href={item.releasePagePath}><code>{item.version}</code></a>{" "}
+          <StatusBadge status={item.status} effectiveStatus={item.effectiveStatus} />
+          {catalog?.recommendedVersion === item.version ? " · Recommended" : catalog?.previewVersion === item.version ? " · Draft preview" : ""}
+          {item.version === release.version ? " · You are viewing this exact release" : ""}
+        </li>
+      ))}
+    </ul>
+    {otherReleases.length > 0 && (
+      <p class="small">
+        Other releases keep their own immutable links:{" "}
+        {otherReleases.map((item, index) => (
+          <>{index > 0 ? " · " : ""}<a href={item.tomlPath}>{item.fileName}</a></>
+        ))}
+      </p>
+    )}
+  </section>
+
+  <section id="return-path" aria-labelledby="return-heading">
+    <div class="section-heading-row">
+      <h2 id="return-heading" class="section-heading">Did you use this?</h2>
+    </div>
+    <div class="return-grid">
+      <div class="return-card">
+        <h3>Did you use this?</h3>
+        <p class="small">Tell the editors the release, language and outcome. A public report is credited only with permission.</p>
+        <a href={`/contribute/?${new URLSearchParams({ intent: "reuse", id: release.id, version: release.version }).toString()}#report-form`}>Report reuse</a>
+      </div>
+      <div class="return-card">
+        <h3>Found a counterexample?</h3>
+        <p class="small">Send input, expected behavior and observed behavior. This release stays pinned even if a correction ships later.</p>
+        <a href={`/contribute/?${new URLSearchParams({ intent: "counterexample", id: release.id, version: release.version }).toString()}#report-form`}>Report a counterexample</a>
+      </div>
+      <div class="return-card">
+        <h3>Can you reproduce this result?</h3>
+        <p class="small">Report an independent implementation, the checks run, failures and deviations.</p>
+        <a href={`/contribute/?${new URLSearchParams({ intent: "reproduce", id: release.id, version: release.version }).toString()}#report-form`}>Report reproduction</a>
+      </div>
+    </div>
+  </section>
+</ReferenceLayout>

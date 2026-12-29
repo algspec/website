@@ -1,0 +1,39 @@
+---
+// Composes an exact-release or format reference with a sticky desktop contents list and reading-column narrative.
+// Not responsible for release identity, notices, actions or section content.
+// Wrapped by exact release and format reference pages.
+import BaseLayout from "./BaseLayout.astro";
+
+interface TocItem {
+  id: string;
+  label: string;
+}
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  toc: TocItem[];
+  noindex?: boolean;
+  alternateTomlPath?: string;
+}
+const { title, description, canonicalPath, toc, noindex = false, alternateTomlPath } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} canonicalPath={canonicalPath} width="browse" noindex={noindex} alternateTomlPath={alternateTomlPath}>
+  <div class="reading-column">
+    <slot name="before-toc" />
+  </div>
+  <div class="reference-layout">
+    <nav class="toc no-print" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        {toc.map((item) => (
+          <li><a href={`#${item.id}`}>{item.label}</a></li>
+        ))}
+      </ol>
+    </nav>
+    <div class="reference-content">
+      <slot />
+    </div>
+  </div>
+</BaseLayout>

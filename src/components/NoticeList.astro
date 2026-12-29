@@ -1,0 +1,47 @@
+---
+// Renders effective advisory and withdrawal notices with dates, reasons and validated replacement links.
+// Not responsible for computing effective status or selecting recommendations.
+// Used by current and exact release pages before their primary actions.
+import type { Notice } from "@/lib/types.ts";
+import { getCatalog, getRelease } from "@/lib/snapshot.ts";
+
+interface Props {
+  notices: Notice[];
+  id: string;
+  headingLevel?: "h2" | "h3";
+}
+const { notices, id, headingLevel = "h2" } = Astro.props;
+const Heading = headingLevel;
+const replacementHref = (notice: Notice): string | null => {
+  const replacementId = notice.replacement?.id;
+  if (!replacementId) return null;
+  const version = notice.replacement?.version;
+  if (version && getRelease(replacementId, version)) return `/specs/${replacementId}/${version}/`;
+  if (getCatalog(replacementId)) return `/specs/${replacementId}/`;
+  return null;
+};
+const sorted = [...notices].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "withdrawn" ? -1 : 1));
+---
+
+{
+  sorted.map((notice) => {
+    const href = replacementHref(notice);
+    const replacementText = notice.replacement
+      ? `${notice.replacement.id ?? "unspecified"}${notice.replacement.version ? `@${notice.replacement.version}` : ""}`
+      : null;
+    return (
+      <aside class:list={["notice", { "notice--warning": notice.severity === "withdrawn" }]} role="note" aria-label={`${notice.severity} notice for ${id} ${notice.version}`}>
+        <Heading>{notice.severity === "withdrawn" ? "Withdrawal notice" : "Advisory notice"} — release {notice.version}</Heading>
+        <p>{notice.reason}</p>
+        <p class="small">
+          Dated {notice.date}. The historical original bytes remain available at their versioned link unless stated otherwise.
+          {replacementText && (
+            <>
+              {" "}Replacement: {href ? <a href={href}>{replacementText}</a> : <span>{replacementText}</span>}.
+            </>
+          )}
+        </p>
+      </aside>
+    );
+  })
+}

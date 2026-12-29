@@ -1,0 +1,48 @@
+---
+// Renders the title, summary and release identity facts shared by current and release pages.
+// Not responsible for notices, download actions or section contents.
+// Used above the detailed reference on current and exact release pages.
+import type { SnapshotRelease } from "@/lib/types.ts";
+import StatusBadge from "./StatusBadge.astro";
+
+interface Props {
+  release: SnapshotRelease;
+  headingLevel?: "h1" | "h2";
+  showCanonical?: boolean;
+}
+const { release, headingLevel = "h1", showCanonical = true } = Astro.props;
+const Heading = headingLevel;
+const doc = release.document;
+const formatEdition = doc.spec.format;
+const difficulty = doc.assessment.implementation;
+const mainDrawback = doc.assessment.drawbacks[0] ?? "Unspecified";
+---
+
+<header class="release-identity">
+  <Heading>{release.title}</Heading>
+  <p class="page-intro">{doc.spec.summary}</p>
+  <dl class="identity-grid">
+    <dt>Algorithm ID</dt>
+    <dd><code>{release.id}</code></dd>
+    <dt>Release</dt>
+    <dd><code>{release.version}</code> (<a href={release.releasePagePath}>exact release page</a>)</dd>
+    <dt>Review status</dt>
+    <dd><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} /></dd>
+    <dt>Format</dt>
+    <dd><a href={`/formats/${formatEdition}/`}>AlgSpec {formatEdition}</a></dd>
+    <dt>Date</dt>
+    <dd>{release.updated}</dd>
+    <dt>License</dt>
+    <dd>{release.license}</dd>
+    <dt>Implementation difficulty</dt>
+    <dd>{difficulty}</dd>
+    <dt>Principal drawback</dt>
+    <dd>{mainDrawback}</dd>
+    {showCanonical && (
+      <>
+        <dt>Canonical download URL</dt>
+        <dd><a href={release.tomlPath}>{release.canonicalUrl}</a></dd>
+      </>
+    )}
+  </dl>
+</header>

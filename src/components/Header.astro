@@ -1,0 +1,65 @@
+---
+// Renders the site wordmark, native navigation disclosure, search link and theme switch.
+// Not responsible for page content or footer policy links.
+// Included once by BaseLayout.
+const path = Astro.url.pathname;
+const links = [
+  { href: "/specs/", label: "Browse", section: "/specs/" },
+  { href: "/compare/", label: "Compare", section: "/compare/" },
+  { href: "/contribute/", label: "Contribute", section: "/contribute/" },
+  { href: "/formats/1.1/", label: "Format", section: "/formats/" },
+];
+const isActive = (section: string): boolean => path === section || path.startsWith(section);
+---
+
+<header class="site-header">
+  <div class="site-header__inner app-layout">
+    <a class="wordmark" href="/">AlgSpec</a>
+    <nav class="nav-desktop" aria-label="Primary">
+      <ul class="nav-list">
+        {
+          links.map((link) => (
+            <li>
+              <a class="nav-link" href={link.href} aria-current={isActive(link.section) ? "page" : undefined}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <details class="nav-disclosure">
+      <summary>Menu</summary>
+      <nav aria-label="Primary mobile">
+        <ul class="nav-list">
+          {
+            links.map((link) => (
+              <li>
+                <a class="nav-link" href={link.href} aria-current={isActive(link.section) ? "page" : undefined}>
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </details>
+    <div class="header-tools">
+      <a class="nav-link" href="/specs/#search" aria-label="Search specifications" title="Search specifications">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path>
+        </svg>
+        <span class="sr-only">Search</span>
+      </a>
+      <button id="theme-btn" class="focus-outline nav-link" type="button" aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false">
+        <svg aria-hidden="true" class="theme-icon theme-icon--sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.42"></path>
+        </svg>
+        <svg aria-hidden="true" class="theme-icon theme-icon--moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
+        </svg>
+        <span class="sr-only">Toggle color theme</span>
+      </button>
+    </div>
+  </div>
+</header>

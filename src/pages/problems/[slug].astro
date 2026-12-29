@@ -1,0 +1,107 @@
+---
+// Renders a curated problem guide with its selection questions, linked draft entries and pinned examples.
+// Not responsible for inventing guides or reordering entries outside the editor-maintained JSON.
+// Generated from specs/guides/*.json copies for each problem slug.
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import type { GetStaticPaths } from "astro";
+import ProseLayout from "@/layouts/ProseLayout.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import { getCatalog, selectedRelease, snapshot } from "@/lib/snapshot.ts";
+
+interface GuideSection {
+  heading: string;
+  body: string;
+}
+interface Guide {
+  schemaVersion: number;
+  slug: string;
+  title: string;
+  summary: string;
+  sections: GuideSection[];
+  entryIds: string[];
+}
+
+export const getStaticPaths = (() => {
+  const guidesDir = join(process.cwd(), "build", "generated", "guides");
+  return readdirSync(guidesDir)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => JSON.parse(readFileSync(join(guidesDir, name), "utf8")) as Guide)
+    .sort((a, b) => a.slug.localeCompare(b.slug, "en"))
+    .map((guide) => ({
+      params: { slug: guide.slug },
+      props: { guide },
+    }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  guide: Guide;
+}
+const { guide } = Astro.props;
+const canonicalPath = `/problems/${guide.slug}/`;
+const items = guide.entryIds.map((id) => {
+  const catalog = getCatalog(id);
+  const release = catalog ? selectedRelease(catalog) : null;
+  return { id, catalog, release };
+});
+---
+
+<ProseLayout title={`${guide.title} — AlgSpec`} description={guide.summary} canonicalPath={canonicalPath}>
+  <p class="small"><a href="/specs/">Browse all specifications</a> · <a href="/">Home</a></p>
+  <h1>{guide.title}</h1>
+  <p>{guide.summary}</p>
+
+  {guide.sections.map((section) => (
+    <section>
+      <h2>{section.heading}</h2>
+      <p>{section.body}</p>
+    </section>
+  ))}
+
+  <h2>Relevant entries</h2>
+  <p class="small muted">
+    Order follows this guide’s editorial list. Draft previews are labeled and are not recommendations. Open an entry to inspect its selection criteria, conditions to avoid, evidence and fixtures.
+  </p>
+  {items.length === 0 && <p>No reviewed entries are currently linked to this guide.</p>}
+  {items.map(({ id, catalog, release }) => (
+    <article class="result-item">
+      {release ? (
+        <>
+          <h3 class="result-title"><a href={release.releasePagePath}>{release.title}</a></h3>
+          <p class="meta-line">
+            <span><strong>v{release.version}</strong></span>
+            <span><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} /></span>
+            {catalog?.recommendation === "preview" && <span>Draft preview — not recommended</span>}
+            {catalog?.recommendation === "recommended" && <span>Current recommendation</span>}
+          </p>
+          <p>{release.document.spec.summary}</p>
+          <dl class="result-fields">
+            <dt>Favored when</dt>
+            <dd>{release.document.assessment.selection_advice ?? release.document.assessment.applications[0] ?? "Unspecified"}</dd>
+            <dt>Main drawback</dt>
+            <dd>{release.document.assessment.drawbacks[0] ?? "Unspecified"}</dd>
+          </dl>
+          <p class="small">
+            <a href={`${release.releasePagePath}#assessment`}>Selection criteria</a> ·{" "}
+            <a href={`${release.releasePagePath}#verification`}>Checks and fixtures</a>
+            {release.document.cases?.some((item) => item.id === "tie") && <> · <a href={`${release.releasePagePath}#case-tie`}>Pinned case tie</a></>}
+            {" "}· <a href={`/specs/${id}/`}>History and current status</a>
+          </p>
+        </>
+      ) : (
+        <>
+          <h3 class="result-title"><a href={`/specs/${id}/`}>{id}</a></h3>
+          <p class="small muted">No release is currently selected for this ID. Open the current page for its explanation and history.</p>
+        </>
+      )}
+    </article>
+  ))}
+
+  <h2>How to choose without a recommendation</h2>
+  <p>
+    These entries are drafts. Start with the selection condition and the conditions to avoid, then check the evidence status on each exact release page.
+    Download the versioned TOML, verify its digest and test the fixtures against your own implementation before relying on the method.
+    <a href="/contribute/">Report a correction or counterexample</a> with the exact release pinned.
+  </p>
+  <p class="small muted">Site snapshot specs commit: <code>{snapshot.specsCommit.slice(0, 12)}</code>.</p>
+</ProseLayout>

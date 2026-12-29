@@ -1,0 +1,309 @@
+name: Production deployment
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [specs-published]
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: Rebuild and redeploy even if the protected pair was already deployed
+        type: boolean
+        default: false
+      website_sha:
+        description: "Audited recovery override: full website commit ID (optional)"
+        type: string
+        default: ""
+  schedule:
+    - cron: '17 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: algspec-production
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve protected pair
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      website_sha: ${{ steps.resolve.outputs.website_sha }}
+      specs_sha: ${{ steps.resolve.outputs.specs_sha }}
+      skip: ${{ steps.resolve.outputs.skip }}
+      force_rebuild: ${{ steps.resolve.outputs.force_rebuild }}
+      source: ${{ steps.resolve.outputs.source }}
+    steps:
+      - name: Check out trusted workflow helper from main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: trusted/.node-version
+
+      - name: Resolve protected heads and verify dispatch ancestry
+        id: resolve
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_SHA: ${{ github.sha }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          INPUT_FORCE_REBUILD: ${{ inputs.force_rebuild }}
+          INPUT_WEBSITE_SHA: ${{ inputs.website_sha }}
+        run: node trusted/scripts/production-resolve.mjs resolve
+
+  build:
+    name: Validate, build and test candidate
+    needs: resolve
+    if: needs.resolve.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out website at resolved commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: algspec/website
+          ref: ${{ needs.resolve.outputs.website_sha }}
+          path: website
+          persist-credentials: false
+
+      - name: Check out specs at resolved commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: algspec/specs
+          ref: ${{ needs.resolve.outputs.specs_sha }}
+          path: specs
+          persist-credentials: false
+
+      - name: Verify both checkouts match the resolved pair
+        env:
+          EXPECTED_WEBSITE_SHA: ${{ needs.resolve.outputs.website_sha }}
+          EXPECTED_SPECS_SHA: ${{ needs.resolve.outputs.specs_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git -C website rev-parse HEAD)" = "$EXPECTED_WEBSITE_SHA"
+          test "$(git -C specs rev-parse HEAD)" = "$EXPECTED_SPECS_SHA"
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: website/.node-version
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 12.29.0
+          run_install: false
+
+      - name: Set up .NET from specs global.json
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: specs/global.json
+
+      - name: Install locked dependencies
+        working-directory: website
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate, build, assemble and verify
+        working-directory: website
+        env:
+          ALGSPEC_SPECS_DIR: ${{ github.workspace }}/specs
+        run: pnpm build
+
+      - name: Run unit tests
+        working-directory: website
+        run: pnpm exec vitest run tests/unit --retry=0
+
+      - name: Install Playwright Chromium
+        working-directory: website
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright journeys
+        working-directory: website
+        run: pnpm exec playwright test
+
+      - name: Upload production bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-bundle
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            website/dist
+            website/build/snapshot/snapshot.json
+            website/build/deployment-manifest.json
+            website/scripts/smoke.mjs
+            website/scripts/record-deployment.mjs
+            website/scripts/production-resolve.mjs
+
+  deploy:
+    name: Preview, smoke test and deploy production
+    needs: [resolve, build]
+    if: needs.resolve.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Check out trusted helpers from main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: trusted/.node-version
+
+      - name: Download verified build bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: production-bundle
+          path: bundle
+
+      - name: Verify artifact digest before any upload
+        id: artifact
+        run: |
+          set -euo pipefail
+          digest=$(node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); process.stdout.write(m.artifactDigest)" bundle/website/build/deployment-manifest.json)
+          mode=$(node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); process.stdout.write(m.headerRuleMode)" bundle/website/build/deployment-manifest.json)
+          node bundle/website/scripts/smoke.mjs --verify-only --dist bundle/website/dist --expected-digest "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Install pinned Wrangler without deployment credentials
+        working-directory: bundle
+        run: npm install --no-save --no-package-lock wrangler@4.177.0
+
+      - name: Deploy candidate to staging preview
+        id: staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          ./bundle/node_modules/.bin/wrangler pages deploy bundle/website/dist \
+            --project-name=algspec --branch=staging | tee staging-wrangler.log
+          url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.pages\.dev' staging-wrangler.log | tail -1 || true)
+          test -n "$url"
+          echo "staging_url=$url" >> "$GITHUB_OUTPUT"
+          echo "Staging preview: $url"
+
+      - name: Smoke test staging preview
+        run: |
+          set -euo pipefail
+          node bundle/website/scripts/smoke.mjs \
+            --base "${{ steps.staging.outputs.staging_url }}" \
+            --snapshot bundle/website/build/snapshot/snapshot.json | tee staging-smoke.log
+
+      - name: Record staging-verified candidate before production upload
+        env:
+          WEBSITE_SHA: ${{ needs.resolve.outputs.website_sha }}
+          SPECS_SHA: ${{ needs.resolve.outputs.specs_sha }}
+          ARTIFACT_DIGEST: ${{ steps.artifact.outputs.digest }}
+          SNAPSHOT_SCHEMA: 1
+          HEADER_RULE_MODE: ${{ steps.artifact.outputs.mode }}
+          STAGING_URL: ${{ steps.staging.outputs.staging_url }}
+          SMOKE_RESULT: staging:passed
+          WRANGLER_LOG: staging-wrangler.log
+        run: node bundle/website/scripts/record-deployment.mjs --file build/deployment-record.json --status staging-verified
+
+      - name: Recheck protected heads immediately before production upload
+        id: heads
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_WEBSITE_SHA: ${{ needs.resolve.outputs.website_sha }}
+          EXPECTED_SPECS_SHA: ${{ needs.resolve.outputs.specs_sha }}
+        run: node trusted/scripts/production-resolve.mjs check-heads
+
+      - name: Queue a fresh reconciliation run for a stale candidate
+        if: steps.heads.outputs.current != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "Protected heads advanced during staging. Queueing a fresh production run."
+          gh workflow run production.yml --ref main -f force_rebuild=false
+
+      - name: Deploy verified artifact to production
+        id: production
+        if: steps.heads.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          ./bundle/node_modules/.bin/wrangler pages deploy bundle/website/dist \
+            --project-name=algspec --branch=main | tee production-wrangler.log
+          url=$(grep -Eo 'https://[A-Za-z0-9.-]+\.pages\.dev' production-wrangler.log | tail -1 || true)
+          echo "production_url=$url" >> "$GITHUB_OUTPUT"
+          echo "Production Pages URL: $url"
+
+      - name: Record production upload before smoke testing
+        if: steps.heads.outputs.current == 'true'
+        env:
+          WEBSITE_SHA: ${{ needs.resolve.outputs.website_sha }}
+          SPECS_SHA: ${{ needs.resolve.outputs.specs_sha }}
+          ARTIFACT_DIGEST: ${{ steps.artifact.outputs.digest }}
+          SNAPSHOT_SCHEMA: 1
+          HEADER_RULE_MODE: ${{ steps.artifact.outputs.mode }}
+          STAGING_URL: ${{ steps.staging.outputs.staging_url }}
+          PRODUCTION_URL: ${{ steps.production.outputs.production_url }}
+          SMOKE_RESULT: production:pending
+          WRANGLER_LOG: production-wrangler.log
+        run: node bundle/website/scripts/record-deployment.mjs --file build/deployment-record.json --status production-uploaded
+
+      - name: Smoke test the custom production domain independently
+        if: steps.heads.outputs.current == 'true'
+        run: |
+          set -euo pipefail
+          node bundle/website/scripts/smoke.mjs \
+            --base https://algspec.org \
+            --snapshot bundle/website/build/snapshot/snapshot.json | tee production-smoke.log
+
+      - name: Record verified deployment and last deployed pair
+        if: steps.heads.outputs.current == 'true'
+        env:
+          WEBSITE_SHA: ${{ needs.resolve.outputs.website_sha }}
+          SPECS_SHA: ${{ needs.resolve.outputs.specs_sha }}
+          ARTIFACT_DIGEST: ${{ steps.artifact.outputs.digest }}
+          SNAPSHOT_SCHEMA: 1
+          HEADER_RULE_MODE: ${{ steps.artifact.outputs.mode }}
+          STAGING_URL: ${{ steps.staging.outputs.staging_url }}
+          PRODUCTION_URL: ${{ steps.production.outputs.production_url }}
+          SMOKE_RESULT: production:passed
+          WRANGLER_LOG: production-wrangler.log
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: algspec/website
+        run: |
+          set -euo pipefail
+          node bundle/website/scripts/record-deployment.mjs --file build/deployment-record.json --status verified
+          gh variable set LAST_DEPLOYED_PAIR --body "${WEBSITE_SHA}:${SPECS_SHA}" || \
+            echo "::warning title=Deployment record warning::Could not update LAST_DEPLOYED_PAIR; verify repository Actions variable permissions."
+
+      - name: Upload deployment record outside dist
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: deployment-record-${{ needs.resolve.outputs.website_sha }}-${{ needs.resolve.outputs.specs_sha }}
+          path: build/deployment-record.json
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: Fail stale candidate after queueing a fresh run
+        if: steps.heads.outputs.current != 'true'
+        run: |
+          echo "Candidate became stale before production upload; the previous production deployment was left in place."
+          exit 1

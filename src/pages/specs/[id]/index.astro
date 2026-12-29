@@ -1,0 +1,185 @@
+---
+// Renders the current catalog page for one algorithm ID, explaining its recommendation or its absence.
+// Not responsible for exact-release downloads, full contract rendering or changing catalog selection.
+// Generated for every catalog ID and every release-only ID by getStaticPaths.
+import type { GetStaticPaths } from "astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ReleaseIdentity from "@/components/ReleaseIdentity.astro";
+import NoticeList from "@/components/NoticeList.astro";
+import CorrectionLink from "@/components/CorrectionLink.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import { snapshot, getCatalog, getRelease, releasesFor, historyUrl } from "@/lib/snapshot.ts";
+import type { CatalogRecord, SnapshotRelease } from "@/lib/types.ts";
+
+export const getStaticPaths = (() => {
+  const ids = new Set<string>([
+    ...snapshot.catalog.map((record) => record.id),
+    ...snapshot.releases.map((release) => release.id),
+  ]);
+  return [...ids].sort().map((id) => ({
+    params: { id },
+    props: { id, catalog: getCatalog(id), releases: releasesFor(id) },
+  }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  id: string;
+  catalog: CatalogRecord | null;
+  releases: SnapshotRelease[];
+}
+const { id, catalog, releases } = Astro.props;
+const recommended = catalog?.recommendedVersion ? getRelease(id, catalog.recommendedVersion) : null;
+const preview = catalog?.previewVersion ? getRelease(id, catalog.previewVersion) : null;
+const selected = recommended ?? null;
+const previewSelected = selected === null ? preview : null;
+const display = selected ?? previewSelected ?? releases[0] ?? null;
+const state = recommended ? "recommended" : previewSelected ? "pending" : "unavailable";
+const notices = display?.notices ?? [];
+const otherNotices = (catalog?.notices ?? []).filter((notice) => notice.version !== display?.version);
+const title = display?.title ?? id;
+const description = display?.document.spec.summary ?? `Current catalog page for ${id}.`;
+
+const correction = `/contribute/?${new URLSearchParams({ intent: "correction", id, section: "current-page" }).toString()}#report-form`;
+---
+
+<BaseLayout title={`${title} — current — AlgSpec`} description={description} canonicalPath={`/specs/${id}/`} width="reading">
+  <div class="reading-column">
+    <p class="small"><a href="/specs/">← Browse all specifications</a></p>
+    <h1 class="page-heading">{title}</h1>
+    <p class="page-intro">{description}</p>
+    <p class="meta-line">
+      <span>Algorithm ID: <code>{id}</code></span>
+      {catalog && <span>Catalog decision: <strong>{state === "recommended" ? "recommendation present" : state === "pending" ? "review pending" : "no selection"}</strong></span>}
+    </p>
+
+    <NoticeList notices={notices} id={id} />
+
+    {state === "recommended" && selected && (
+      <>
+        <section id="decision" aria-labelledby="decision-heading">
+          <h2 id="decision-heading" class="section-heading">Current recommendation</h2>
+          <CorrectionLink release={selected} section="current-page" label="Report an issue with this recommendation" />
+          <p>
+            The editors currently select <strong>{selected.id}@{selected.version}</strong> as the current release.
+            The primary button downloads that exact file. A separate link follows future recommendations without changing this release’s immutable URL.
+          </p>
+          <ReleaseIdentity release={selected} />
+          <div class="release-action-row">
+            <a class="button-primary break-anywhere" href={selected.tomlPath} download={selected.fileName}>Download {selected.fileName}</a>
+            <a class="button-secondary" href={`/specs/${id}.toml`}>Follow future recommendations</a>
+            <a class="button-secondary" href={selected.releasePagePath}>Read the full release page</a>
+          </div>
+          <p class="small muted">
+            The unversioned link <code>/specs/{id}.toml</code> currently returns HTTP 302 directly to <code>{selected.tomlPath}</code>.
+            It is never permanently cached and returns 404 when no recommendation exists.
+          </p>
+        </section>
+
+        <section id="notices" aria-labelledby="notices-heading">
+          <h2 id="notices-heading" class="section-heading">Notices</h2>
+          {notices.length === 0 ? <p>No notices currently affect the recommended release.</p> : <p>Notices above apply to the recommended release.</p>}
+          {otherNotices.length > 0 && (
+            <>
+              <h3 class="subsection-heading">Other release notices</h3>
+              <NoticeList notices={otherNotices} id={id} headingLevel="h3" />
+            </>
+          )}
+        </section>
+      </>
+    )}
+
+    {state === "pending" && previewSelected && (
+      <>
+        <aside class="notice" role="note" aria-label="No current recommendation">
+          <h2>No current recommendation — review is pending</h2>
+          <p>
+            This ID has published draft content but no release is currently recommended. An editorial recommendation requires a
+            <code>reviewed</code> or <code>reproduced</code> release with no withdrawal notice, plus an explicit catalog selection.
+            Draft previews are labeled and remain separate from any recommendation.
+          </p>
+          <p>
+            The unversioned download path <code>/specs/{id}.toml</code> returns HTTP 404 while no recommendation exists.
+            You may open the labeled draft release page to inspect its evidence and explicitly download its exact versioned file there.
+          </p>
+        </aside>
+        <section id="decision" aria-labelledby="decision-heading">
+          <h2 id="decision-heading" class="section-heading">Draft preview</h2>
+          <p class="small"><StatusBadge status={previewSelected.status} effectiveStatus={previewSelected.effectiveStatus} /></p>
+          <ReleaseIdentity release={previewSelected} />
+          <div class="release-action-row">
+            <a class="button-secondary" href={previewSelected.releasePagePath}>Open draft release {previewSelected.version}</a>
+          </div>
+        </section>
+        <section id="notices" aria-labelledby="notices-heading">
+          <h2 id="notices-heading" class="section-heading">Notices</h2>
+          {notices.length === 0 && otherNotices.length === 0 ? <p>No catalog notices apply to this algorithm.</p> : null}
+          {otherNotices.length > 0 && <NoticeList notices={otherNotices} id={id} headingLevel="h3" />}
+        </section>
+      </>
+    )}
+
+    {state === "unavailable" && (
+      <>
+        <aside class="notice" role="note" aria-label="No current recommendation">
+          <h2>No current recommendation or preview</h2>
+          <p>
+            {catalog
+              ? "The catalog does not currently select a release for recommendation or draft preview. This can happen when no release qualifies, when a recommendation was cleared after a withdrawal, or before an editor selects a release."
+              : "No catalog record is available for this ID, so no recommendation can be resolved. The release history below remains available."}
+          </p>
+          <p>
+            The unversioned download link <code>/specs/{id}.toml</code> returns HTTP 404. Exact historical files remain accessible through the release history below; they are never redirected to a successor.
+          </p>
+        </aside>
+        <section id="decision" aria-labelledby="decision-heading">
+          <h2 id="decision-heading" class="section-heading">What is available</h2>
+          {releases.length === 0 ? (
+            <p>No release files exist for this ID.</p>
+          ) : (
+            <p>{releases.length} release{releases.length === 1 ? "" : "s"} exist. Use the exact release links below; no release is represented as recommended.</p>
+          )}
+        </section>
+        <section id="notices" aria-labelledby="notices-heading">
+          <h2 id="notices-heading" class="section-heading">Notices</h2>
+          {(catalog?.notices.length ?? 0) === 0 ? <p>No catalog notices apply to this algorithm.</p> : <NoticeList notices={catalog?.notices ?? []} id={id} />}
+        </section>
+      </>
+    )}
+
+    <section id="history" aria-labelledby="history-heading">
+      <h2 id="history-heading" class="section-heading">Release history</h2>
+      <p class="small">
+        <a href={historyUrl(id)}>Revision history for the algorithm directory on GitHub</a>. Version strings are kept exactly as published.
+      </p>
+      <ul class="link-list">
+        {releases.length === 0 && <li>No releases are available.</li>}
+        {releases.map((release) => (
+          <li>
+            <a href={release.releasePagePath}><code>{release.version}</code></a>{" "}
+            <StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} />
+            {catalog?.recommendedVersion === release.version && <> · <strong>Recommended</strong></>}
+            {catalog?.previewVersion === release.version && catalog?.recommendedVersion !== release.version && <> · <strong>Draft preview</strong></>}
+            {catalog?.recommendedVersion !== release.version && catalog?.previewVersion !== release.version && <> · Not selected</>}
+            {" · "}
+            <a href={`${release.releasePagePath}#downloads-heading`}>Exact release page</a>
+            {state === "unavailable" && <> · <a href={release.tomlPath}>Exact TOML download</a></>}
+            <span class="small muted"> · updated {release.updated}</span>
+          </li>
+        ))}
+      </ul>
+      {display ? (
+        <CorrectionLink release={display} section="current-page" label="Suggest a correction to this current page" />
+      ) : (
+        <p class="small"><a href={correction}>Suggest a correction or report a missing release</a></p>
+      )}
+    </section>
+
+    <section id="return-path" aria-labelledby="return-heading">
+      <h2 id="return-heading" class="section-heading">Contribute</h2>
+      <p>
+        <a href={correction}>Report a correction, missing evidence or a counterexample</a>.
+        Contribution routes are listed on the <a href="/contribute/">Contribute page</a> and in the repository <a href="https://github.com/algspec/specs/blob/main/CONTRIBUTING.md">contribution guide</a>.
+      </p>
+    </section>
+  </div>
+</BaseLayout>

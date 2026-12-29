@@ -1,0 +1,36 @@
+---
+// Renders the editor-maintained open tasks and links each to the contribution form with its context.
+// Not responsible for accepting submissions, rotating homepage prompts or storing contributor data.
+// Reached from the homepage and contribution instructions.
+import ProseLayout from "@/layouts/ProseLayout.astro";
+import { editorNeeds, needHref } from "@/lib/needs.ts";
+---
+
+<ProseLayout
+  title="Open editorial needs — AlgSpec"
+  description="Genuine current requests for reproduction, counterexamples, review and comparable measurements."
+  canonicalPath="/needs/"
+>
+  <p class="small"><a href="/contribute/">Contribution guide</a> · <a href="/specs/">Browse specifications</a></p>
+  <h1>Open editorial needs</h1>
+  <p>
+    These are specific requests maintained by the editors, not a generic call for volume. Each links to a report form with the
+    relevant release already selected. A report can also be sent through the <a href="/contribute/#report-form">general contribution form</a>.
+  </p>
+  {editorNeeds.length === 0 ? (
+    <p>No specific need is listed right now. A reproduction report or a smaller counterexample is still useful: <a href="/contribute/?intent=reproduce#report-form">open the reproduction form</a>.</p>
+  ) : (
+    <ol class="task-list">
+      {editorNeeds.map((need) => (
+        <li>
+          <h2>{need.title}</h2>
+          <p class="small muted">{need.kind} · <code>{need.algorithmId}@{need.version}</code></p>
+          <p>{need.detail}</p>
+          <p class="small"><strong>What to include:</strong> {need.needs}</p>
+          <p><a href={needHref(need)}>Open a report for this need</a></p>
+        </li>
+      ))}
+    </ol>
+  )}
+  <p class="small muted">Aim for a first editorial response within five business days. Private correspondence is not published; credit uses a public name only with permission.</p>
+</ProseLayout>

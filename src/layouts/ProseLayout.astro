@@ -1,0 +1,19 @@
+---
+// Composes a narrative or policy page inside the reading width with scoped prose typography.
+// Not responsible for catalogue data or route-specific navigation beyond the shared shell.
+// Used by problem guides, contribution pages, tasks, about and policy pages.
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+}
+const { title, description, canonicalPath } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} canonicalPath={canonicalPath} width="reading">
+  <article class="prose reading-column">
+    <slot />
+  </article>
+</BaseLayout>

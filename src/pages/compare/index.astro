@@ -1,0 +1,63 @@
+---
+// Renders the compare shell with exact-release validation data and no-script browse instructions.
+// Not responsible for server-fetching release data or ranking unrelated performance numbers.
+// Client module resolves a, b and c query keys against the generated catalog, then fetches local release records.
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+
+const validKeys = snapshot.releases
+  .map((release) => `${release.id}@${release.version}`)
+  .sort((a, b) => a.localeCompare(b, "en"));
+const payload = JSON.stringify({ keys: validKeys, max: 3 }).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
+---
+
+<BaseLayout
+  title="Compare exact releases — AlgSpec"
+  description="Compare two or three exact AlgSpec releases by suitability, guarantees, costs, bottlenecks, evidence, maintenance and alternatives."
+  canonicalPath="/compare/"
+  width="compare"
+>
+  <div class="compare-intro">
+    <h1 class="page-heading">Compare exact releases</h1>
+    <p class="page-intro">
+      Compare suitability, disqualifying conditions, guarantees, costs, bottlenecks, evidence, maintenance and alternatives for two or three exact releases.
+      Each column is a frozen <code>id@version</code> selection, not a moving recommendation.
+    </p>
+    <p class="small muted">
+      Shareable form: <code>/compare/?a=sliding-argmax-deque@1.0.1&amp;b=vector-quotient-filter@1.0.0</code>.
+      Query values are checked against the generated catalog before any local release record is fetched. They are never treated as remote URLs.
+      An unknown version or malformed selection produces an explanation and never substitutes a nearby release.
+    </p>
+    <div class="release-action-row no-print">
+      <a class="button-secondary" href="/specs/">Choose releases in Browse</a>
+      <a class="button-secondary" href="/data/v1/catalog.json">Catalog API v1</a>
+    </div>
+  </div>
+
+  <section aria-labelledby="comparison-heading">
+    <h2 id="comparison-heading" class="section-heading">Comparison</h2>
+    <p id="compare-status" role="status" aria-live="polite">No release keys selected yet.</p>
+    <div id="compare-errors"></div>
+    <noscript>
+      <div class="notice">
+        <h3>JavaScript is disabled or unavailable</h3>
+        <p>
+          The comparison table is assembled in the browser from local release records. You can still open the
+          <a href="/specs/">alphabetical Browse index</a>, choose an exact release page and read every release independently.
+          Unknown or extra query parameters are never fetched.
+        </p>
+      </div>
+    </noscript>
+    <div id="compare-output"></div>
+    <p class="no-print"><button id="compare-retry" class="button-quiet" type="button" hidden>Retry loading selected local release records</button></p>
+    <div class="compare-empty" id="compare-empty">
+      <p><strong>Nothing selected yet.</strong> Add two or three releases from the <a href="/specs/">Browse results</a>, then open the comparison link. Selected versions stay frozen in the URL and in your browser’s comparison list even if a recommendation later changes.</p>
+    </div>
+  </section>
+
+  <script type="application/json" id="compare-catalog-data" set:html={payload} />
+</BaseLayout>
+
+<script>
+  import "@/scripts/compare.ts";
+</script>

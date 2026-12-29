@@ -1,0 +1,77 @@
+---
+// Renders the exact-file primary download, copyable citation URLs and original-byte verification details.
+// Not responsible for selecting a release or following recommendations automatically.
+// Used on exact release pages and as the pinned action on current pages.
+import type { SnapshotRelease } from "@/lib/types.ts";
+
+interface Props {
+  release: SnapshotRelease;
+  showFollowLink?: boolean;
+}
+const { release, showFollowLink = false } = Astro.props;
+const releaseUrl = `https://algspec.org${release.releasePagePath}`;
+const tomlUrl = `https://algspec.org${release.tomlPath}`;
+const formatSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB (${bytes.toLocaleString("en-US")} bytes)`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MiB (${bytes.toLocaleString("en-US")} bytes)`;
+};
+---
+
+<section aria-labelledby="downloads-heading">
+  <h2 id="downloads-heading" class="section-heading">Download this exact release</h2>
+  <p class="small muted">
+    The primary button targets the immutable versioned file. Original bytes are preserved without reserialization or line-ending changes.
+  </p>
+  <div class="release-action-row no-print">
+    <a class="button-primary break-anywhere" href={release.tomlPath} download={release.fileName}>
+      Download {release.fileName}
+    </a>
+    {showFollowLink && (
+      <a class="button-secondary" href={`/specs/${release.id}.toml`}>Follow future recommendations</a>
+    )}
+  </div>
+  <div class="release-action-row no-print">
+    <button
+      class="button-secondary"
+      type="button"
+      data-copy-value={releaseUrl}
+      data-copy-label="release page URL"
+      data-copy-feedback-target="download-copy-feedback">Copy release page URL</button>
+    <button
+      class="button-secondary"
+      type="button"
+      data-copy-value={tomlUrl}
+      data-copy-label="TOML URL"
+      data-copy-feedback-target="download-copy-feedback">Copy TOML URL</button>
+  </div>
+  <p id="download-copy-feedback" class="copy-feedback" aria-live="polite" data-copy-feedback="download-copy-feedback"></p>
+
+  <details class="disclosure" open>
+    <summary>Download details and byte verification</summary>
+    <dl class="definition-list">
+      <dt>Filename</dt>
+      <dd><code>{release.fileName}</code></dd>
+      <dt>File size</dt>
+      <dd>{formatSize(release.bytes)}</dd>
+      <dt>SHA-256 of original TOML</dt>
+      <dd><code class="break-anywhere">{release.sha256}</code></dd>
+      <dt>Exact URL</dt>
+      <dd><a href={release.tomlPath}>{release.canonicalUrl}</a></dd>
+      <dt>Format edition</dt>
+      <dd><a href={`/formats/${release.format}/`}>AlgSpec {release.format}</a></dd>
+      <dt>Derived reading copy</dt>
+      <dd><a href={`${release.releasePagePath}spec.md`}>Derived Markdown (not the original bytes)</a></dd>
+      {release.document.cases && release.document.cases.length > 0 && (
+        <>
+          <dt>Decoded fixture cases</dt>
+          <dd><a href={`${release.releasePagePath}cases.jsonl`}>cases.jsonl (derived data)</a></dd>
+        </>
+      )}
+    </dl>
+  </details>
+</section>
+
+<script>
+  import "@/scripts/copy.ts";
+</script>

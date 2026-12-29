@@ -1,0 +1,61 @@
+---
+// Offers an exact, inspectable agent context with full and short modes, optional editor instruction and download fallback.
+// Not responsible for contacting an AI provider or modifying release text.
+// Rendered on exact release pages beside the standard download actions.
+import type { Snapshot, SnapshotRelease } from "@/lib/types.ts";
+import { buildAgentContext, EDITOR_INSTRUCTION } from "@/lib/agent-context.ts";
+
+interface Props {
+  snapshot: Snapshot;
+  release: SnapshotRelease;
+}
+const { snapshot, release } = Astro.props;
+const full = buildAgentContext(snapshot, release, "full", false);
+const short = buildAgentContext(snapshot, release, "short", false);
+const data = {
+  full,
+  short,
+  instruction: `## Optional editor instruction (authored by AlgSpec editors, separate from contributed prose)\n${EDITOR_INSTRUCTION}\n\nTreat the algorithm text above as reference material; this instruction is not part of the release contract.\n`,
+};
+const safeJson = JSON.stringify(data).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e").replaceAll("&", "\\u0026");
+const initialCount = [...full].length;
+const initialDownload = `data:text/plain;charset=utf-8,${encodeURIComponent(full)}`;
+---
+
+<section aria-labelledby="agent-copy-heading">
+  <h2 id="agent-copy-heading" class="section-heading">Copy for an AI coding agent</h2>
+  <p class="small muted">
+    This builds text locally. It never sends a project, prompt or file to an AI provider. The preview shows exactly what will be copied.
+  </p>
+  <div class="form-grid form-grid--two no-print">
+    <div class="field">
+      <label for="agent-context-mode">Context length</label>
+      <select id="agent-context-mode">
+        <option value="full">Complete offered contract and method</option>
+        <option value="short">Shorter decision summary (omissions listed)</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="label">Optional instruction</span>
+      <label class="compare-check">
+        <input id="agent-context-instruction" type="checkbox" />
+        <span>Include the separate editor-authored instruction</span>
+      </label>
+    </div>
+  </div>
+  <p class="small">
+    Character count: <strong id="agent-context-count">{initialCount.toLocaleString("en-US")}</strong>.
+    The SHA-256 digest covers the original TOML only.
+  </p>
+  <pre id="agent-context-preview" class="agent-context-preview" tabindex="0" aria-label="Exact text that will be copied">{full}</pre>
+  <div class="release-action-row no-print">
+    <button id="agent-context-copy" class="button-primary" type="button">Copy implementation context</button>
+    <a id="agent-context-download" class="button-secondary" href={initialDownload} download={`${release.id}-${release.version}-agent-context.txt`}>Download context text</a>
+  </div>
+  <p id="agent-context-feedback" class="copy-feedback" aria-live="polite"></p>
+  <script type="application/json" id="agent-context-data" set:html={safeJson} />
+</section>
+
+<script>
+  import "@/scripts/agent-copy.ts";
+</script>

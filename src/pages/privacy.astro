@@ -1,0 +1,39 @@
+---
+// Describes the static site's privacy posture: no accounts, local search, fragment queries and local drafts.
+// Not responsible for the policies of GitHub, Cloudflare or email providers linked from the site.
+// Reached from the footer.
+import ProseLayout from "@/layouts/ProseLayout.astro";
+---
+
+<ProseLayout
+  title="Privacy — AlgSpec"
+  description="AlgSpec has no visitor accounts or tracking and keeps local search and report drafts in the browser until an explicit action."
+  canonicalPath="/privacy/"
+>
+  <h1>Privacy</h1>
+  <p>
+    AlgSpec is a static site for reading and reuse without registration. It has no visitor accounts, advertising trackers, analytics
+    scripts or application search server.
+  </p>
+  <h2>Search and browser history</h2>
+  <p>
+    The search index is fetched as a static file and matching runs locally in your browser. Free-text queries are kept in the URL fragment
+    (<code>#q=…</code>) rather than sent to a server, although fragments can still appear in browser history. Public filter IDs and
+    comparison release keys use query parameters and may appear in browser history or hosting logs. The site avoids collecting raw query
+    text and sends a restrictive referrer policy on responses. We do not attempt to infer unique visitors from downloads.
+  </p>
+  <h2>Drafts, clipboard and storage</h2>
+  <p>
+    Report text, uploaded TOML drafts, comparison selections and the theme preference stay in your browser unless you explicitly copy them,
+    save a draft file, open a GitHub issue form or choose an announced email link. Clipboard use is local. Local browser storage may be
+    unavailable; theme switching and report editing still work for the current page. Clearing your browser storage removes locally saved
+    drafts and preferences.
+  </p>
+  <h2>External destinations</h2>
+  <p>
+    GitHub, Cloudflare Pages and any email provider are separate services with their own privacy policies. A GitHub issue is public; do not
+    include credentials, customer data, private source or anything you cannot publish. Never include secrets in a report draft even before
+    sending it.
+  </p>
+  <p class="small"><a href="/contact/">Contact</a> · <a href="/editorial-policy/">Editorial policy</a></p>
+</ProseLayout>

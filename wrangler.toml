@@ -1,0 +1,4 @@
+# Cloudflare Pages Direct Upload project configuration. No automatic Git publisher is enabled.
+name = "algspec"
+compatibility_date = "2026-12-28"
+pages_build_output_dir = "./dist"

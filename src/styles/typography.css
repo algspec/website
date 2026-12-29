@@ -1,0 +1,68 @@
+/* Prose typography is scoped so it never restyles controls, notices or data tables. */
+.prose {
+  line-height: 1.6;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  color: var(--foreground);
+  line-height: 1.25;
+  margin: 2rem 0 0.6rem;
+}
+
+.prose h1 { font-size: 2rem; }
+.prose h2 { font-size: 1.5rem; font-weight: 600; }
+.prose h3 { font-size: 1.15rem; font-weight: 600; }
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose pre,
+.prose table {
+  margin-block: 0.85rem;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.35rem;
+}
+
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li { margin-block: 0.2rem; }
+.prose li::marker { color: var(--muted-foreground); }
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.prose blockquote {
+  border-left: 3px solid var(--rule);
+  margin-left: 0;
+  padding-left: 0.9rem;
+  color: var(--muted-foreground);
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+}
+
+.prose table {
+  font-size: 0.92rem;
+}
+
+.prose .table-wrapper {
+  overflow-x: auto;
+  max-width: 100%;
+}

@@ -1,0 +1,50 @@
+---
+// Explains AlgSpec's product, repository boundary and governing decisions for readers and contributors.
+// Not responsible for editorial policy detail, licensing terms or contribution forms.
+// Reached from the footer.
+import ProseLayout from "@/layouts/ProseLayout.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+---
+
+<ProseLayout
+  title="About AlgSpec"
+  description="AlgSpec publishes reproducible algorithm specifications, versioned original TOML bytes and an editorial catalog for selecting and comparing methods."
+  canonicalPath="/about/"
+>
+  <h1>About AlgSpec</h1>
+  <p>
+    A visitor should be able to describe a problem, compare appropriate methods and download a specification they can identify months later.
+    If a test fails, the same file should tell them which release to report and where to find its original bytes.
+  </p>
+  <p>
+    AlgSpec maintains two public repositories. <a href="https://github.com/algspec/specs">algspec/specs</a> owns the collection:
+    release TOML files, editorial catalog records, the format standard, templates, tests and the standalone validator.
+    <a href="https://github.com/algspec/website">algspec/website</a> owns presentation and the release pipeline. Authors can submit a
+    specification without installing frontend tools; designers can change a layout without touching published files; anyone can clone
+    the collection for offline use.
+  </p>
+  <h2>What a visitor can rely on</h2>
+  <ul>
+    <li>The <strong>format standard</strong> governs release identity. A release is a specific file.</li>
+    <li>An <strong>editorial recommendation</strong> is a separate catalog decision that can change without modifying any release file.</li>
+    <li><a href="/specs/">Browse and current pages</a> help find and compare methods. <a href="/formats/1.1/">Format 1.1</a> explains every field.</li>
+    <li>Every published file identifies its algorithm ID, release version, format documentation URL and exact download URL.</li>
+    <li>Reading and reuse require no registration. GitHub contribution requires a GitHub account, and a downloadable report draft plus an optional announced email route are provided.</li>
+  </ul>
+  <h2>Governing decisions</h2>
+  <ul>
+    <li><strong>Algorithm Specification 1.1 governs new content.</strong> One UTF-8 TOML file defines each release; HTML, Markdown, indexes and fixtures are generated from it.</li>
+    <li><strong>Editorial claims stay visible.</strong> Release, status, evidence basis, limitations and origin appear at the point of use.</li>
+    <li><strong>No inflated catalog.</strong> Promoted examples are real. Unreviewed generated entries are never added to suggest scale.</li>
+    <li><strong>Humans and tools consume the same release.</strong> The site offers readable pages and a stable <a href="/data/v1/catalog.json">machine catalog API</a>.</li>
+    <li><strong>Deferred:</strong> user profiles, voting, comments, hosted code execution, a package manager, a chatbot, a private registry and real-time collaborative editing.</li>
+  </ul>
+  <h2>Current collection</h2>
+  <p>
+    This build contains {snapshot.catalog.length} catalog records and {snapshot.releases.length} release files. Every release is labeled with
+    its actual status; draft previews are not recommendations. The editorial workflow is designed to earn evidence through independent
+    reproduction and verified contributions rather than download counts.
+  </p>
+  <p class="small muted">Site snapshot: specs commit <code>{snapshot.specsCommit}</code>, snapshot schema {snapshot.schemaVersion}, catalog API {snapshot.apiVersion}, format edition {snapshot.format.edition}.</p>
+  <p class="small"><a href="/editorial-policy/">Editorial policy</a> · <a href="/corrections/">Corrections</a> · <a href="/licensing/">Licensing</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Contact</a></p>
+</ProseLayout>

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://algspec.org/sitemap-index.xml

@@ -1,0 +1,16 @@
+{
+  "name": "AlgSpec",
+  "short_name": "AlgSpec",
+  "description": "Find, compare and verify algorithm specifications.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDF5E6",
+  "theme_color": "#FDF5E6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

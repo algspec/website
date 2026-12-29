@@ -1,0 +1,418 @@
+// Progressively enhances the alphabetical catalog page with lazy local search, ranked results and URL-backed filters.
+// Not responsible for catalog generation, server rendering or comparison selection storage.
+// Loaded by pages/specs/index.astro.
+import type { SearchIndex, SearchRecord } from "../lib/types.ts";
+import {
+  activeFilterCount,
+  emptyFilters,
+  FACET_KEYS,
+  searchRecords,
+  type FacetKey,
+  type SearchFilters,
+  type SearchOutcome,
+} from "../lib/search.ts";
+
+const form = document.querySelector<HTMLFormElement>("#catalog-search-form");
+const searchInput = document.querySelector<HTMLInputElement>("#catalog-search");
+const filterForm = document.querySelector<HTMLFormElement>("#filter-form");
+const resultCount = document.querySelector<HTMLElement>("#result-count");
+const feedback = document.querySelector<HTMLElement>("#search-feedback");
+const partialNotice = document.querySelector<HTMLElement>("#partial-notice");
+const noResults = document.querySelector<HTMLElement>("#no-results");
+const activeFilters = document.querySelector<HTMLElement>("#active-filters");
+const retryButton = document.querySelector<HTMLButtonElement>("#search-retry");
+const filterContext = document.querySelector<HTMLElement>("#filter-context");
+const groups = {
+  reviewed: document.querySelector<HTMLElement>('[data-result-group="reviewed"]'),
+  drafts: document.querySelector<HTMLElement>('[data-result-group="drafts"]'),
+  other: document.querySelector<HTMLElement>('[data-result-group="other"]'),
+};
+const lists = {
+  reviewed: document.querySelector<HTMLOListElement>('[data-result-list="reviewed"]'),
+  drafts: document.querySelector<HTMLOListElement>('[data-result-list="drafts"]'),
+  other: document.querySelector<HTMLOListElement>('[data-result-list="other"]'),
+};
+
+let index: SearchIndex | null = null;
+let loading: Promise<void> | null = null;
+let loadFailed = false;
+let debounceTimer: number | undefined;
+
+const facetLabels: Record<FacetKey, string> = {
+  task: "Task",
+  domain: "Domain",
+  technique: "Technique",
+  execution: "Execution",
+  property: "Property",
+  implementation: "Implementation",
+  status: "Review status",
+  evidence: "Evidence basis",
+};
+
+function readQuery(): string {
+  const hash = window.location.hash.replace(/^#/, "");
+  if (hash.startsWith("q=")) {
+    const raw = hash.slice(2).replaceAll("+", " ");
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return new URLSearchParams(window.location.search).get("q") ?? "";
+}
+
+function readFilters(): SearchFilters {
+  const params = new URLSearchParams(window.location.search);
+  const filters = emptyFilters();
+  for (const key of FACET_KEYS) {
+    const raw = params.getAll(key);
+    filters[key] = [...new Set(raw.filter((value) => value.length > 0))];
+  }
+  return filters;
+}
+
+function writeLocation(query: string, filters: SearchFilters): void {
+  const params = new URLSearchParams();
+  for (const key of FACET_KEYS) {
+    for (const value of filters[key]) params.append(key, value);
+  }
+  const queryString = params.toString();
+  const hash = query.length > 0 ? `#q=${encodeURIComponent(query)}` : "";
+  const url = `${window.location.pathname}${queryString ? `?${queryString}` : ""}${hash}`;
+  window.history.replaceState(null, "", url);
+}
+
+function syncControls(query: string, filters: SearchFilters): void {
+  if (searchInput) searchInput.value = query;
+  if (!filterForm) return;
+  for (const input of filterForm.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+    const key = input.name as FacetKey;
+    input.checked = FACET_KEYS.includes(key) && filters[key].includes(input.value);
+  }
+}
+
+function renderActiveFilters(filters: SearchFilters, reload: () => void): void {
+  if (!activeFilters) return;
+  activeFilters.replaceChildren();
+  for (const key of FACET_KEYS) {
+    for (const value of filters[key]) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "tag";
+      chip.textContent = `${facetLabels[key]}: ${value} ×`;
+      chip.setAttribute("aria-label", `Remove filter ${facetLabels[key]} ${value}`);
+      chip.addEventListener("click", () => {
+        filters[key] = filters[key].filter((item) => item !== value);
+        writeLocation(readQuery(), filters);
+        syncControls(readQuery(), filters);
+        reload();
+      });
+      activeFilters.append(chip);
+    }
+  }
+}
+
+function groupOf(record: SearchRecord): keyof typeof groups {
+  if (["reviewed", "reproduced"].includes(record.effectiveStatus)) return "reviewed";
+  if (record.effectiveStatus === "draft") return "drafts";
+  return "other";
+}
+
+function evidenceText(basis: SearchRecord["evidenceBasis"]): string {
+  if (basis === "reproduced") return "Reproduced evidence";
+  if (basis === "editorial-review") return "Editorial review only";
+  return "Unreviewed draft/entry";
+}
+
+function versionText(record: SearchRecord): string {
+  return record.version ? `v${record.version}` : "No selected release";
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderResult(record: SearchRecord, aliasReason: string | null): HTMLLIElement {
+  const item = element("li", "result-item");
+  item.dataset.resultId = record.id;
+  const title = element("h3", "result-title");
+  const titleLink = element("a", undefined, record.title);
+  titleLink.href = record.selected ? record.releasePagePath ?? record.pagePath : record.pagePath;
+  title.append(titleLink);
+  item.append(title);
+
+  const meta = element("p", "meta-line");
+  const version = element("span");
+  const strong = element("strong", undefined, versionText(record));
+  version.append(strong);
+  meta.append(version);
+  const status = element("span", "status-badge");
+  status.dataset.status = record.effectiveStatus;
+  status.textContent = record.effectiveStatus === "draft" ? "Draft — not independently reviewed" : record.effectiveStatus;
+  meta.append(status);
+  meta.append(element("span", undefined, evidenceText(record.evidenceBasis)));
+  if (record.recommendation === "recommended") meta.append(element("span", undefined, "Current recommendation"));
+  if (record.recommendation === "preview") meta.append(element("span", undefined, "Draft preview — not recommended"));
+  item.append(meta);
+
+  if (aliasReason) {
+    const reason = element("p", "small");
+    reason.append(element("strong", undefined, "Match reason: "));
+    reason.append(document.createTextNode(aliasReason));
+    item.append(reason);
+  }
+
+  const fields = element("dl", "result-fields");
+  const addField = (label: string, value: string): void => {
+    fields.append(element("dt", undefined, label));
+    fields.append(element("dd", undefined, value));
+  };
+  addField("Problem", record.problem);
+  addField("Favored when", record.condition);
+  addField("Main drawback", record.drawback);
+  item.append(fields);
+
+  const links = element("p", "small");
+  const history = element("a", undefined, "History and current status");
+  history.href = `/specs/${record.id}/`;
+  links.append(history);
+  if (record.selected && record.releasePagePath) {
+    links.append(document.createTextNode(" · "));
+    const release = element("a", undefined, "Exact release page");
+    release.href = record.releasePagePath;
+    links.append(release);
+  }
+  if (record.selected && record.tomlPath) {
+    links.append(document.createTextNode(" · "));
+    const toml = element("a", undefined, "Exact TOML");
+    toml.href = record.tomlPath;
+    links.append(toml);
+  }
+  item.append(links);
+
+  if (record.selected && record.version) {
+    const label = element("label", "compare-check");
+    const checkbox = element("input");
+    checkbox.type = "checkbox";
+    checkbox.dataset.compareKey = `${record.id}@${record.version}`;
+    checkbox.dataset.compareLabel = `${record.title} ${record.version}`;
+    const text = element("span");
+    text.append(document.createTextNode("Add "));
+    text.append(element("code", undefined, `${record.id}@${record.version}`));
+    text.append(document.createTextNode(" to comparison"));
+    label.append(checkbox, text);
+    item.append(label);
+  } else {
+    item.append(element("p", "small muted", "No selected release is available for comparison; use the current explanation and release history."));
+  }
+  return item;
+}
+
+function renderOutcome(records: SearchRecord[], outcome: SearchOutcome, filters: SearchFilters): void {
+  for (const key of ["reviewed", "drafts", "other"] as const) {
+    const list = lists[key];
+    const group = groups[key];
+    if (!list || !group) continue;
+    list.replaceChildren();
+    const matches = outcome.results.filter((match) => groupOf(match.record) === key);
+    for (const match of matches) list.append(renderResult(match.record, match.aliasReason));
+    const note = group.querySelector<HTMLElement>("[data-empty-note]");
+    const hasAny = matches.length > 0;
+    if (note) note.hidden = hasAny;
+    list.hidden = !hasAny;
+    group.hidden = !hasAny;
+  }
+  if (partialNotice) {
+    partialNotice.hidden = !outcome.partial;
+    partialNotice.replaceChildren();
+    if (outcome.partial) {
+      partialNotice.append(element("strong", undefined, "Partial matches only. "));
+      partialNotice.append(
+        document.createTextNode(
+          `No entry matched all ${outcome.tokens.length} query token${outcome.tokens.length === 1 ? "" : "s"} with the active filters. These entries matched some terms; remove a filter or shorten the query to broaden the search.`,
+        ),
+      );
+    }
+  }
+  if (noResults) noResults.hidden = outcome.results.length > 0;
+  if (resultCount) {
+    resultCount.replaceChildren();
+    resultCount.append(element("strong", undefined, String(outcome.results.length)));
+    resultCount.append(document.createTextNode(` matching record${outcome.results.length === 1 ? "" : "s"}`));
+  }
+  if (filterContext) {
+    const count = activeFilterCount(filters);
+    filterContext.textContent = outcome.query.trim().length === 0 && count === 0
+      ? "Alphabetical index; filters and search refine it."
+      : outcome.partial
+        ? "Partial matches are labeled; active filters are shown above."
+        : "Results are ranked by exact match, distinct matched tokens, weight, evidence status and stable ID.";
+  }
+  if (feedback) feedback.textContent = "";
+  renderActiveFilters(filters, () => applyCurrentLocation(records));
+  document.dispatchEvent(new CustomEvent("algspec:results-rendered"));
+}
+
+function showLoadFailure(): void {
+  loadFailed = true;
+  if (feedback) feedback.textContent = "Search index failed to load. The complete alphabetical index remains available.";
+  if (retryButton) retryButton.hidden = false;
+}
+
+async function loadIndex(): Promise<boolean> {
+  if (index) return true;
+  if (!loading) {
+    loading = fetch("/data/v1/search-index.json", { headers: { Accept: "application/json" } })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const value = (await response.json()) as SearchIndex;
+        if (!Array.isArray(value.records)) throw new Error("Malformed search index");
+        index = value;
+        loadFailed = false;
+        if (retryButton) retryButton.hidden = true;
+      })
+      .catch(() => {
+        showLoadFailure();
+      })
+      .finally(() => {
+        loading = null;
+      });
+  }
+  await loading;
+  return index !== null;
+}
+
+async function applyCurrentLocation(records: SearchRecord[]): Promise<void> {
+  const query = readQuery();
+  const filters = readFilters();
+  syncControls(query, filters);
+  if (loadFailed && !index) {
+    showLoadFailure();
+    return;
+  }
+  const loaded = await loadIndex();
+  if (!loaded) return;
+  const outcome = searchRecords(index?.records ?? records, query, filters);
+  if (outcome.results.length === 0 && outcome.query.trim().length === 0 && activeFilterCount(filters) === 0) {
+    renderAlphabeticalFromIndex(records);
+    return;
+  }
+  renderOutcome(records, outcome, filters);
+}
+
+function renderAlphabeticalFromIndex(records: SearchRecord[]): void {
+  const outcome: SearchOutcome = {
+    query: "",
+    tokens: [],
+    partial: false,
+    results: records
+      .map((record) => ({ record, exactRank: null, matchedTokens: 0, totalWeight: 0, aliasReason: null, matchReason: null }))
+      .sort((left, right) => left.record.title.localeCompare(right.record.title, "en") || left.record.id.localeCompare(right.record.id, "en")),
+  };
+  renderOutcome(records, outcome, emptyFilters());
+}
+
+function readStaticRecords(): SearchRecord[] {
+  // The generated index is the source of truth; this fallback comes only from server-rendered data attributes if fetch fails.
+  const items = document.querySelectorAll<HTMLElement>(".result-item[data-result-id]");
+  const ids = [...new Set(Array.from(items).map((item) => item.dataset.resultId ?? "").filter(Boolean))];
+  return ids.map((id) => ({
+    id,
+    title: id,
+    aliases: [],
+    version: null,
+    selected: false,
+    recommendation: "none",
+    status: "unavailable",
+    effectiveStatus: "unavailable",
+    evidenceBasis: "unreviewed",
+    kind: "unknown",
+    summary: "",
+    problem: "Search index unavailable; use the alphabetical list.",
+    condition: "",
+    drawback: "",
+    domains: [],
+    tasks: [],
+    techniques: [],
+    execution: [],
+    properties: [],
+    implementation: "unspecified",
+    reviewStatus: "unavailable",
+    updated: "",
+    pagePath: `/specs/${id}/`,
+    releasePagePath: null,
+    tomlPath: null,
+    aliasPath: `/specs/${id}.toml`,
+    license: "",
+    searchFields: { title: id, aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: [] },
+  }));
+}
+
+const staticRecords = readStaticRecords();
+
+form?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const query = searchInput?.value ?? "";
+  const filters = readFilters();
+  writeLocation(query, filters);
+  void applyCurrentLocation(staticRecords);
+});
+
+searchInput?.addEventListener("input", () => {
+  window.clearTimeout(debounceTimer);
+  debounceTimer = window.setTimeout(() => {
+    const query = searchInput.value;
+    writeLocation(query, readFilters());
+    void applyCurrentLocation(staticRecords);
+  }, 160);
+});
+
+filterForm?.addEventListener("change", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") return;
+  const key = target.name as FacetKey;
+  if (!FACET_KEYS.includes(key)) return;
+  const filters = readFilters();
+  if (target.checked) filters[key] = [...new Set([...filters[key], target.value])];
+  else filters[key] = filters[key].filter((value) => value !== target.value);
+  writeLocation(readQuery(), filters);
+  void applyCurrentLocation(staticRecords);
+});
+
+const resetFilters = (): void => {
+  const query = readQuery();
+  writeLocation(query, emptyFilters());
+  void applyCurrentLocation(staticRecords);
+};
+document.querySelector("#clear-filters")?.addEventListener("click", resetFilters);
+document.querySelector("#clear-filters-inline")?.addEventListener("click", resetFilters);
+retryButton?.addEventListener("click", () => {
+  loadFailed = false;
+  if (retryButton) retryButton.hidden = true;
+  void applyCurrentLocation(staticRecords);
+});
+
+window.addEventListener("hashchange", () => {
+  void applyCurrentLocation(staticRecords);
+});
+window.addEventListener("popstate", () => {
+  void applyCurrentLocation(staticRecords);
+});
+
+const initialQuery = readQuery();
+const initialFilters = readFilters();
+if (initialQuery.trim().length > 0 || activeFilterCount(initialFilters) > 0) {
+  syncControls(initialQuery, initialFilters);
+  void applyCurrentLocation(staticRecords);
+} else {
+  renderActiveFilters(initialFilters, () => applyCurrentLocation(staticRecords));
+}
+
+// Keep comparison checkbox state synced after the client renderer replaces list nodes.
+document.addEventListener("algspec:results-rendered", () => {
+  window.dispatchEvent(new CustomEvent("algspec:sync-compare"));
+});

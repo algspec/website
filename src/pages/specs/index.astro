@@ -1,0 +1,139 @@
+---
+// Renders the alphabetical specification index and facet controls, progressively enhanced by local search.
+// Not responsible for changing catalog data or fetching a remote search service.
+// Reached from primary navigation and by homepage search form submission.
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ResultItem from "@/components/ResultItem.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+import { buildSearchRecords } from "@/lib/derive.ts";
+import { facetOptions } from "@/lib/search.ts";
+
+const records = buildSearchRecords(snapshot);
+const facets = facetOptions(records);
+const labelFor: Record<string, string> = {
+  task: "Task",
+  domain: "Domain",
+  technique: "Technique",
+  execution: "Execution",
+  property: "Property",
+  implementation: "Implementation difficulty",
+  status: "Review status",
+  evidence: "Evidence basis",
+};
+const sorted = [...records].sort((a, b) => a.title.localeCompare(b.title, "en") || a.id.localeCompare(b.id, "en"));
+const reviewed = sorted.filter((record) => ["reviewed", "reproduced"].includes(record.effectiveStatus));
+const drafts = sorted.filter((record) => record.effectiveStatus === "draft");
+const other = sorted.filter((record) => !["reviewed", "reproduced", "draft"].includes(record.effectiveStatus));
+const reviewedId = "results-reviewed";
+const draftsId = "results-drafts";
+const otherId = "results-other";
+---
+
+<BaseLayout
+  title="Browse specifications — AlgSpec"
+  description="Search and filter AlgSpec algorithm specifications by task, domain, technique, execution, properties, difficulty, review status and evidence."
+  canonicalPath="/specs/"
+  width="browse"
+>
+  <div class="reading-column">
+    <h1 class="page-heading">Browse specifications</h1>
+    <p class="page-intro">Find a method by what you are trying to do, then compare the exact releases and read their conditions and drawbacks. Draft previews are separated from reviewed releases.</p>
+  </div>
+
+  <section aria-labelledby="search-heading" class="reading-column">
+    <h2 id="search-heading" class="section-heading">Search the local catalog</h2>
+    <form id="catalog-search-form" class="search-form" action="/specs/" method="get" role="search">
+      <label class="sr-only" for="catalog-search">What are you trying to do?</label>
+      <input id="catalog-search" name="q" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
+      <button class="button-primary" type="submit">Search</button>
+      <a class="button-secondary" href="#alphabetical-index">Skip to alphabetical index</a>
+    </form>
+    <p class="small muted">
+      Search runs in your browser from a local index. Free-text queries stay in this page’s URL fragment instead of a server request; filters use public IDs.
+      Without scripts, the complete alphabetical index below remains available.
+    </p>
+  </section>
+
+  <div class="browse-layout" id="alphabetical-index">
+    <aside class="filter-panel" aria-label="Filters and result count">
+      <div class="filter-summary">
+        <p id="result-count" aria-live="polite"><strong>{records.length}</strong> catalog record{records.length === 1 ? "" : "s"}</p>
+        <p class="small muted" id="filter-context">Alphabetical index; filters and search refine it.</p>
+        <button id="clear-filters" class="button-quiet no-print" type="button">Reset filters</button>
+      </div>
+      <details class="filter-disclosure disclosure" id="filter-disclosure" open>
+        <summary>Filters</summary>
+        <form id="filter-form" class="no-print" aria-label="Catalog filters">
+          {
+            Object.entries(facets).map(([key, values]) => (
+              <fieldset data-facet={key}>
+                <legend>{labelFor[key] ?? key}</legend>
+                {values.map((value) => (
+                  <label class="filter-check">
+                    <input type="checkbox" name={key} value={value} />
+                    <span>{value}</span>
+                  </label>
+                ))}
+              </fieldset>
+            ))
+          }
+          <button id="clear-filters-inline" class="button-quiet" type="button">Reset filters</button>
+        </form>
+      </details>
+      <div id="active-filters" class="active-filters" aria-label="Active filters"></div>
+      <p id="search-feedback" class="copy-feedback" aria-live="polite"></p>
+      <p><button id="search-retry" class="button-quiet" type="button" hidden>Retry loading the search index</button></p>
+    </aside>
+
+    <section aria-labelledby="results-heading">
+      <div class="section-heading-row" style="margin-top:0; border-top:0;">
+        <h2 id="results-heading" class="section-heading" style="margin-top:0;">Results</h2>
+      </div>
+      <div id="partial-notice" class="notice" role="status" hidden></div>
+      <div id="no-results" class="compare-empty" hidden>
+        <p><strong>No results.</strong> Remove one or more active filters above, check the spelling, or try a shorter query.</p>
+      </div>
+
+      <section id={reviewedId} aria-labelledby="reviewed-heading" data-result-group="reviewed" hidden={reviewed.length === 0}>
+        <h2 id="reviewed-heading" class="subsection-heading">Reviewed and reproduced</h2>
+        <p class="small muted" data-empty-note hidden>No matching reviewed or reproduced releases.</p>
+        <ol class="result-list" data-result-list="reviewed">
+          {reviewed.map((record) => <ResultItem record={record} />)}
+        </ol>
+      </section>
+
+      <section id={draftsId} aria-labelledby="drafts-heading" data-result-group="drafts" hidden={drafts.length === 0}>
+        <h2 id="drafts-heading" class="subsection-heading">Draft previews</h2>
+        <p class="small muted">Drafts are not recommendations and have no accepted independent review. They remain explicitly labeled.</p>
+        <p class="small muted" data-empty-note hidden>No matching draft previews.</p>
+        <ol class="result-list" data-result-list="drafts">
+          {drafts.map((record) => <ResultItem record={record} />)}
+        </ol>
+      </section>
+
+      <section id={otherId} aria-labelledby="other-heading" data-result-group="other" hidden={other.length === 0}>
+        <h2 id="other-heading" class="subsection-heading">Other records</h2>
+        <p class="small muted" data-empty-note hidden>No matching other records.</p>
+        <ol class="result-list" data-result-list="other">
+          {other.map((record) => <ResultItem record={record} />)}
+        </ol>
+      </section>
+    </section>
+  </div>
+
+  <div id="compare-bar" class="compare-bar no-print" hidden>
+    <div class="app-layout-reading" style="max-width: 66rem; margin-inline: auto;">
+      <p><strong><span id="compare-count">0</span> selected for comparison.</strong> Selections retain the exact release versions you chose.</p>
+      <p class="form-actions">
+        <a id="compare-link" class="button-primary" href="/compare/">Compare selected releases</a>
+        <button id="compare-clear" class="button-quiet" type="button">Clear selection</button>
+      </p>
+      <p id="compare-feedback" class="copy-feedback" aria-live="polite"></p>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import "@/scripts/search.ts";
+  import "@/scripts/compare-select.ts";
+</script>

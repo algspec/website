@@ -1,0 +1,65 @@
+---
+// States the editorial workflow, recommendation eligibility, evidence rules and notice policy.
+// Not responsible for accepting reports or changing any release or catalog record.
+// Reached from the footer and contribution instructions.
+import ProseLayout from "@/layouts/ProseLayout.astro";
+---
+
+<ProseLayout
+  title="Editorial policy — AlgSpec"
+  description="How AlgSpec proposals, drafts, reviews, recommendations, notices, withdrawals and corrections are handled."
+  canonicalPath="/editorial-policy/"
+>
+  <h1>Editorial policy</h1>
+  <p>
+    The founding editor owns the publication decision. Editorial workflow labels are tracked separately from specification status.
+    A status applies to one exact release and is not a certification of every implementation.
+  </p>
+
+  <h2>Workflow</h2>
+  <p><strong>proposal → accepted scope → draft → independent review → release.</strong></p>
+  <ul>
+    <li>A submission must include an accountable author, clear reuse terms and inspectable sources or derivation. The same criteria apply to AI-assisted entries; authors identify what they independently checked.</li>
+    <li>Bulk submissions without reviewable evidence are declined. A closed proposal retains the reason and links to an existing solution when possible.</li>
+    <li>Reproduction is optional and evidence-based. A solo editor may publish clearly labeled drafts while awaiting independent review.</li>
+    <li>A draft entering the public catalog includes a canonical URL. An editor never injects fields into an approved artifact at deployment.</li>
+  </ul>
+
+  <h2>Release status and eligibility</h2>
+  <dl>
+    <dt>draft</dt><dd>Published for discovery and testing without an accepted independent review. It can be a preview, never a recommendation.</dd>
+    <dt>reviewed</dt><dd>Requires at least one passing independent editorial review and no failed current-release review. Not reproduced evidence.</dd>
+    <dt>reproduced</dt><dd>Requires the reviewed conditions plus two passing reproduction records from distinct implementations covering every check, at least one independent of the authors.</dd>
+    <dt>withdrawn</dt><dd>Withdrawal notice explaining the defect and recommended action. A withdrawal overrides the stored status for selection while the historical status stays visible. It cannot be recommended or selected as a preview.</dd>
+  </dl>
+  <p>
+    Only <code>reviewed</code> or <code>reproduced</code> releases without a withdrawal notice are eligible for recommendation, and the
+    catalog must explicitly select one. Recommendations are never inferred from date, version ordering or status alone. A newer draft
+    cannot displace an older recommendation. Withdrawing a release or changing a recommendation modifies catalog metadata only; it never
+    alters historical release bytes.
+  </p>
+
+  <h2>Evidence and reviews</h2>
+  <ul>
+    <li>“Reproduced” means two passing reproduction records from distinct implementations covering every check of this release, with at least one independent of the authors. Independence of codebases and identities remains a human review question.</li>
+    <li>Unknown supersession means the history was not established. “None known” means it was investigated and no successor was found. They are not interchangeable.</li>
+    <li>A judgment scenario never displays numeric observations. An analytical capacity is never called measured. Published measurements are labeled as reported by the source.</li>
+    <li>Raw throughput or speedups across unrelated workloads are not ranked. Comparative speedups require a reviewer to check equivalent workloads and baselines.</li>
+  </ul>
+
+  <h2>Material defects and notices</h2>
+  <p>
+    A material defect is handled immediately through a catalog notice even before corrected TOML is ready. The notice names the affected
+    version, severity, date, reason and any replacement. The minimized example and affected versions are linked from the release page.
+    A correction ships as a new release; a published draft gaining an embedded review also requires a new version. The catalog may change
+    its recommendation without altering historical bytes.
+  </p>
+
+  <h2>Attribution and conduct</h2>
+  <p>
+    Contributions are acknowledged under a chosen public name only with permission. Private correspondence is not published and contributor
+    counts are never invented. Maintainers acknowledge receipt, assign an owner and label requests by type and status. The target for a first
+    response is five business days. Do not include credentials, customer data, private source or material you cannot publish.
+  </p>
+  <p class="small"><a href="/corrections/">How corrections work</a> · <a href="/contribute/">Contribute</a> · <a href="/licensing/">Licensing</a></p>
+</ProseLayout>

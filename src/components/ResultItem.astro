@@ -1,0 +1,53 @@
+---
+// Renders one search/browse result with linked title, release identity, selection summary and optional comparison control.
+// Not responsible for filtering, ranking or storing comparison selections.
+// Used for the no-script alphabetical index and mirrored by the client search renderer.
+import type { SearchRecord } from "@/lib/types.ts";
+import StatusBadge from "./StatusBadge.astro";
+
+interface Props {
+  record: SearchRecord;
+}
+const { record } = Astro.props;
+const titleHref = record.selected ? record.releasePagePath ?? record.pagePath : record.pagePath;
+const evidenceLabel: Record<string, string> = {
+  reproduced: "Reproduced evidence",
+  "editorial-review": "Editorial review only",
+  unreviewed: "Unreviewed draft/entry",
+};
+const versionLabel = record.version ? `v${record.version}` : "No selected release";
+---
+
+<li class="result-item" data-result-id={record.id}>
+  <h3 class="result-title"><a href={titleHref}>{record.title}</a></h3>
+  <p class="meta-line">
+    <span><strong>{versionLabel}</strong></span>
+    <span><StatusBadge status={record.status} effectiveStatus={record.effectiveStatus} /></span>
+    <span>{evidenceLabel[record.evidenceBasis] ?? record.evidenceBasis}</span>
+    {record.recommendation === "recommended" && <span>Current recommendation</span>}
+    {record.recommendation === "preview" && <span>Draft preview — not recommended</span>}
+  </p>
+  <dl class="result-fields">
+    <dt>Problem</dt>
+    <dd>{record.problem}</dd>
+    <dt>Favored when</dt>
+    <dd>{record.condition}</dd>
+    <dt>Main drawback</dt>
+    <dd>{record.drawback}</dd>
+  </dl>
+  <p class="small">
+    <a href={`/specs/${record.id}/`}>History and current status</a>
+    {record.selected && record.releasePagePath && <> · <a href={record.releasePagePath}>Exact release page</a></>}
+    {record.tomlPath && record.selected && <> · <a href={record.tomlPath}>Exact TOML</a></>}
+  </p>
+  {
+    record.selected && record.version ? (
+      <label class="compare-check">
+        <input type="checkbox" data-compare-key={`${record.id}@${record.version}`} data-compare-label={`${record.title} ${record.version}`} />
+        <span>Add <code>{record.id}@{record.version}</code> to comparison</span>
+      </label>
+    ) : (
+      <p class="small muted">No selected release is available for comparison; use the current explanation and release history.</p>
+    )
+  }
+</li>
