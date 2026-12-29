@@ -18,7 +18,8 @@
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "tsx scripts/verify-build.ts"
+    "verify": "tsx scripts/verify-build.ts",
+    "inventory:update": "node scripts/update-inventory.mjs --snapshot build/snapshot/snapshot.json --inventory inventory/published-releases.json"
   },
   "dependencies": {
     "@astrojs/rss": "4.0.20",

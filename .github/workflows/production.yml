@@ -35,6 +35,8 @@ jobs:
     outputs:
       website_sha: ${{ steps.resolve.outputs.website_sha }}
       specs_sha: ${{ steps.resolve.outputs.specs_sha }}
+      website_head: ${{ steps.resolve.outputs.website_head }}
+      specs_head: ${{ steps.resolve.outputs.specs_head }}
       skip: ${{ steps.resolve.outputs.skip }}
       force_rebuild: ${{ steps.resolve.outputs.force_rebuild }}
       source: ${{ steps.resolve.outputs.source }}
@@ -224,8 +226,8 @@ jobs:
         id: heads
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          EXPECTED_WEBSITE_SHA: ${{ needs.resolve.outputs.website_sha }}
-          EXPECTED_SPECS_SHA: ${{ needs.resolve.outputs.specs_sha }}
+          EXPECTED_WEBSITE_SHA: ${{ needs.resolve.outputs.website_head }}
+          EXPECTED_SPECS_SHA: ${{ needs.resolve.outputs.specs_head }}
         run: node trusted/scripts/production-resolve.mjs check-heads
 
       - name: Queue a fresh reconciliation run for a stale candidate

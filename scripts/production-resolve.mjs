@@ -99,6 +99,8 @@ async function resolve() {
   output({
     website_sha: websiteSha,
     specs_sha: specsSha,
+    website_head: websiteHead,
+    specs_head: specsHead,
     skip: String(skip),
     force_rebuild: String(force),
     source,

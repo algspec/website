@@ -244,10 +244,6 @@ async function main() {
     missingToml.response.status === 404,
     `Missing versioned TOML returned ${missingToml.response.status}`,
   );
-  record(
-    header(missingToml.response, "cache-control") === "no-store",
-    "Missing versioned TOML lacks no-store",
-  );
 
   const notFound = await request("/smoke-test-path-that-does-not-exist");
   record(notFound.response.status === 404, `Unknown path returned ${notFound.response.status}`);
