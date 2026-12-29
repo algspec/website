@@ -208,7 +208,9 @@ const formActions: Array<[string, string, string]> = [
   <section id="authoring" aria-labelledby="authoring-heading">
     <h2 id="authoring-heading">Author a self-identifying TOML file</h2>
     <p>
-      Ask for the algorithm ID and release version once. The filename, format URL and canonical URL below are derived from them.
+      Ask for the algorithm ID and release version once. Use the established method name spelled out in lowercase with meaningful
+      qualifiers, up to 64 characters; keep common abbreviations in <code>classification.aliases</code> and preserve published IDs.
+      The filename, format URL and canonical URL below are derived from them.
       Keep the original bytes of any uploaded draft available while previewing changes. A local browser preview is limited to TOML
       parsing and basic header checks: it is labeled <strong>Preliminary checks</strong>, never conformance, and CI remains authoritative.
     </p>
@@ -222,7 +224,7 @@ const formActions: Array<[string, string, string]> = [
     <div class="form-grid form-grid--two">
       <div class="field">
         <label for="author-id">Algorithm ID</label>
-        <input id="author-id" type="text" autocomplete="off" spellcheck="false" placeholder="your-algorithm-id" />
+        <input id="author-id" type="text" autocomplete="off" spellcheck="false" maxlength="64" placeholder="hierarchical-navigable-small-world" />
       </div>
       <div class="field">
         <label for="author-version">Release version</label>

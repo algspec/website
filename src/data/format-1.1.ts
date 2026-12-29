@@ -43,7 +43,7 @@ export const FORMAT_SECTIONS: FieldSection[] = [
         name: "id",
         req: "R",
         type: "ID",
-        rule: "Permanent catalog key matching [a-z][a-z0-9]*(-[a-z0-9]+)*, 1–64 ASCII characters. An ID ending in digits stays intact.",
+        rule: "Permanent catalog key matching [a-z][a-z0-9]*(-[a-z0-9]+)*, 1–64 ASCII characters. Use the established method name spelled out in lowercase with meaningful qualifiers, keep abbreviations in aliases, and preserve published IDs including legacy acronyms. An ID ending in digits stays intact.",
       },
       {
         name: "version",

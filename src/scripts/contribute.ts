@@ -345,7 +345,7 @@ document.querySelectorAll<HTMLElement>("[data-set-intent]").forEach((link) => {
 
 // ----- Self-identifying authoring workspace -----
 
-const ID_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const ID_PATTERN = /^(?=.{1,64}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const FORMAT_URL = "https://algspec.org/formats/1.1/";
 const IDENTITY_KEYS = ["format", "format_url", "id", "version", "canonical_url"] as const;
@@ -427,7 +427,7 @@ function updateDerivedIdentity(): void {
     if (authorWarning) {
       authorWarning.hidden = false;
       authorWarning.textContent =
-        "Enter a valid algorithm ID (lowercase letters, digits and single hyphens) and a three-part version without leading zeros. The derived filename, canonical URL and header update only when both are valid.";
+        "Enter a valid algorithm ID (up to 64 lowercase letters, digits and single hyphens; prefer a spelled-out name with meaningful qualifiers) and a three-part version without leading zeros. The derived filename, canonical URL and header update only when both are valid.";
     }
   }
   invalidateAuthorPreview();

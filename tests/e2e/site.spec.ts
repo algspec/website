@@ -50,7 +50,7 @@ test.describe("browse, search and filters", () => {
     page,
   }) => {
     await page.goto("/specs/");
-    await expect(page.locator(".result-item")).toHaveCount(5);
+    await expect(page.locator(".result-item")).toHaveCount(10);
     const input = page.locator("#catalog-search");
     await input.fill("sliding window maximum index");
     await input.press("Enter");
@@ -73,7 +73,7 @@ test.describe("browse, search and filters", () => {
     await expect(page.locator("#active-filters .tag")).toHaveCount(1);
     await page.locator("#active-filters .tag").click();
     await expect(page).not.toHaveURL(/task=/);
-    await expect(page.locator("#result-count")).toContainText("5");
+    await expect(page.locator("#result-count")).toContainText("10");
   });
 
   test("keeps the alphabetical index and offers retry when the index fetch fails", async ({
@@ -89,7 +89,7 @@ test.describe("browse, search and filters", () => {
     await page.locator("#catalog-search").press("Enter");
     await expect(page.locator("#search-feedback")).toContainText("Search index failed to load");
     await expect(page.locator("#search-retry")).toBeVisible();
-    await expect(page.locator(".result-item")).toHaveCount(5);
+    await expect(page.locator(".result-item")).toHaveCount(10);
     fail = false;
     await page.locator("#search-retry").click();
     await expect(page.locator('[data-result-id="sliding-argmax-deque"]')).toBeVisible();
@@ -100,7 +100,7 @@ test.describe("browse, search and filters", () => {
     await expect(page.locator("#no-results")).toBeVisible();
     await expect(page.locator("#clear-filters")).toBeVisible();
     await page.locator("#clear-filters").click();
-    await expect(page.locator(".result-item")).toHaveCount(5);
+    await expect(page.locator(".result-item")).toHaveCount(10);
     await expect(page).not.toHaveURL(/does-not-exist/);
   });
 });
@@ -358,24 +358,25 @@ test.describe("contribute and authoring", () => {
     page,
   }) => {
     await page.goto("/contribute/");
-    await page.locator("#author-id").fill("fft-2");
+    const authorId = "radix-2-fast-fourier-transform";
+    await page.locator("#author-id").fill(authorId);
     await page.locator("#author-version").fill("1.10.3");
-    await expect(page.locator("#author-filename")).toHaveText("fft-2-1.10.3.toml");
+    await expect(page.locator("#author-filename")).toHaveText(`${authorId}-1.10.3.toml`);
     await expect(page.locator("#author-canonical")).toHaveText(
-      "https://algspec.org/specs/fft-2-1.10.3.toml",
+      `https://algspec.org/specs/${authorId}-1.10.3.toml`,
     );
-    await expect(page.locator("#author-header")).toContainText('id = "fft-2"');
+    await expect(page.locator("#author-header")).toContainText(`id = "${authorId}"`);
     await page.locator("#author-load-starter").click();
     await expect(page.locator("#author-draft")).toHaveValue(/your-algorithm-id/);
     const before = await page.locator("#author-draft").inputValue();
     await page.locator("#author-preview-header").click();
     await expect(page.locator("#author-diff-wrap")).toBeVisible();
-    await expect(page.locator("#author-diff")).toContainText('+ id = "fft-2"');
+    await expect(page.locator("#author-diff")).toContainText(`+ id = "${authorId}"`);
     await expect(page.locator("#author-apply-header")).toBeEnabled();
     expect(await page.locator("#author-draft").inputValue()).toBe(before);
     await page.locator("#author-apply-header").click();
     expect(await page.locator("#author-draft").inputValue()).not.toBe(before);
-    await expect(page.locator("#author-draft")).toHaveValue(/id = "fft-2"/);
+    await expect(page.locator("#author-draft")).toHaveValue(new RegExp(`id = "${authorId}"`));
     await expect(page.locator("#author-draft")).toHaveValue(/version = "1\.10\.3"/);
     await expect(page.locator("#author-original-download")).toBeVisible();
     await page.locator("#author-check").click();
