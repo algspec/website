@@ -1,5 +1,5 @@
 // Pins pure search ranking, filtering, derivation and homepage-fixture behavior used by build and browser code.
-// Not responsible for browser rendering, C# validation or host HTTP rules.
+// Not responsible for browser rendering, Node.js validation or host HTTP rules.
 // Run by vitest after prepare:specs has produced the snapshot.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

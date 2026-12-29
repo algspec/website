@@ -1,7 +1,7 @@
 # AlgSpec website — agent guide
 
-- Read `README.md` for architecture and deployment. The C# validator in `../specs` owns TOML parsing, edition/catalog semantics, path generation and the snapshot schema; this repo renders and stages its snapshot. Never duplicate cross-field rules in TypeScript or browser "preliminary checks". Unknown snapshot schemas fail the build.
-- Toolchain: Node `26.7.0` (`.node-version`), pnpm `12.29.0` (`packageManager`), and the .NET SDK selected by `../specs/global.json` (or `ALGSPEC_SPECS_DIR`). Install with `pnpm install --frozen-lockfile`; pnpm build-script approvals live in `pnpm-workspace.yaml`.
+- Read `README.md` for architecture and deployment. The Node.js validator in `../specs` owns TOML parsing, edition/catalog semantics, path generation and the snapshot schema; this repo renders and stages its snapshot. Never duplicate cross-field rules in TypeScript or browser "preliminary checks". Unknown snapshot schemas fail the build.
+- Toolchain: Node `26.7.0` (`.node-version`), pnpm `12.29.0` (`packageManager`), and the locked Node dependencies of the specs checkout (`../specs` or `ALGSPEC_SPECS_DIR`). Install with `pnpm install --frozen-lockfile` in both repositories; pnpm build-script approvals live in `pnpm-workspace.yaml`.
 
 ## Commands
 
@@ -9,7 +9,7 @@
 - Dev server and specs watcher: `pnpm dev`. Invalid specs keep the last valid snapshot with a stale-data warning. Astro 7 dev daemonizes when spawned non-interactively; stop it with `pnpm exec astro dev stop` (the dev script does this on SIGINT).
 - Preview verified `dist/`: `pnpm preview` (port 4321). It loads the snapshot at startup, so restart it after a snapshot rebuild. It mirrors aliases/headers/404s locally; Cloudflare Pages previews remain authoritative for host behavior.
 - Re-verify existing staging and promote without rebuilding: `pnpm verify`.
-- Unit tests: `pnpm exec vitest run tests/unit` (fast). `pnpm test` reruns `prepare:specs` first, so it also needs the specs checkout and dotnet.
+- Unit tests: `pnpm exec vitest run tests/unit` (fast). `pnpm test` reruns `prepare:specs` first, so it also needs the specs checkout and its installed dependencies.
 - Browser tests: run `pnpm build` first, install Chromium once with `pnpm exec playwright install chromium`, then `pnpm exec playwright test`. The suite includes 30 visual baselines in `tests/e2e/visual.spec.ts-snapshots/`; update them only after an approved UI change with `pnpm exec playwright test tests/e2e/visual.spec.ts --update-snapshots`.
 - Formatting: `pnpm format:check` (Prettier skips `.astro` files).
 - Update trusted inventory after a verified production deployment that added releases: `pnpm inventory:update`, then merge the inventory change through the protected website branch. The script refuses to rewrite an existing release entry.

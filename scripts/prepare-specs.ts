@@ -1,4 +1,4 @@
-// Resolves the specs checkout, runs the authoritative C# validator and regenerates all derived website artifacts.
+// Resolves the specs checkout, runs the authoritative Node.js validator and regenerates all derived website artifacts.
 // Not responsible for building HTML, copying validated downloads or promoting a deployment.
 // Invoked by scripts/dev.ts, scripts/build.ts and the package prepare:specs command.
 import { spawnSync } from "node:child_process";
@@ -105,24 +105,21 @@ if (!existsSync(join(specsDir, "entries")) || !existsSync(join(specsDir, "catalo
 }
 
 const specsSha = gitRevision(specsDir, "ALGSPEC_SPECS_SHA");
-const validatorProject = join(specsDir, "validator");
+const validatorEntry = join(specsDir, "validator", "cli.js");
 const inventoryPath = join(websiteRoot, "inventory", "published-releases.json");
 if (!existsSync(inventoryPath)) {
   fail("The trusted published inventory is missing; publication is halted.", [
     `Missing inventory: ${inventoryPath}`,
     "The trusted inventory lives in the protected website repository, outside the specs change set.",
     "An editor must establish the first baseline with:",
-    `  dotnet run --project ${validatorProject} -- validate ${specsDir} --bootstrap-inventory ${inventoryPath}`,
+    `  node ${validatorEntry} validate ${specsDir} --bootstrap-inventory ${inventoryPath}`,
   ]);
 }
 
 const validator = spawnSync(
-  "dotnet",
+  process.execPath,
   [
-    "run",
-    "--project",
-    validatorProject,
-    "--",
+    validatorEntry,
     "validate",
     specsDir,
     "--snapshot",
@@ -135,7 +132,6 @@ const validator = spawnSync(
   {
     cwd: specsDir,
     encoding: "utf8",
-    env: { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_NOLOGO: "1" },
     timeout: 180_000,
   },
 );

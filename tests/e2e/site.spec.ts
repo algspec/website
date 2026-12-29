@@ -1,5 +1,5 @@
 // Pins the main visitor journeys: find, browse, compare, exact download, contribute and author.
-// Not responsible for testing C# validator rules or Cloudflare host configuration.
+// Not responsible for testing Node.js validator rules or Cloudflare host configuration.
 // Run by pnpm test:e2e against the built preview server.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";

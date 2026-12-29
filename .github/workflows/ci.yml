@@ -37,12 +37,11 @@ jobs:
           version: 12.29.0
           run_install: false
 
-      - name: Set up .NET from specs global.json
-        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
-        with:
-          global-json-file: specs/global.json
+      - name: Install locked specs dependencies
+        working-directory: specs
+        run: pnpm install --frozen-lockfile
 
-      - name: Install locked dependencies
+      - name: Install locked website dependencies
         working-directory: website
         run: pnpm install --frozen-lockfile
 
