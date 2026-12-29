@@ -35,6 +35,8 @@ const showDevWarning = import.meta.env.DEV && !devStatus.ok;
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/brand/favicon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="alternate" type="application/rss+xml" title="AlgSpec updates" href="https://algspec.org/rss.xml" />
     {alternateTomlPath && <link rel="alternate" type="application/toml" title="Original AlgSpec TOML release" href={new URL(alternateTomlPath, Astro.site ?? "https://algspec.org").href} />}
@@ -44,9 +46,15 @@ const showDevWarning = import.meta.env.DEV && !devStatus.ok;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://algspec.org/brand/AlgSpec.png" />
+    <meta property="og:image:width" content="2250" />
+    <meta property="og:image:height" content="608" />
+    <meta property="og:image:alt" content="AlgSpec" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="https://algspec.org/brand/AlgSpec.png" />
+    <meta name="twitter:image:alt" content="AlgSpec" />
     <meta name="theme-color" content="#FDF5E6" />
     <slot name="head" />
     <script is:inline>

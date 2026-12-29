@@ -1,5 +1,5 @@
 ---
-// Renders the site wordmark, native navigation disclosure, search link and theme switch.
+// Renders the responsive AlgSpec logo, native navigation disclosure, search link and theme switch.
 // Not responsible for page content or footer policy links.
 // Included once by BaseLayout.
 const path = Astro.url.pathname;
@@ -14,7 +14,10 @@ const isActive = (section: string): boolean => path === section || path.startsWi
 
 <header class="site-header">
   <div class="site-header__inner app-layout">
-    <a class="wordmark" href="/">AlgSpec</a>
+    <a class="brand" href="/" aria-label="AlgSpec">
+      <img class="brand-logo brand-logo--light" src="/brand/AlgSpec.svg" width="2250" height="608" alt="" aria-hidden="true" />
+      <img class="brand-logo brand-logo--dark" src="/brand/AlgSpec-dark.svg" width="2250" height="608" alt="" aria-hidden="true" />
+    </a>
     <nav class="nav-desktop" aria-label="Primary">
       <ul class="nav-list">
         {

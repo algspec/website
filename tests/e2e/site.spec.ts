@@ -358,6 +358,58 @@ test.describe("contribute and authoring", () => {
   });
 });
 
+test.describe("brand assets", () => {
+  test("shows the theme-matched AlgSpec logo and kit metadata", async ({ page }) => {
+    await page.goto("/");
+    const brand = page.getByRole("link", { name: "AlgSpec", exact: true });
+    await expect(brand).toBeVisible();
+    await expect(brand.locator(".brand-logo--light")).toBeVisible();
+    await expect(brand.locator(".brand-logo--light")).toHaveAttribute("src", "/brand/AlgSpec.svg");
+    await expect(brand.locator(".brand-logo--dark")).toBeHidden();
+    await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute(
+      "href",
+      "/favicon.svg",
+    );
+    await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+      "href",
+      "/brand/favicon.png",
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      "https://algspec.org/brand/AlgSpec.png",
+    );
+
+    await page.locator("#theme-btn").click();
+    await expect(brand.locator(".brand-logo--light")).toBeHidden();
+    await expect(brand.locator(".brand-logo--dark")).toBeVisible();
+    await expect(brand.locator(".brand-logo--dark")).toHaveAttribute(
+      "src",
+      "/brand/AlgSpec-dark.svg",
+    );
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/site.webmanifest");
+  });
+
+  test("serves every copied logo asset with successful responses", async ({ request }) => {
+    for (const asset of [
+      "/brand/AlgSpec.svg",
+      "/brand/AlgSpec-dark.svg",
+      "/brand/AlgSpec-mono.svg",
+      "/brand/AlgSpec.png",
+      "/brand/AlgSpec-dark.png",
+      "/brand/AlgSpec-mono.png",
+      "/brand/favicon.svg",
+      "/brand/favicon.png",
+      "/brand/favicon.ico",
+      "/favicon.svg",
+      "/favicon.ico",
+    ]) {
+      const response = await request.get(asset);
+      expect(response.status(), asset).toBe(200);
+    }
+  });
+});
+
 test.describe("theme, storage and layout", () => {
   test("applies system dark preference before paint, toggles, and survives navigation", async ({
     browser,

@@ -238,12 +238,36 @@
   padding-block: 0.75rem;
 }
 
-.wordmark {
+.brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
   color: var(--foreground);
-  font-size: 1.5rem;
-  line-height: 1.75rem;
-  font-weight: 600;
   text-decoration: none;
+}
+
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 1.875rem;
+}
+
+.brand-logo--dark {
+  display: none;
+}
+
+[data-theme="dark"] .brand-logo--light {
+  display: none;
+}
+
+[data-theme="dark"] .brand-logo--dark {
+  display: block;
+}
+
+@media (max-width: 30rem) {
+  .brand-logo {
+    height: 1.625rem;
+  }
 }
 
 .nav-list {
