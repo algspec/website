@@ -1,17 +1,30 @@
+# dependencies and caches
+node_modules/
+.pnpm-store/
+
 # generated
 dist/
 build/
 .astro/
-node_modules/
-.pnpm-store/
+.wrangler/
+
 # environment
 .env
 .env.*
 !.env.example
-# playwright
+
+# tests and coverage
+coverage/
 test-results/
 playwright-report/
+blob-report/
+
+# logs
+*.log
+npm-debug.log*
+
 # OS / editor
 .DS_Store
+Thumbs.db
 .idea/
 .vscode/
