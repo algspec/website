@@ -47,7 +47,9 @@ function identityLines(snapshot: Snapshot, release: SnapshotRelease): string[] {
       const replacement = notice.replacement
         ? ` Replacement: ${notice.replacement.id ?? "unspecified"}${notice.replacement.version ? `@${notice.replacement.version}` : ""}.`
         : "";
-      lines.push(`- ${notice.severity.toUpperCase()} (${notice.date}, affects ${notice.version}): ${notice.reason}${replacement}`);
+      lines.push(
+        `- ${notice.severity.toUpperCase()} (${notice.date}, affects ${notice.version}): ${notice.reason}${replacement}`,
+      );
     }
   }
   return lines;
@@ -119,7 +121,9 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
     `- Access: ${doc.classification.access.join(", ")}`,
     `- Execution: ${doc.classification.execution.join(", ")}`,
     `- Properties: ${doc.classification.properties.join(", ")}`,
-    ...(doc.classification.aliases?.length ? [`- Aliases: ${doc.classification.aliases.join("; ")}`] : []),
+    ...(doc.classification.aliases?.length
+      ? [`- Aliases: ${doc.classification.aliases.join("; ")}`]
+      : []),
     "",
     "## Assessment and practical caveats",
     "### Applications",
@@ -137,7 +141,9 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
     `Implementation difficulty: ${doc.assessment.implementation}. ${doc.assessment.difficulty_reason}`,
     "",
     `Supersession: ${doc.assessment.supersession}.`,
-    ...(doc.assessment.selection_advice ? ["", `Selection advice: ${doc.assessment.selection_advice}`] : []),
+    ...(doc.assessment.selection_advice
+      ? ["", `Selection advice: ${doc.assessment.selection_advice}`]
+      : []),
     "",
     "### Failure modes",
     bulletList(doc.assessment.failure_modes),
@@ -167,12 +173,19 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
   } else {
     for (const parameter of doc.parameters) {
       const bounds = [
-        parameter.min !== undefined ? `min ${parameter.min}${parameter.min_open ? " (open)" : ""}` : "",
-        parameter.max !== undefined ? `max ${parameter.max}${parameter.max_open ? " (open)" : ""}` : "",
+        parameter.min !== undefined
+          ? `min ${parameter.min}${parameter.min_open ? " (open)" : ""}`
+          : "",
+        parameter.max !== undefined
+          ? `max ${parameter.max}${parameter.max_open ? " (open)" : ""}`
+          : "",
         parameter.default !== undefined ? `default ${String(parameter.default)}` : "",
         parameter.choices ? `choices ${parameter.choices.join(", ")}` : "",
       ].filter(Boolean);
-      lines.push(`### ${parameter.id} (${parameter.type}${bounds.length ? `; ${bounds.join("; ")}` : ""})`, parameter.meaning);
+      lines.push(
+        `### ${parameter.id} (${parameter.type}${bounds.length ? `; ${bounds.join("; ")}` : ""})`,
+        parameter.meaning,
+      );
       if (parameter.guidance) lines.push(`Guidance: ${parameter.guidance}`);
       lines.push("");
     }
@@ -204,7 +217,9 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
   }
   lines.push("", "## Operations");
   for (const operation of doc.operations) {
-    lines.push(`- ${operation.id}: ${operation.behavior} Invariants: ${operation.invariants.join(", ")}.`);
+    lines.push(
+      `- ${operation.id}: ${operation.behavior} Invariants: ${operation.invariants.join(", ")}.`,
+    );
     if (operation.steps) lines.push(`  Steps: ${operation.steps}`);
     if (operation.errors?.length) lines.push(`  Errors: ${operation.errors.join(" ")}`);
   }
@@ -238,16 +253,28 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
     lines.push(`- Comparison: ${scenario.comparison}`);
     lines.push(`- Evidence: ${scenario.evidence}`);
     lines.push(`- Limitations: ${scenario.limitations}`);
-    for (const observation of (doc.observations ?? []).filter((item) => item.scenario === scenario.id)) {
+    for (const observation of (doc.observations ?? []).filter(
+      (item) => item.scenario === scenario.id,
+    )) {
       if (scenario.basis === "judgment") continue;
-      const value = observation.statistic === "range" ? `${observation.low} to ${observation.high}` : String(observation.value);
-      lines.push(`- Observation (${observation.metric}, ${observation.statistic}): ${value} ${observation.unit}; scope: ${observation.scope}; samples: ${observation.samples ?? "unspecified"}.`);
+      const value =
+        observation.statistic === "range"
+          ? `${observation.low} to ${observation.high}`
+          : String(observation.value);
+      lines.push(
+        `- Observation (${observation.metric}, ${observation.statistic}): ${value} ${observation.unit}; scope: ${observation.scope}; samples: ${observation.samples ?? "unspecified"}.`,
+      );
     }
     lines.push("");
   }
   lines.push("## Verification");
   for (const check of doc.checks) {
-    lines.push(`### ${check.id} (${check.kind})`, `Operations: ${check.operations.join(", ")}`, `Procedure: ${check.procedure}`, `Acceptance: ${check.acceptance}`);
+    lines.push(
+      `### ${check.id} (${check.kind})`,
+      `Operations: ${check.operations.join(", ")}`,
+      `Procedure: ${check.procedure}`,
+      `Acceptance: ${check.acceptance}`,
+    );
     if (check.cases?.length) lines.push(`Cases: ${check.cases.join(", ")}`);
     if (check.seed !== undefined) lines.push(`Seed: ${check.seed}`);
     lines.push("");
@@ -255,16 +282,26 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
   if (doc.cases?.length) {
     lines.push("### Fixture cases");
     for (const fixture of doc.cases) {
-      lines.push(`- ${fixture.id} (${fixture.operation}): input ${fixture.input}; ${fixture.error ? `error ${fixture.error}` : `expected ${fixture.expected}`}`);
+      lines.push(
+        `- ${fixture.id} (${fixture.operation}): input ${fixture.input}; ${fixture.error ? `error ${fixture.error}` : `expected ${fixture.expected}`}`,
+      );
     }
     lines.push("");
   }
   lines.push("## Sources");
   if (!doc.sources?.length) lines.push("None listed.");
-  else for (const source of doc.sources) lines.push(`- ${source.id} (${source.kind}): ${source.title}. ${source.locator}.${source.note ? ` ${source.note}` : ""}`);
+  else
+    for (const source of doc.sources)
+      lines.push(
+        `- ${source.id} (${source.kind}): ${source.title}. ${source.locator}.${source.note ? ` ${source.note}` : ""}`,
+      );
   lines.push("## Reviews");
   if (!doc.reviews?.length) lines.push("None recorded for this release.");
-  else for (const review of doc.reviews) lines.push(`- ${review.id}: ${review.kind}, ${review.result}, reviewer ${review.reviewer}, ${review.date}${review.independent ? ", independent" : ""}. ${review.report}`);
+  else
+    for (const review of doc.reviews)
+      lines.push(
+        `- ${review.id}: ${review.kind}, ${review.result}, reviewer ${review.reviewer}, ${review.date}${review.independent ? ", independent" : ""}. ${review.report}`,
+      );
   lines.push("", "## License", doc.spec.license);
   return lines.join("\n");
 }

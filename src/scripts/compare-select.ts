@@ -13,7 +13,14 @@ function readSelection(): string[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return [...new Set(parsed.filter((item): item is string => typeof item === "string" && /^[a-z][a-z0-9-]*@\d+\.\d+\.\d+$/.test(item)))].slice(0, MAX_RELEASES);
+    return [
+      ...new Set(
+        parsed.filter(
+          (item): item is string =>
+            typeof item === "string" && /^[a-z][a-z0-9-]*@\d+\.\d+\.\d+$/.test(item),
+        ),
+      ),
+    ].slice(0, MAX_RELEASES);
   } catch {
     return [];
   }
@@ -43,11 +50,15 @@ function updateBar(): void {
   if (count) count.textContent = String(selected.length);
   if (link) {
     link.href = compareHref();
-    link.textContent = selected.length < 2 ? "Compare selected releases (choose at least two)" : `Compare ${selected.length} selected releases`;
+    link.textContent =
+      selected.length < 2
+        ? "Compare selected releases (choose at least two)"
+        : `Compare ${selected.length} selected releases`;
     link.setAttribute("aria-disabled", selected.length < 2 ? "true" : "false");
   }
   if (selected.length === MAX_RELEASES && feedback && feedback.textContent === "") {
-    feedback.textContent = "Three releases is the maximum for one comparison. Remove one to add another.";
+    feedback.textContent =
+      "Three releases is the maximum for one comparison. Remove one to add another.";
   }
 }
 
@@ -67,14 +78,20 @@ function syncAll(): void {
 
 document.addEventListener("change", (event) => {
   const target = event.target;
-  if (!(target instanceof HTMLInputElement) || target.type !== "checkbox" || !target.dataset.compareKey) return;
+  if (
+    !(target instanceof HTMLInputElement) ||
+    target.type !== "checkbox" ||
+    !target.dataset.compareKey
+  )
+    return;
   const key = target.dataset.compareKey;
   const label = target.dataset.compareLabel ?? key;
   const feedback = document.querySelector<HTMLElement>("#compare-feedback");
   if (target.checked) {
     if (selected.length >= MAX_RELEASES) {
       target.checked = false;
-      if (feedback) feedback.textContent = `A comparison can hold at most ${MAX_RELEASES} releases. Remove one before adding ${label}.`;
+      if (feedback)
+        feedback.textContent = `A comparison can hold at most ${MAX_RELEASES} releases. Remove one before adding ${label}.`;
       return;
     }
     if (!selected.includes(key)) {

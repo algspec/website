@@ -31,7 +31,9 @@
   --notice-background: #f8edd9;
   --warning-background: #fff0d4;
   --warning-border: #a55200;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
 }
 
 [data-theme="dark"] {

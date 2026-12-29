@@ -37,7 +37,8 @@ function reflect(): void {
 }
 
 function applyInitial(): void {
-  current = readStored() ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  current =
+    readStored() ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   reflect();
 }
 

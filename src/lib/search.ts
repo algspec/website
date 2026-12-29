@@ -109,7 +109,10 @@ function statusPriority(record: SearchRecord): number {
   return 0;
 }
 
-function aliasReasonFor(tokens: string[], fields: ReturnType<typeof fieldTokenSets>): string | null {
+function aliasReasonFor(
+  tokens: string[],
+  fields: ReturnType<typeof fieldTokenSets>,
+): string | null {
   if (tokens.length === 0) return null;
   const matchingAlias = fields.alias;
   const title = fields.title;
@@ -139,11 +142,12 @@ function scoreRecord(record: SearchRecord, tokens: string[], query: string): Mat
   }
   const exact = exactRank(record, query);
   const aliasTokens = aliasReasonFor(tokens, fields);
-  const aliasReason = exact === 2
-    ? `Matched alias “${record.aliases.find((alias) => normalizeKey(alias) === normalizeKey(query)) ?? ""}”`
-    : aliasTokens === null
-      ? null
-      : `Matched alias terms: ${aliasTokens}`;
+  const aliasReason =
+    exact === 2
+      ? `Matched alias “${record.aliases.find((alias) => normalizeKey(alias) === normalizeKey(query)) ?? ""}”`
+      : aliasTokens === null
+        ? null
+        : `Matched alias terms: ${aliasTokens}`;
   return {
     record,
     exactRank: exact,
@@ -178,19 +182,28 @@ export function recordPassesFilters(record: SearchRecord, filters: SearchFilters
     [filters.status, [record.reviewStatus]],
     [filters.evidence, [record.evidenceBasis]],
   ];
-  return checks.every(([selected, available]) =>
-    selected.length === 0 || selected.some((value) => available.includes(value)),
+  return checks.every(
+    ([selected, available]) =>
+      selected.length === 0 || selected.some((value) => available.includes(value)),
   );
 }
 
-export function searchRecords(records: SearchRecord[], query: string, filters: SearchFilters): SearchOutcome {
+export function searchRecords(
+  records: SearchRecord[],
+  query: string,
+  filters: SearchFilters,
+): SearchOutcome {
   const normalizedQuery = normalizeSearchText(query);
   const tokens = [...new Set(tokenize(query))];
   const filtered = records.filter((record) => recordPassesFilters(record, filters));
   if (normalizedQuery.length === 0) {
     const alphabetical = filtered
       .map((record) => scoreRecord(record, [], ""))
-      .sort((left, right) => left.record.title.localeCompare(right.record.title, "en") || left.record.id.localeCompare(right.record.id, "en"));
+      .sort(
+        (left, right) =>
+          left.record.title.localeCompare(right.record.title, "en") ||
+          left.record.id.localeCompare(right.record.id, "en"),
+      );
     return { query, tokens, results: alphabetical, partial: false };
   }
   const scored = filtered.map((record) => scoreRecord(record, tokens, query));
@@ -200,9 +213,7 @@ export function searchRecords(records: SearchRecord[], query: string, filters: S
     .sort(compareMatches);
   const fullResults = [...exact, ...complete];
   if (fullResults.length > 0) return { query, tokens, results: fullResults, partial: false };
-  const partial = scored
-    .filter((item) => item.matchedTokens > 0)
-    .sort(compareMatches);
+  const partial = scored.filter((item) => item.matchedTokens > 0).sort(compareMatches);
   return { query, tokens, results: partial, partial: partial.length > 0 };
 }
 
@@ -211,7 +222,8 @@ export function activeFilterCount(filters: SearchFilters): number {
 }
 
 export function facetOptions(records: SearchRecord[]): Record<FacetKey, string[]> {
-  const build = (values: string[]): string[] => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "en"));
+  const build = (values: string[]): string[] =>
+    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "en"));
   return {
     task: build(records.flatMap((record) => record.tasks)),
     domain: build(records.flatMap((record) => record.domains)),

@@ -8,11 +8,11 @@ import {
   buildCasesJsonl,
   buildCatalogApi,
   buildHeaders,
-  buildRedirects,
   buildSearchRecords,
   buildWorkerScript,
   headerRuleCount,
   HEADER_RULE_LIMIT,
+  requiresWorker,
 } from "../../src/lib/derive.ts";
 import { validateHomeDemo, slidingArgmax } from "../../src/lib/home-demo.ts";
 import {
@@ -23,11 +23,17 @@ import {
   searchRecords,
   tokenize,
 } from "../../src/lib/search.ts";
-import { buildAgentContext, EDITOR_INSTRUCTION, SHORT_OMISSIONS } from "../../src/lib/agent-context.ts";
+import {
+  buildAgentContext,
+  EDITOR_INSTRUCTION,
+  SHORT_OMISSIONS,
+} from "../../src/lib/agent-context.ts";
 import { FORMAT_SECTIONS, fieldAnchor } from "../../src/data/format-1.1.ts";
 import type { SearchRecord, Snapshot, SnapshotRelease } from "../../src/lib/types.ts";
 
-const snapshot = JSON.parse(readFileSync(join(process.cwd(), "build", "snapshot", "snapshot.json"), "utf8")) as Snapshot;
+const snapshot = JSON.parse(
+  readFileSync(join(process.cwd(), "build", "snapshot", "snapshot.json"), "utf8"),
+) as Snapshot;
 
 function searchRecord(overrides: Partial<SearchRecord> & { id: string }): SearchRecord {
   const base: SearchRecord = {
@@ -58,7 +64,15 @@ function searchRecord(overrides: Partial<SearchRecord> & { id: string }): Search
     tomlPath: `/specs/${overrides.id}-1.0.0.toml`,
     aliasPath: `/specs/${overrides.id}.toml`,
     license: "CC0-1.0",
-    searchFields: { title: overrides.id, aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: [] },
+    searchFields: {
+      title: overrides.id,
+      aliases: [],
+      tasks: [],
+      techniques: [],
+      domains: [],
+      summary: "",
+      applications: [],
+    },
   };
   return { ...base, ...overrides };
 }
@@ -76,21 +90,99 @@ describe("search normalization and ranking", () => {
 
   it("ranks exact ID before exact title before exact alias", () => {
     const records = [
-      searchRecord({ id: "zzz-alias", title: "Other", aliases: ["special term"], searchFields: { title: "Other", aliases: ["special term"], tasks: [], techniques: [], domains: [], summary: "", applications: [] } }),
-      searchRecord({ id: "special-term", title: "Something else", aliases: [], searchFields: { title: "Something else", aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: [] } }),
-      searchRecord({ id: "alpha", title: "Special Term", aliases: [], searchFields: { title: "Special Term", aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: [] } }),
+      searchRecord({
+        id: "zzz-alias",
+        title: "Other",
+        aliases: ["special term"],
+        searchFields: {
+          title: "Other",
+          aliases: ["special term"],
+          tasks: [],
+          techniques: [],
+          domains: [],
+          summary: "",
+          applications: [],
+        },
+      }),
+      searchRecord({
+        id: "special-term",
+        title: "Something else",
+        aliases: [],
+        searchFields: {
+          title: "Something else",
+          aliases: [],
+          tasks: [],
+          techniques: [],
+          domains: [],
+          summary: "",
+          applications: [],
+        },
+      }),
+      searchRecord({
+        id: "alpha",
+        title: "Special Term",
+        aliases: [],
+        searchFields: {
+          title: "Special Term",
+          aliases: [],
+          tasks: [],
+          techniques: [],
+          domains: [],
+          summary: "",
+          applications: [],
+        },
+      }),
     ];
     const outcome = searchRecords(records, "special term", emptyFilters());
-    expect(outcome.results.map((item) => item.record.id)).toEqual(["special-term", "alpha", "zzz-alias"]);
+    expect(outcome.results.map((item) => item.record.id)).toEqual([
+      "special-term",
+      "alpha",
+      "zzz-alias",
+    ]);
     expect(outcome.results[2]?.aliasReason).toContain("Matched alias");
     expect(outcome.partial).toBe(false);
   });
 
   it("prefers more matched tokens before total weight and breaks ties by evidence status then ID", () => {
     const records = [
-      searchRecord({ id: "b-stable", searchFields: { title: "alpha beta", aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: [] } }),
-      searchRecord({ id: "a-reviewed", effectiveStatus: "reviewed", reviewStatus: "reviewed", searchFields: { title: "alpha beta", aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: [] } }),
-      searchRecord({ id: "c-single", searchFields: { title: "gamma alpha beta delta", aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: [] } }),
+      searchRecord({
+        id: "b-stable",
+        searchFields: {
+          title: "alpha beta",
+          aliases: [],
+          tasks: [],
+          techniques: [],
+          domains: [],
+          summary: "",
+          applications: [],
+        },
+      }),
+      searchRecord({
+        id: "a-reviewed",
+        effectiveStatus: "reviewed",
+        reviewStatus: "reviewed",
+        searchFields: {
+          title: "alpha beta",
+          aliases: [],
+          tasks: [],
+          techniques: [],
+          domains: [],
+          summary: "",
+          applications: [],
+        },
+      }),
+      searchRecord({
+        id: "c-single",
+        searchFields: {
+          title: "gamma alpha beta delta",
+          aliases: [],
+          tasks: [],
+          techniques: [],
+          domains: [],
+          summary: "",
+          applications: [],
+        },
+      }),
     ];
     const outcome = searchRecords(records, "alpha beta", emptyFilters());
     expect(outcome.results[0]?.record.id).toBe("a-reviewed");
@@ -99,7 +191,19 @@ describe("search normalization and ranking", () => {
 
   it("requires all query tokens initially and returns clearly labeled partial matches when none qualify", () => {
     const records = [
-      searchRecord({ id: "window", title: "Sliding window maximum", searchFields: { title: "Sliding window maximum", aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: ["track moving peaks"] } }),
+      searchRecord({
+        id: "window",
+        title: "Sliding window maximum",
+        searchFields: {
+          title: "Sliding window maximum",
+          aliases: [],
+          tasks: [],
+          techniques: [],
+          domains: [],
+          summary: "",
+          applications: ["track moving peaks"],
+        },
+      }),
     ];
     const complete = searchRecords(records, "sliding window", emptyFilters());
     expect(complete.partial).toBe(false);
@@ -111,14 +215,58 @@ describe("search normalization and ranking", () => {
 
   it("combines values within a facet with OR and different facets with AND; missing optional values never satisfy a filter", () => {
     const records = [
-      searchRecord({ id: "a", tasks: ["approximate-membership"], domains: ["databases"], implementation: "moderate", searchFields: { title: "a", aliases: [], tasks: ["approximate-membership"], techniques: [], domains: ["databases"], summary: "", applications: [] } }),
-      searchRecord({ id: "b", tasks: ["selection"], domains: ["databases"], implementation: "easy", searchFields: { title: "b", aliases: [], tasks: ["selection"], techniques: [], domains: ["databases"], summary: "", applications: [] } }),
-      searchRecord({ id: "c", tasks: ["approximate-membership"], domains: ["analytics"], implementation: "moderate", searchFields: { title: "c", aliases: [], tasks: ["approximate-membership"], techniques: [], domains: ["analytics"], summary: "", applications: [] } }),
+      searchRecord({
+        id: "a",
+        tasks: ["approximate-membership"],
+        domains: ["databases"],
+        implementation: "moderate",
+        searchFields: {
+          title: "a",
+          aliases: [],
+          tasks: ["approximate-membership"],
+          techniques: [],
+          domains: ["databases"],
+          summary: "",
+          applications: [],
+        },
+      }),
+      searchRecord({
+        id: "b",
+        tasks: ["selection"],
+        domains: ["databases"],
+        implementation: "easy",
+        searchFields: {
+          title: "b",
+          aliases: [],
+          tasks: ["selection"],
+          techniques: [],
+          domains: ["databases"],
+          summary: "",
+          applications: [],
+        },
+      }),
+      searchRecord({
+        id: "c",
+        tasks: ["approximate-membership"],
+        domains: ["analytics"],
+        implementation: "moderate",
+        searchFields: {
+          title: "c",
+          aliases: [],
+          tasks: ["approximate-membership"],
+          techniques: [],
+          domains: ["analytics"],
+          summary: "",
+          applications: [],
+        },
+      }),
     ];
     const filters = emptyFilters();
     filters.task = ["approximate-membership", "selection"];
     filters.domain = ["databases"];
-    expect(records.filter((record) => recordPassesFilters(record, filters)).map((record) => record.id)).toEqual(["a", "b"]);
+    expect(
+      records.filter((record) => recordPassesFilters(record, filters)).map((record) => record.id),
+    ).toEqual(["a", "b"]);
     filters.implementation = ["hard"];
     expect(records.filter((record) => recordPassesFilters(record, filters))).toHaveLength(0);
     filters.implementation = [];
@@ -134,7 +282,17 @@ describe("derived data and catalogue policy", () => {
     expect(records).toHaveLength(snapshot.catalog.length);
     const modified: Snapshot = {
       ...snapshot,
-      catalog: snapshot.catalog.map((record, index) => index === 0 ? { ...record, recommendedVersion: null, previewVersion: null, selectedVersion: null, recommendation: "none" } : record),
+      catalog: snapshot.catalog.map((record, index) =>
+        index === 0
+          ? {
+              ...record,
+              recommendedVersion: null,
+              previewVersion: null,
+              selectedVersion: null,
+              recommendation: "none",
+            }
+          : record,
+      ),
     };
     const withDiscovery = buildSearchRecords(modified);
     const discovery = withDiscovery.find((record) => record.id === modified.catalog[0]?.id);
@@ -150,48 +308,111 @@ describe("derived data and catalogue policy", () => {
   it("exposes a rolling download link only for a recommended version", () => {
     const modified: Snapshot = {
       ...snapshot,
-      catalog: snapshot.catalog.map((record, index) => index === 0 ? { ...record, recommendedVersion: record.selectedVersion, previewVersion: null, recommendation: "recommended" } : record),
+      catalog: snapshot.catalog.map((record, index) =>
+        index === 0
+          ? {
+              ...record,
+              recommendedVersion: record.selectedVersion,
+              previewVersion: null,
+              recommendation: "recommended",
+            }
+          : record,
+      ),
     };
     const catalog = buildCatalogApi(modified, "test-website-sha") as {
-      entries: Array<{ id: string; releases: Array<{ version: string; rollingDownloadPath?: string }> }>;
+      entries: Array<{
+        id: string;
+        releases: Array<{ version: string; rollingDownloadPath?: string }>;
+      }>;
     };
     const entry = catalog.entries.find((item) => item.id === modified.catalog[0]?.id);
-    const recommended = entry?.releases.find((release) => release.version === modified.catalog[0]?.selectedVersion);
+    const recommended = entry?.releases.find(
+      (release) => release.version === modified.catalog[0]?.selectedVersion,
+    );
     expect(recommended?.rollingDownloadPath).toBe(modified.catalog[0]?.aliasPath);
     for (const release of entry?.releases ?? []) {
-      if (release.version !== modified.catalog[0]?.selectedVersion) expect(release.rollingDownloadPath).toBeUndefined();
+      if (release.version !== modified.catalog[0]?.selectedVersion)
+        expect(release.rollingDownloadPath).toBeUndefined();
     }
   });
 
-  it("generates exact 302 redirects, per-file immutable headers and a Worker fallback when over the rule limit", () => {
-    const modified: Snapshot = {
-      ...snapshot,
-      catalog: snapshot.catalog.map((record) => ({ ...record, recommendedVersion: record.selectedVersion, recommendation: "recommended", aliasTarget: record.selectedVersion ? `/specs/${record.id}-${record.selectedVersion}.toml` : null })),
-    };
-    const redirects = buildRedirects(modified, false);
-    for (const record of modified.catalog) {
-      expect(redirects.split("\n")).toContain(`${record.aliasPath} ${record.aliasTarget} 302`);
-    }
-    expect(buildRedirects(modified, true)).toBe("");
-    const headers = buildHeaders(modified, false);
-    expect(headers.ruleCount).toBe(modified.releases.length + 1);
+  it("generates exact static no-store alias and immutable file headers when there is no recommendation", () => {
+    const headers = buildHeaders(snapshot, false);
+    expect(requiresWorker(snapshot)).toBe(false);
+    expect(headers.ruleCount).toBe(snapshot.releases.length + snapshot.catalog.length + 1);
+    expect(headers.content).toContain(
+      "/specs/sliding-argmax-deque.toml\n  Cache-Control: no-store",
+    );
     expect(headers.content).toContain("/specs/sliding-argmax-deque-1.0.1.toml");
-    expect(headers.content).toContain('Content-Disposition: attachment; filename="sliding-argmax-deque-1.0.1.toml"');
+    expect(headers.content).toContain(
+      'Content-Disposition: attachment; filename="sliding-argmax-deque-1.0.1.toml"',
+    );
     expect(headers.content).toContain("Cache-Control: public, max-age=31536000, immutable");
-    expect(headers.content).not.toContain("image/*");
-    expect(headerRuleCount(modified)).toBeGreaterThan(0);
-    const worker = buildWorkerScript(modified);
-    expect(worker).toContain('"Cache-Control": "no-store"');
-    expect(worker).toContain("return plain(404");
-    expect(worker).toContain("env.ASSETS.fetch(request)");
+    expect(headerRuleCount(snapshot)).toBe(headers.ruleCount);
     expect(HEADER_RULE_LIMIT).toBe(100);
   });
 
+  it("uses one exact-lookup Worker with 302 no-store aliases and immutable pinned files whenever a recommendation exists or static rules overflow", () => {
+    const modified: Snapshot = {
+      ...snapshot,
+      catalog: snapshot.catalog.map((record) => ({
+        ...record,
+        recommendedVersion: record.selectedVersion,
+        recommendation: "recommended",
+        aliasTarget: record.selectedVersion
+          ? `/specs/${record.id}-${record.selectedVersion}.toml`
+          : null,
+      })),
+    };
+    expect(requiresWorker(modified)).toBe(true);
+    const headers = buildHeaders(modified, true);
+    expect(headers.ruleCount).toBe(1);
+    expect(headers.content).not.toContain("/specs/sliding-argmax-deque-1.0.1.toml");
+    const worker = buildWorkerScript(modified);
+    for (const record of modified.catalog) {
+      expect(worker).toContain(record.aliasPath);
+      expect(worker).toContain(record.aliasTarget);
+    }
+    expect(worker).toContain('"Cache-Control": "no-store"');
+    expect(worker).toContain("status: 302");
+    expect(worker).toContain("return plain(404");
+    expect(worker).toContain('headers.set("Cache-Control", "public, max-age=31536000, immutable")');
+    expect(worker).toContain("env.ASSETS.fetch(request)");
+    const many: Snapshot = {
+      ...snapshot,
+      catalog: snapshot.catalog.map((record) => ({
+        ...record,
+        recommendedVersion: null,
+        previewVersion: null,
+        selectedVersion: null,
+        recommendation: "none",
+        aliasTarget: null,
+      })),
+      releases: Array.from({ length: 100 }, (_, index) => ({
+        ...snapshot.releases[0]!,
+        version: `1.0.${index}`,
+      })),
+    };
+    expect(requiresWorker(many)).toBe(true);
+  });
+
   it("derives decoded cases.jsonl without changing fixture JSON strings in the release data", () => {
-    const release = snapshot.releases.find((item) => item.id === "sliding-argmax-deque" && item.version === "1.0.1") as SnapshotRelease;
+    const release = snapshot.releases.find(
+      (item) => item.id === "sliding-argmax-deque" && item.version === "1.0.1",
+    ) as SnapshotRelease;
     const jsonl = buildCasesJsonl(release);
     expect(jsonl).not.toBeNull();
-    const lines = (jsonl ?? "").trim().split("\n").map((line) => JSON.parse(line) as { id: string; input: { x: number[]; k: number }; expected?: number[] });
+    const lines = (jsonl ?? "")
+      .trim()
+      .split("\n")
+      .map(
+        (line) =>
+          JSON.parse(line) as {
+            id: string;
+            input: { x: number[]; k: number };
+            expected?: number[];
+          },
+      );
     const tie = lines.find((line) => line.id === "tie");
     expect(tie?.input).toEqual({ x: [5, 5, 1], k: 2 });
     expect(tie?.expected).toEqual([0, 1]);
@@ -201,7 +422,9 @@ describe("derived data and catalogue policy", () => {
   });
 
   it("keeps integer values as decimal strings with JSON Pointer paths in the snapshot", () => {
-    const release = snapshot.releases.find((item) => item.id === "sliding-argmax-deque" && item.version === "1.0.1") as SnapshotRelease;
+    const release = snapshot.releases.find(
+      (item) => item.id === "sliding-argmax-deque" && item.version === "1.0.1",
+    ) as SnapshotRelease;
     expect(release.document.observations?.[0]?.value).toBe("8192");
     expect(release.integerPointers).toContain("/observations/0/value");
     expect(release.document.parameters?.[0]?.min).toBe("1");
@@ -223,9 +446,17 @@ describe("homepage demonstration and agent context", () => {
   it("flags a missing or changed fixture instead of silently keeping the demonstration", () => {
     const broken: Snapshot = {
       ...snapshot,
-      releases: snapshot.releases.map((release) => release.id === "sliding-argmax-deque" && release.version === "1.0.1"
-        ? { ...release, document: { ...release.document, cases: release.document.cases?.filter((item) => item.id !== "tie") } }
-        : release),
+      releases: snapshot.releases.map((release) =>
+        release.id === "sliding-argmax-deque" && release.version === "1.0.1"
+          ? {
+              ...release,
+              document: {
+                ...release.document,
+                cases: release.document.cases?.filter((item) => item.id !== "tie"),
+              },
+            }
+          : release,
+      ),
     };
     const result = validateHomeDemo(broken);
     expect(result.valid).toBe(false);
@@ -234,7 +465,9 @@ describe("homepage demonstration and agent context", () => {
   });
 
   it("builds full and short agent contexts with explicit omissions and digest scope", () => {
-    const release = snapshot.releases.find((item) => item.id === "sliding-argmax-deque" && item.version === "1.0.1") as SnapshotRelease;
+    const release = snapshot.releases.find(
+      (item) => item.id === "sliding-argmax-deque" && item.version === "1.0.1",
+    ) as SnapshotRelease;
     const full = buildAgentContext(snapshot, release, "full", false);
     const short = buildAgentContext(snapshot, release, "short", false);
     const instructed = buildAgentContext(snapshot, release, "short", true);
@@ -243,7 +476,9 @@ describe("homepage demonstration and agent context", () => {
     expect(full).toContain("## Invariants");
     expect(full).toContain("## Verification");
     expect(full).toContain("Digest scope: the SHA-256 above covers the original TOML bytes only");
-    expect(full).toContain("Exact TOML URL: https://algspec.org/specs/sliding-argmax-deque-1.0.1.toml");
+    expect(full).toContain(
+      "Exact TOML URL: https://algspec.org/specs/sliding-argmax-deque-1.0.1.toml",
+    );
     expect(full).not.toContain(EDITOR_INSTRUCTION);
     expect(short).toContain("Omitted in this short summary");
     for (const omission of SHORT_OMISSIONS) expect(short).toContain(`- ${omission}`);

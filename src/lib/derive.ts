@@ -12,8 +12,10 @@ import type {
 
 export function evidenceBasis(release: SnapshotRelease): SearchRecord["evidenceBasis"] {
   const reviews = release.document.reviews ?? [];
-  if (reviews.some((review) => review.kind === "reproduction" && review.result === "pass")) return "reproduced";
-  if (reviews.some((review) => review.kind === "editorial" && review.result === "pass")) return "editorial-review";
+  if (reviews.some((review) => review.kind === "reproduction" && review.result === "pass"))
+    return "reproduced";
+  if (reviews.some((review) => review.kind === "editorial" && review.result === "pass"))
+    return "editorial-review";
   return "unreviewed";
 }
 
@@ -26,7 +28,7 @@ function selectedOrLatest(
     .sort((a, b) => b.version.localeCompare(a.version, "en", { numeric: true }));
   const latest = releases[0] ?? null;
   const selected = catalog.selectedVersion
-    ? releases.find((release) => release.version === catalog.selectedVersion) ?? null
+    ? (releases.find((release) => release.version === catalog.selectedVersion) ?? null)
     : null;
   return { release: selected, selected: selected !== null, latest };
 }
@@ -80,11 +82,18 @@ export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
     const doc = source.document;
     const classification = doc.classification;
     const assessment = doc.assessment;
-    const reviewStatus = release ? release.effectiveStatus : latest ? latest.effectiveStatus : "unavailable";
+    const reviewStatus = release
+      ? release.effectiveStatus
+      : latest
+        ? latest.effectiveStatus
+        : "unavailable";
     const status = release ? release.status : latest ? latest.status : "unavailable";
     const version = release ? release.version : null;
     const pagePath = release ? release.releasePagePath : `/specs/${catalog.id}/`;
-    const condition = assessment.selection_advice?.trim() || assessment.applications[0] || "No selection condition specified.";
+    const condition =
+      assessment.selection_advice?.trim() ||
+      assessment.applications[0] ||
+      "No selection condition specified.";
     const drawback = assessment.drawbacks[0] || "Unspecified";
     records.push({
       id: catalog.id,
@@ -146,7 +155,10 @@ function noticeList(notices: SnapshotRelease["notices"]) {
   }));
 }
 
-export function buildCatalogApi(snapshot: Snapshot, websiteCommit: string): Record<string, unknown> {
+export function buildCatalogApi(
+  snapshot: Snapshot,
+  websiteCommit: string,
+): Record<string, unknown> {
   const entries = [...snapshot.catalog]
     .sort((a, b) => a.id.localeCompare(b.id, "en"))
     .map((catalog) => {
@@ -154,7 +166,7 @@ export function buildCatalogApi(snapshot: Snapshot, websiteCommit: string): Reco
         .filter((release) => release.id === catalog.id)
         .sort((a, b) => b.version.localeCompare(a.version, "en", { numeric: true }));
       const selected = catalog.selectedVersion
-        ? releases.find((release) => release.version === catalog.selectedVersion) ?? null
+        ? (releases.find((release) => release.version === catalog.selectedVersion) ?? null)
         : null;
       const discoverySource = selected ?? releases[0] ?? null;
       const doc = discoverySource?.document;
@@ -323,7 +335,9 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
       const replacement = notice.replacement
         ? ` Replacement: ${notice.replacement.id ?? "unspecified"}${notice.replacement.version ? `@${notice.replacement.version}` : ""}.`
         : "";
-      lines.push(`- **${notice.severity.toUpperCase()} (${notice.date}):** ${notice.reason}${replacement}`);
+      lines.push(
+        `- **${notice.severity.toUpperCase()} (${notice.date}):** ${notice.reason}${replacement}`,
+      );
     }
     lines.push("");
   }
@@ -338,7 +352,8 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   lines.push(`- Access: ${doc.classification.access.join(", ")}`);
   lines.push(`- Execution: ${doc.classification.execution.join(", ")}`);
   lines.push(`- Properties: ${doc.classification.properties.join(", ")}`);
-  if (doc.classification.aliases?.length) lines.push(`- Aliases: ${doc.classification.aliases.join("; ")}`);
+  if (doc.classification.aliases?.length)
+    lines.push(`- Aliases: ${doc.classification.aliases.join("; ")}`);
   if (doc.classification.tags?.length) lines.push(`- Tags: ${doc.classification.tags.join(", ")}`);
   lines.push("");
   lines.push("## Assessment", "");
@@ -349,18 +364,32 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   lines.push("", `- Implementation difficulty: ${doc.assessment.implementation}`);
   lines.push(`- Difficulty reason: ${doc.assessment.difficulty_reason}`);
   lines.push(`- Supersession: ${doc.assessment.supersession}`);
-  if (doc.assessment.selection_advice) lines.push(`- Selection advice: ${doc.assessment.selection_advice}`);
+  if (doc.assessment.selection_advice)
+    lines.push(`- Selection advice: ${doc.assessment.selection_advice}`);
   lines.push("", "### Failure modes", "", list(doc.assessment.failure_modes), "");
   if (relations.length > 0) {
     lines.push("## Relations", "");
     for (const relation of relations) {
-      const target = relation.entry ? `${relation.target} (${relation.entry}${relation.version ? `@${relation.version}` : ""})` : relation.target;
-      lines.push(`- **${relation.kind}** ${target}: ${relation.reason}${relation.conditions ? ` Conditions: ${relation.conditions}` : ""}`);
+      const target = relation.entry
+        ? `${relation.target} (${relation.entry}${relation.version ? `@${relation.version}` : ""})`
+        : relation.target;
+      lines.push(
+        `- **${relation.kind}** ${target}: ${relation.reason}${relation.conditions ? ` Conditions: ${relation.conditions}` : ""}`,
+      );
     }
     lines.push("");
   }
   lines.push("## Contract", "");
-  lines.push(`### Inputs`, "", doc.contract.inputs, "", "### Outputs", "", doc.contract.outputs, "");
+  lines.push(
+    `### Inputs`,
+    "",
+    doc.contract.inputs,
+    "",
+    "### Outputs",
+    "",
+    doc.contract.outputs,
+    "",
+  );
   lines.push("### Preconditions", "", list(doc.contract.preconditions), "");
   lines.push("### Postconditions", "", list(doc.contract.postconditions), "");
   lines.push("### Errors", "", list(doc.contract.errors), "");
@@ -374,11 +403,17 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
     lines.push("## Parameters", "");
     for (const parameter of parameters) {
       const bounds = [
-        parameter.min !== undefined ? `min ${parameter.min}${parameter.min_open ? " (open)" : ""}` : "",
-        parameter.max !== undefined ? `max ${parameter.max}${parameter.max_open ? " (open)" : ""}` : "",
+        parameter.min !== undefined
+          ? `min ${parameter.min}${parameter.min_open ? " (open)" : ""}`
+          : "",
+        parameter.max !== undefined
+          ? `max ${parameter.max}${parameter.max_open ? " (open)" : ""}`
+          : "",
       ].filter(Boolean);
       lines.push(`### ${parameter.id}`, "");
-      lines.push(`- Type: ${parameter.type}${bounds.length ? `; ${bounds.join("; ")}` : ""}${parameter.default !== undefined ? `; default ${String(parameter.default)}` : ""}`);
+      lines.push(
+        `- Type: ${parameter.type}${bounds.length ? `; ${bounds.join("; ")}` : ""}${parameter.default !== undefined ? `; default ${String(parameter.default)}` : ""}`,
+      );
       lines.push(`- Meaning: ${parameter.meaning}`);
       if (parameter.choices?.length) lines.push(`- Choices: ${parameter.choices.join(", ")}`);
       if (parameter.guidance) lines.push(`- Guidance: ${parameter.guidance}`);
@@ -390,14 +425,19 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   lines.push("### Steps", "", doc.method.steps, "");
   lines.push("### Correctness", "", doc.method.correctness, "");
   lines.push("### Pitfalls", "", list(doc.method.pitfalls), "");
-  if (doc.method.optimizations?.length) lines.push("### Optimizations", "", list(doc.method.optimizations), "");
-  if (doc.method.implementation_notes?.length) lines.push("### Implementation notes", "", list(doc.method.implementation_notes), "");
+  if (doc.method.optimizations?.length)
+    lines.push("### Optimizations", "", list(doc.method.optimizations), "");
+  if (doc.method.implementation_notes?.length)
+    lines.push("### Implementation notes", "", list(doc.method.implementation_notes), "");
   if (doc.method.example) lines.push("### Example", "", doc.method.example, "");
   lines.push("### Invariants", "");
-  for (const invariant of doc.invariants) lines.push(`- **${invariant.id}** (${invariant.when}): ${invariant.statement}`);
+  for (const invariant of doc.invariants)
+    lines.push(`- **${invariant.id}** (${invariant.when}): ${invariant.statement}`);
   lines.push("", "### Operations", "");
   for (const operation of doc.operations) {
-    lines.push(`- **${operation.id}**: ${operation.behavior} Invariants: ${operation.invariants.join(", ")}.`);
+    lines.push(
+      `- **${operation.id}**: ${operation.behavior} Invariants: ${operation.invariants.join(", ")}.`,
+    );
     if (operation.steps) lines.push(`  Steps: ${operation.steps}`);
   }
   lines.push("", "## Complexity", "");
@@ -432,12 +472,23 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
     if (scenario.protocol) lines.push(`- Protocol: ${scenario.protocol}`);
     if (scenario.runs !== undefined) lines.push(`- Runs: ${scenario.runs}`);
     if (scenario.date) lines.push(`- Date: ${scenario.date}`);
-    const scenarioObservations = observations.filter((observation) => observation.scenario === scenario.id);
+    const scenarioObservations = observations.filter(
+      (observation) => observation.scenario === scenario.id,
+    );
     if (scenario.basis !== "judgment" && scenarioObservations.length > 0) {
-      lines.push("", "| Metric | Statistic | Value | Unit | Scope | Samples |", "| --- | --- | --- | --- | --- | --- |");
+      lines.push(
+        "",
+        "| Metric | Statistic | Value | Unit | Scope | Samples |",
+        "| --- | --- | --- | --- | --- | --- |",
+      );
       for (const observation of scenarioObservations) {
-        const value = observation.statistic === "range" ? `${observation.low}–${observation.high}` : String(observation.value);
-        lines.push(`| ${observation.metric} | ${observation.statistic} | ${value} | ${observation.unit} | ${observation.scope} | ${observation.samples ?? "unspecified"} |`);
+        const value =
+          observation.statistic === "range"
+            ? `${observation.low}–${observation.high}`
+            : String(observation.value);
+        lines.push(
+          `| ${observation.metric} | ${observation.statistic} | ${value} | ${observation.unit} | ${observation.scope} | ${observation.samples ?? "unspecified"} |`,
+        );
       }
       lines.push("");
     }
@@ -453,44 +504,45 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
     lines.push("");
   }
   if (cases.length > 0) {
-    lines.push("### Cases", "", "| Case | Operation | Input | Expected or error |", "| --- | --- | --- | --- |");
+    lines.push(
+      "### Cases",
+      "",
+      "| Case | Operation | Input | Expected or error |",
+      "| --- | --- | --- | --- |",
+    );
     for (const item of cases) {
-      lines.push(`| ${item.id} | ${item.operation} | \`${item.input.replaceAll("|", "\\|")}\` | ${item.error ? `error: ${item.error}` : `\`${(item.expected ?? "").replaceAll("|", "\\|")}\``} |`);
+      lines.push(
+        `| ${item.id} | ${item.operation} | \`${item.input.replaceAll("|", "\\|")}\` | ${item.error ? `error: ${item.error}` : `\`${(item.expected ?? "").replaceAll("|", "\\|")}\``} |`,
+      );
     }
     lines.push("");
   }
   if (sources.length > 0) {
     lines.push("## Sources", "");
     for (const source of sources) {
-      lines.push(`- **${source.id}** (${source.kind}): ${source.authors?.join(", ") ? `${source.authors.join(", ")}. ` : ""}${source.title}. ${source.year ? `${source.year}. ` : ""}${source.locator}.${source.note ? ` ${source.note}` : ""}`);
+      lines.push(
+        `- **${source.id}** (${source.kind}): ${source.authors?.join(", ") ? `${source.authors.join(", ")}. ` : ""}${source.title}. ${source.year ? `${source.year}. ` : ""}${source.locator}.${source.note ? ` ${source.note}` : ""}`,
+      );
     }
     lines.push("");
   }
   if (reviews.length > 0) {
     lines.push("## Reviews", "");
     for (const review of reviews) {
-      lines.push(`- **${review.id}** ${review.kind} by ${review.reviewer} on ${review.date}: ${review.result}${review.independent ? " (independent)" : ""}. ${review.report}`);
+      lines.push(
+        `- **${review.id}** ${review.kind} by ${review.reviewer} on ${review.date}: ${review.result}${review.independent ? " (independent)" : ""}. ${review.report}`,
+      );
     }
     lines.push("");
   }
   lines.push("## Release history", "");
-  lines.push(`All releases of this algorithm remain available from https://algspec.org/specs/${release.id}/ .`);
+  lines.push(
+    `All releases of this algorithm remain available from https://algspec.org/specs/${release.id}/ .`,
+  );
   lines.push("");
   lines.push(`[^original]: Original TOML: ${release.canonicalUrl} . SHA-256: ${release.sha256}.`);
   lines.push("");
   return lines.join("\n");
-}
-
-export function buildRedirects(snapshot: Snapshot, useWorker: boolean): string {
-  const lines: string[] = [];
-  if (!useWorker) {
-    for (const catalog of [...snapshot.catalog].sort((a, b) => a.id.localeCompare(b.id, "en"))) {
-      if (catalog.aliasTarget) {
-        lines.push(`${catalog.aliasPath} ${catalog.aliasTarget} 302`);
-      }
-    }
-  }
-  return lines.length > 0 ? lines.join("\n") + "\n" : "";
 }
 
 const GLOBAL_HEADERS = `/*
@@ -500,11 +552,26 @@ const GLOBAL_HEADERS = `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 `;
 
-export function buildHeaders(snapshot: Snapshot, useWorker: boolean): { content: string; ruleCount: number } {
+// Static Pages rules can attach no-store to a missing alias 404, but redirects are evaluated before headers.
+// A recommendation therefore always uses the exact-lookup Worker so its 302 carries Cache-Control: no-store.
+export function buildHeaders(
+  snapshot: Snapshot,
+  useWorker: boolean,
+): { content: string; ruleCount: number } {
   const lines: string[] = [GLOBAL_HEADERS.trimEnd()];
   let ruleCount = 1;
   if (!useWorker) {
-    for (const release of [...snapshot.releases].sort((a, b) => a.id.localeCompare(b.id, "en") || a.version.localeCompare(b.version, "en", { numeric: true }))) {
+    for (const catalog of [...snapshot.catalog].sort((a, b) => a.id.localeCompare(b.id, "en"))) {
+      lines.push("");
+      lines.push(catalog.aliasPath);
+      lines.push("  Cache-Control: no-store");
+      ruleCount += 1;
+    }
+    for (const release of [...snapshot.releases].sort(
+      (a, b) =>
+        a.id.localeCompare(b.id, "en") ||
+        a.version.localeCompare(b.version, "en", { numeric: true }),
+    )) {
       lines.push("");
       lines.push(release.tomlPath);
       lines.push(`  Content-Type: application/toml`);
@@ -519,7 +586,14 @@ export function buildHeaders(snapshot: Snapshot, useWorker: boolean): { content:
 export const HEADER_RULE_LIMIT = 100;
 
 export function headerRuleCount(snapshot: Snapshot): number {
-  return snapshot.releases.length + 1;
+  return snapshot.releases.length + snapshot.catalog.length + 1;
+}
+
+export function requiresWorker(snapshot: Snapshot): boolean {
+  return (
+    snapshot.catalog.some((catalog) => catalog.aliasTarget !== null) ||
+    headerRuleCount(snapshot) > HEADER_RULE_LIMIT
+  );
 }
 
 export function buildWorkerScript(snapshot: Snapshot): string {

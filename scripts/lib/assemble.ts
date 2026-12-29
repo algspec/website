@@ -64,7 +64,9 @@ export function assembleOutput(input: {
     const bytes = readFileSync(source);
     const digest = createHash("sha256").update(bytes).digest("hex");
     if (digest !== release.sha256 || bytes.length !== release.bytes) {
-      throw new Error(`Release source no longer matches the validated snapshot: ${release.sourcePath}`);
+      throw new Error(
+        `Release source no longer matches the validated snapshot: ${release.sourcePath}`,
+      );
     }
     const relativePath = release.tomlPath.replace(/^\/+/, "");
     const target = ensureTarget(staging, relativePath);

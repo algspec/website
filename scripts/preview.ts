@@ -17,12 +17,15 @@ if (!existsSync(join(dist, "index.html"))) {
   console.error("dist/ is missing. Run pnpm build before pnpm preview.");
   process.exit(1);
 }
-const snapshot = existsSync(snapshotPath) ? (JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot) : null;
+const snapshot = existsSync(snapshotPath)
+  ? (JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot)
+  : null;
 const aliases = new Map<string, string | null>();
 const pinned = new Map<string, { fileName: string }>();
 if (snapshot) {
   for (const catalog of snapshot.catalog) aliases.set(catalog.aliasPath, catalog.aliasTarget);
-  for (const release of snapshot.releases) pinned.set(release.tomlPath, { fileName: release.fileName });
+  for (const release of snapshot.releases)
+    pinned.set(release.tomlPath, { fileName: release.fileName });
 }
 
 const MIME: Record<string, string> = {
@@ -65,7 +68,9 @@ function safeFile(pathname: string): string | null {
   } catch {
     return null;
   }
-  const relative = normalize(decoded).replace(/^(\.\.[/\\])+/, "").replace(/^[/\\]+/, "");
+  const relative = normalize(decoded)
+    .replace(/^(\.\.[/\\])+/, "")
+    .replace(/^[/\\]+/, "");
   const candidate = resolve(dist, relative);
   if (candidate !== dist && !candidate.startsWith(`${dist}/`)) return null;
   return candidate;
@@ -89,7 +94,10 @@ const server = createServer((request, response) => {
           headers[key] = value;
         });
         for (const [key, value] of Object.entries(globalHeaders)) {
-          if (!Object.keys(headers).some((existing) => existing.toLowerCase() === key.toLowerCase())) headers[key] = value;
+          if (
+            !Object.keys(headers).some((existing) => existing.toLowerCase() === key.toLowerCase())
+          )
+            headers[key] = value;
         }
         const body = method === "HEAD" ? null : Buffer.from(await result.arrayBuffer());
         response.writeHead(result.status, headers);
@@ -100,7 +108,11 @@ const server = createServer((request, response) => {
     if (aliases.has(pathname)) {
       const target = aliases.get(pathname);
       if (!target) {
-        send(plain(404, "No current recommendation exists for this algorithm.", { "Cache-Control": "no-store" }));
+        send(
+          plain(404, "No current recommendation exists for this algorithm.", {
+            "Cache-Control": "no-store",
+          }),
+        );
         return;
       }
       send(
@@ -145,7 +157,12 @@ const server = createServer((request, response) => {
     }
     if (existsSync(file) && statSync(file).isDirectory()) {
       if (!pathname.endsWith("/")) {
-        send(new Response(null, { status: 308, headers: { Location: `${pathname}/${url.search}`, ...globalHeaders } }));
+        send(
+          new Response(null, {
+            status: 308,
+            headers: { Location: `${pathname}/${url.search}`, ...globalHeaders },
+          }),
+        );
         return;
       }
       file = join(file, "index.html");
@@ -157,7 +174,9 @@ const server = createServer((request, response) => {
         new Response(method === "HEAD" ? null : body, {
           status: 404,
           headers: {
-            "Content-Type": existsSync(notFound) ? "text/html; charset=utf-8" : "text/plain; charset=utf-8",
+            "Content-Type": existsSync(notFound)
+              ? "text/html; charset=utf-8"
+              : "text/plain; charset=utf-8",
             "Cache-Control": "no-cache",
             ...globalHeaders,
           },
@@ -182,6 +201,8 @@ const server = createServer((request, response) => {
 
 server.listen(port, host, () => {
   console.log(`Preview server for dist/ at http://${host}:${port}`);
-  console.log("This local server mirrors exact alias redirects, pinned headers, no-store missing aliases and real 404 responses.");
+  console.log(
+    "This local server mirrors exact alias redirects, pinned headers, no-store missing aliases and real 404 responses.",
+  );
   console.log("Cloudflare Pages previews remain authoritative for host-specific HTTP behavior.");
 });

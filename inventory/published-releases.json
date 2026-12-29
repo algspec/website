@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "releases": {
+    "binary-fuse-filter@1.0.0": {
+      "id": "binary-fuse-filter",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 18811,
+      "sha256": "ce3d308841b4abe02f932537a79600555d7a52df6f6c6cdc510fb129f0800f8c",
+      "publicPath": "/specs/binary-fuse-filter-1.0.0.toml",
+      "sourcePath": "entries/binary-fuse-filter/binary-fuse-filter-1.0.0.toml"
+    },
+    "sliding-argmax-deque@1.0.0": {
+      "id": "sliding-argmax-deque",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 5125,
+      "sha256": "46ee88283083fc6ddcf04d66dad6a27ada4ce0913b0426a762e11561a2c1b2c8",
+      "publicPath": "/specs/sliding-argmax-deque-1.0.0.toml",
+      "sourcePath": "entries/sliding-argmax-deque/sliding-argmax-deque-1.0.0.toml"
+    },
+    "sliding-argmax-deque@1.0.1": {
+      "id": "sliding-argmax-deque",
+      "version": "1.0.1",
+      "format": "1.1",
+      "bytes": 12109,
+      "sha256": "fc98ee4b60199a143316bf02bcef389941d3e1b0396235a3e5bc5c21d21e239d",
+      "publicPath": "/specs/sliding-argmax-deque-1.0.1.toml",
+      "sourcePath": "entries/sliding-argmax-deque/sliding-argmax-deque-1.0.1.toml"
+    },
+    "split-block-bloom-filter@1.0.0": {
+      "id": "split-block-bloom-filter",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 17873,
+      "sha256": "cc62438bb988cd2af60bd7ab93b0ee248372f6b6ffe6117c1ed88ea63e9dde8c",
+      "publicPath": "/specs/split-block-bloom-filter-1.0.0.toml",
+      "sourcePath": "entries/split-block-bloom-filter/split-block-bloom-filter-1.0.0.toml"
+    },
+    "standard-ribbon-filter@1.0.0": {
+      "id": "standard-ribbon-filter",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 20949,
+      "sha256": "630223200370164009f948cac0fa9e647cd2a96cff3113ba9fb632a1d1e0d15c",
+      "publicPath": "/specs/standard-ribbon-filter-1.0.0.toml",
+      "sourcePath": "entries/standard-ribbon-filter/standard-ribbon-filter-1.0.0.toml"
+    },
+    "vector-quotient-filter@1.0.0": {
+      "id": "vector-quotient-filter",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 22580,
+      "sha256": "aadce4b7293a88c7c770adbb40dc0e6c366eeb32dff1b49350c8f4cb7e79a4e0",
+      "publicPath": "/specs/vector-quotient-filter-1.0.0.toml",
+      "sourcePath": "entries/vector-quotient-filter/vector-quotient-filter-1.0.0.toml"
+    }
+  }
+}

@@ -23,11 +23,19 @@ function runPrepare(): number {
 }
 
 if (runPrepare() !== 0) {
-  console.error("Initial spec preparation failed; fix the diagnostic above before starting the development server.");
+  console.error(
+    "Initial spec preparation failed; fix the diagnostic above before starting the development server.",
+  );
   process.exit(1);
 }
 
-const astro = spawn(astroBinary, ["dev"], { cwd: websiteRoot, stdio: "inherit" });
+// Astro 7 starts dev as a background process when standard input is not an interactive TTY.
+// Keep this watcher process alive separately and stop the named dev server on exit.
+const astro = spawn(astroBinary, ["dev", "--host", "127.0.0.1"], {
+  cwd: websiteRoot,
+  stdio: "inherit",
+});
+astro.on("error", (error) => console.error(`Could not start Astro dev: ${error.message}`));
 let timer: NodeJS.Timeout | undefined;
 let preparing = false;
 let queued = false;
@@ -41,8 +49,14 @@ function prepareAfterChange(changed: string): void {
   console.log(`Specs change detected (${changed}); validating and regenerating derived artifacts…`);
   const code = runPrepare();
   preparing = false;
-  if (code === 0) console.log("Specs snapshot updated. Pages that import it reload; a full refresh is also safe.");
-  else console.warn("Specs validation failed. The previous valid snapshot remains visible with the stale-data warning.");
+  if (code === 0)
+    console.log(
+      "Specs snapshot updated. Pages that import it reload; a full refresh is also safe.",
+    );
+  else
+    console.warn(
+      "Specs validation failed. The previous valid snapshot remains visible with the stale-data warning.",
+    );
   if (queued) {
     queued = false;
     prepareAfterChange("queued change");
@@ -50,18 +64,20 @@ function prepareAfterChange(changed: string): void {
 }
 
 const watchers: FSWatcher[] = [];
-const directories = ["entries", "catalog", "formats", "guides", "needs", "templates"].map((name) => join(specsDir, name));
+const directories = ["entries", "catalog", "formats", "guides", "needs", "templates"].map((name) =>
+  join(specsDir, name),
+);
 for (const directory of directories) {
   if (!existsSync(directory)) continue;
   try {
     const watcher = watch(directory, { recursive: true }, (_event, filename) => {
-      window.clearTimeout(timer);
+      clearTimeout(timer);
       timer = setTimeout(() => prepareAfterChange(filename ? String(filename) : directory), 300);
     });
     watchers.push(watcher);
   } catch {
     const watcher = watch(directory, (_event, filename) => {
-      window.clearTimeout(timer);
+      clearTimeout(timer);
       timer = setTimeout(() => prepareAfterChange(filename ? String(filename) : directory), 300);
     });
     watchers.push(watcher);
@@ -71,11 +87,8 @@ console.log(`Watching specs directories under ${specsDir}`);
 
 function shutdown(): void {
   for (const watcher of watchers) watcher.close();
-  astro.kill("SIGTERM");
+  spawnSync(astroBinary, ["dev", "stop"], { cwd: websiteRoot, stdio: "inherit" });
+  process.exit(0);
 }
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
-astro.on("exit", (code) => {
-  for (const watcher of watchers) watcher.close();
-  process.exit(code ?? 0);
-});

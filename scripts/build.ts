@@ -23,7 +23,11 @@ const specsDir = configured
 
 function run(label: string, command: string, args: string[]): void {
   console.log(`\n[build] ${label}`);
-  const result = spawnSync(command, args, { cwd: websiteRoot, stdio: "inherit", env: { ...process.env } });
+  const result = spawnSync(command, args, {
+    cwd: websiteRoot,
+    stdio: "inherit",
+    env: { ...process.env },
+  });
   if (result.status !== 0) {
     console.error(`[build] ${label} failed with exit code ${result.status ?? "unknown"}.`);
     process.exit(result.status ?? 1);
@@ -33,20 +37,26 @@ function run(label: string, command: string, args: string[]): void {
 for (const path of [staging, generated]) {
   rmSync(path, { recursive: true, force: true });
 }
-run("Validating specs and preparing derived artifacts", tsxBinary, [join(websiteRoot, "scripts", "prepare-specs.ts")]);
+run("Validating specs and preparing derived artifacts", tsxBinary, [
+  join(websiteRoot, "scripts", "prepare-specs.ts"),
+]);
 run("Type-checking Astro and TypeScript", astroBinary, ["check"]);
 run("Building static HTML and assets into staging", astroBinary, ["build"]);
 
 const snapshotPath = join(buildRoot, "snapshot", "snapshot.json");
 const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot;
 const assembled = assembleOutput({ websiteRoot, specsDir, snapshot, staging, generated });
-console.log(`\n[build] Assembled ${assembled.copiedGenerated} generated artifacts and ${assembled.copiedReleases} original TOML downloads.`);
+console.log(
+  `\n[build] Assembled ${assembled.copiedGenerated} generated artifacts and ${assembled.copiedReleases} original TOML downloads.`,
+);
 
 let verification;
 try {
   verification = verifyBuild({ websiteRoot, snapshot, staging, generated });
 } catch (error) {
-  console.error(`\n[build] Verification failed; dist/ was not replaced.\n${error instanceof Error ? error.message : String(error)}`);
+  console.error(
+    `\n[build] Verification failed; dist/ was not replaced.\n${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exit(1);
 }
 promoteStaging(staging, dist, websiteRoot, snapshot, verification.summary);

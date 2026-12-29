@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 const args = process.argv.slice(2);
 function option(name, fallback = "") {
   const index = args.indexOf(name);
-  return index >= 0 ? args[index + 1] ?? fallback : fallback;
+  return index >= 0 ? (args[index + 1] ?? fallback) : fallback;
 }
 const file = option("--file");
 if (!file) {
@@ -16,13 +16,20 @@ if (!file) {
 }
 let record = {};
 if (existsSync(file)) {
-  try { record = JSON.parse(readFileSync(file, "utf8")); } catch { record = {}; }
+  try {
+    record = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    record = {};
+  }
 }
 const now = new Date().toISOString();
-const wranglerExcerpt = process.env.WRANGLER_LOG && existsSync(process.env.WRANGLER_LOG)
-  ? readFileSync(process.env.WRANGLER_LOG, "utf8").slice(-1200)
-  : record.wranglerLogExcerpt ?? "";
-const idMatch = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.exec(wranglerExcerpt);
+const wranglerExcerpt =
+  process.env.WRANGLER_LOG && existsSync(process.env.WRANGLER_LOG)
+    ? readFileSync(process.env.WRANGLER_LOG, "utf8").slice(-1200)
+    : (record.wranglerLogExcerpt ?? "");
+const idMatch = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.exec(
+  wranglerExcerpt,
+);
 record = {
   ...record,
   schemaVersion: 1,
@@ -36,8 +43,15 @@ record = {
   status: option("--status", record.status ?? "unknown"),
   stagingUrl: process.env.STAGING_URL ?? record.stagingUrl ?? "",
   productionUrl: process.env.PRODUCTION_URL ?? record.productionUrl ?? "",
-  pagesDeploymentId: process.env.PAGES_DEPLOYMENT_ID ?? record.pagesDeploymentId ?? (idMatch ? idMatch[0] : ""),
-  smoke: process.env.SMOKE_RESULT ? { [process.env.SMOKE_RESULT.split(":")[0]]: process.env.SMOKE_RESULT.split(":").slice(1).join(":") } : record.smoke ?? {},
+  pagesDeploymentId:
+    process.env.PAGES_DEPLOYMENT_ID ?? record.pagesDeploymentId ?? (idMatch ? idMatch[0] : ""),
+  smoke: process.env.SMOKE_RESULT
+    ? {
+        [process.env.SMOKE_RESULT.split(":")[0]]: process.env.SMOKE_RESULT.split(":")
+          .slice(1)
+          .join(":"),
+      }
+    : (record.smoke ?? {}),
   wranglerLogExcerpt: wranglerExcerpt,
   recordedAt: now,
 };

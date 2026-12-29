@@ -3,7 +3,16 @@
 // Runs inside scripts/build.ts and can be invoked directly to re-verify a staged build.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  mkdirSync,
+} from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Snapshot } from "../src/lib/types.ts";
@@ -57,17 +66,43 @@ export interface VerificationResult {
   };
 }
 
-export function verifyBuild(input: { websiteRoot: string; snapshot: Snapshot; staging: string; generated?: string }): VerificationResult {
+export function verifyBuild(input: {
+  websiteRoot: string;
+  snapshot: Snapshot;
+  staging: string;
+  generated?: string;
+}): VerificationResult {
   const { websiteRoot, snapshot, staging } = input;
   const generated = input.generated ?? join(websiteRoot, "build", "generated");
   const problems: string[] = [];
   if (!existsSync(staging)) throw new Error(`Staging directory does not exist: ${staging}`);
 
-  for (const path of ["index.html", "specs/index.html", "formats/1.1/index.html", "compare/index.html", "contribute/index.html", "needs/index.html", "about/index.html", "editorial-policy/index.html", "corrections/index.html", "contact/index.html", "licensing/index.html", "privacy/index.html", "404.html", "rss.xml", "data/v1/catalog.json", "data/v1/search-index.json", "templates/starter.toml", "templates/example.toml", "formats/1.1/standard.md"]) {
+  for (const path of [
+    "index.html",
+    "specs/index.html",
+    "formats/1.1/index.html",
+    "compare/index.html",
+    "contribute/index.html",
+    "needs/index.html",
+    "about/index.html",
+    "editorial-policy/index.html",
+    "corrections/index.html",
+    "contact/index.html",
+    "licensing/index.html",
+    "privacy/index.html",
+    "404.html",
+    "rss.xml",
+    "data/v1/catalog.json",
+    "data/v1/search-index.json",
+    "templates/starter.toml",
+    "templates/example.toml",
+    "formats/1.1/standard.md",
+  ]) {
     requireFile(staging, path, problems);
   }
   for (const forbidden of ["posts", "tags", "archives", "search", "pagefind"]) {
-    if (existsSync(join(staging, forbidden))) problems.push(`Forbidden leftover route or bundle exists: ${forbidden}/`);
+    if (existsSync(join(staging, forbidden)))
+      problems.push(`Forbidden leftover route or bundle exists: ${forbidden}/`);
   }
 
   const canonicalChecks: Array<{ file: string; expectedPath: string }> = [
@@ -86,7 +121,10 @@ export function verifyBuild(input: { websiteRoot: string; snapshot: Snapshot; st
     { file: "404.html", expectedPath: "/404.html" },
   ];
   for (const catalog of snapshot.catalog) {
-    canonicalChecks.push({ file: `specs/${catalog.id}/index.html`, expectedPath: `/specs/${catalog.id}/` });
+    canonicalChecks.push({
+      file: `specs/${catalog.id}/index.html`,
+      expectedPath: `/specs/${catalog.id}/`,
+    });
   }
   for (const release of snapshot.releases) {
     canonicalChecks.push({
@@ -112,8 +150,13 @@ export function verifyBuild(input: { websiteRoot: string; snapshot: Snapshot; st
   if (existsSync(join(generated, "guides"))) {
     for (const entry of readdirSync(join(generated, "guides"))) {
       if (!entry.endsWith(".json")) continue;
-      const guide = JSON.parse(readFileSync(join(generated, "guides", entry), "utf8")) as GeneratedGuide;
-      canonicalChecks.push({ file: `problems/${guide.slug}/index.html`, expectedPath: `/problems/${guide.slug}/` });
+      const guide = JSON.parse(
+        readFileSync(join(generated, "guides", entry), "utf8"),
+      ) as GeneratedGuide;
+      canonicalChecks.push({
+        file: `problems/${guide.slug}/index.html`,
+        expectedPath: `/problems/${guide.slug}/`,
+      });
     }
   }
 
@@ -123,59 +166,106 @@ export function verifyBuild(input: { websiteRoot: string; snapshot: Snapshot; st
     const expected = `https://algspec.org${check.expectedPath}`;
     const match = /<link\s+rel="canonical"\s+href="([^"]+)"/i.exec(html);
     if (!match) problems.push(`Missing canonical link in ${check.file}`);
-    else if (match[1] !== expected) problems.push(`Canonical mismatch in ${check.file}: expected ${expected}, found ${match[1]}`);
-    if (/satnaing|astro-paper-v\d|astro-paper/i.test(html)) problems.push(`Theme-author or sample-theme content leaked into ${check.file}`);
+    else if (match[1] !== expected)
+      problems.push(`Canonical mismatch in ${check.file}: expected ${expected}, found ${match[1]}`);
+    if (/satnaing|astro-paper-v\d|astro-paper/i.test(html))
+      problems.push(`Theme-author or sample-theme content leaked into ${check.file}`);
   }
 
   const manifest = JSON.parse(readFileSync(join(generated, "artifact-manifest.json"), "utf8")) as {
     headerRuleCount: number;
+    staticHeaderRuleCount: number;
     headerRuleLimit: number;
     usesWorker: boolean;
+    hasRecommendation: boolean;
   };
-  if (manifest.headerRuleCount > manifest.headerRuleLimit && !existsSync(join(staging, "_worker.js"))) {
-    problems.push("Header rule limit exceeded without a Worker fallback.");
+  const workerPath = join(staging, "_worker.js");
+  const headers = existsSync(join(staging, "_headers"))
+    ? readFileSync(join(staging, "_headers"), "utf8")
+    : "";
+  const worker = existsSync(workerPath) ? readFileSync(workerPath, "utf8") : "";
+  if (existsSync(join(staging, "_redirects"))) {
+    problems.push(
+      "Unexpected _redirects file: TOML aliases are handled by one Worker or exact static headers, not competing handlers.",
+    );
   }
-  const redirects = existsSync(join(staging, "_redirects")) ? readFileSync(join(staging, "_redirects"), "utf8") : "";
-  const headers = existsSync(join(staging, "_headers")) ? readFileSync(join(staging, "_headers"), "utf8") : "";
-  const worker = existsSync(join(staging, "_worker.js")) ? readFileSync(join(staging, "_worker.js"), "utf8") : "";
+  if (
+    (manifest.hasRecommendation || manifest.staticHeaderRuleCount > manifest.headerRuleLimit) &&
+    !existsSync(workerPath)
+  ) {
+    problems.push(
+      "A recommendation or static header-rule overflow requires the exact-lookup Worker.",
+    );
+  }
+  if (!manifest.usesWorker && manifest.staticHeaderRuleCount > manifest.headerRuleLimit) {
+    problems.push("Static header rule limit exceeded without a Worker fallback.");
+  }
+  if (
+    manifest.usesWorker &&
+    manifest.staticHeaderRuleCount <= manifest.headerRuleLimit &&
+    !manifest.hasRecommendation
+  ) {
+    problems.push("Worker generated without a recommendation or rule-limit reason.");
+  }
   for (const catalog of snapshot.catalog) {
-    if (catalog.aliasTarget) {
-      if (!manifest.usesWorker) {
-        const line = `${catalog.aliasPath} ${catalog.aliasTarget} 302`;
-        if (!redirects.split(/\r?\n/).includes(line)) problems.push(`Missing exact redirect rule: ${line}`);
-      } else if (!worker.includes(catalog.aliasPath) || !worker.includes(catalog.aliasTarget)) {
-        problems.push(`Worker fallback lacks alias mapping for ${catalog.id}.`);
+    if (manifest.usesWorker) {
+      if (catalog.aliasTarget) {
+        if (!worker.includes(catalog.aliasPath) || !worker.includes(catalog.aliasTarget))
+          problems.push(`Worker lacks alias mapping for ${catalog.id}.`);
+      } else if (!worker.includes("No current recommendation exists for this algorithm.")) {
+        problems.push("Worker lacks the missing-recommendation 404 response.");
       }
+    } else if (catalog.aliasTarget) {
+      problems.push(
+        `Unrecommended static mode cannot serve alias redirect for ${catalog.id} with no-store.`,
+      );
     } else {
-      const hasRedirect = redirects.split(/\r?\n/).some((line) => line.startsWith(`${catalog.aliasPath} `));
-      if (hasRedirect) problems.push(`Unexpected redirect exists for unrecommended ID: ${catalog.id}`);
+      const block = `${catalog.aliasPath}\n  Cache-Control: no-store`;
+      if (!headers.includes(block))
+        problems.push(
+          `Missing static no-store header rule for unrecommended alias ${catalog.aliasPath}`,
+        );
     }
   }
   for (const release of snapshot.releases) {
     if (!manifest.usesWorker) {
-      if (!headers.includes(`${release.tomlPath}\n`)) problems.push(`Missing header rule for ${release.tomlPath}`);
+      if (!headers.includes(`${release.tomlPath}\n`))
+        problems.push(`Missing header rule for ${release.tomlPath}`);
     } else if (!worker.includes(release.tomlPath) || !worker.includes(release.fileName)) {
-      problems.push(`Worker fallback lacks pinned-file mapping for ${release.tomlPath}`);
+      problems.push(`Worker lacks pinned-file mapping for ${release.tomlPath}`);
     }
   }
 
   // Check that generated relative artifact references resolve inside the staged output.
   for (const fileName of walk(staging).filter((path) => path.endsWith(".html"))) {
     const html = readFileSync(join(staging, fileName), "utf8");
-    const references = [...html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:[?#][^"]*)?"/g)].map((match) => match[1] ?? "");
+    const references = [...html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:[?#][^"]*)?"/g)].map(
+      (match) => match[1] ?? "",
+    );
     for (const reference of new Set(references)) {
       if (reference.length === 0) continue;
       const alias = snapshot.catalog.find((record) => record.aliasPath === reference);
       if (alias) {
         // Unversioned download aliases are served by redirect rules or the Worker, never as static files.
-        if (!alias.aliasTarget) problems.push(`Link to unrecommended rolling download in ${fileName}: ${reference}`);
+        if (!alias.aliasTarget)
+          problems.push(`Link to unrecommended rolling download in ${fileName}: ${reference}`);
         continue;
       }
-      if (reference.startsWith("/_astro/") || reference.endsWith(".toml") || reference === "/rss.xml" || reference === "/sitemap-index.xml" || reference.startsWith("/sitemap")) {
-        const candidate = reference === "/rss.xml" || reference === "/sitemap-index.xml" || reference.startsWith("/sitemap")
-          ? resolve(staging, reference.slice(1))
-          : resolve(staging, reference.slice(1));
-        if (!existsSync(candidate)) problems.push(`Broken static reference in ${fileName}: ${reference}`);
+      if (
+        reference.startsWith("/_astro/") ||
+        reference.endsWith(".toml") ||
+        reference === "/rss.xml" ||
+        reference === "/sitemap-index.xml" ||
+        reference.startsWith("/sitemap")
+      ) {
+        const candidate =
+          reference === "/rss.xml" ||
+          reference === "/sitemap-index.xml" ||
+          reference.startsWith("/sitemap")
+            ? resolve(staging, reference.slice(1))
+            : resolve(staging, reference.slice(1));
+        if (!existsSync(candidate))
+          problems.push(`Broken static reference in ${fileName}: ${reference}`);
         continue;
       }
       const candidate = reference.endsWith("/")
@@ -192,7 +282,9 @@ export function verifyBuild(input: { websiteRoot: string; snapshot: Snapshot; st
 
   if (problems.length > 0) {
     const unique = [...new Set(problems)];
-    throw new Error(`Output verification failed with ${unique.length} problem(s):\n- ${unique.join("\n- ")}`);
+    throw new Error(
+      `Output verification failed with ${unique.length} problem(s):\n- ${unique.join("\n- ")}`,
+    );
   }
 
   const allFiles = walk(staging);
@@ -209,7 +301,9 @@ export function verifyBuild(input: { websiteRoot: string; snapshot: Snapshot; st
 
 function resolvedWebsiteCommit(websiteRoot: string): string {
   try {
-    const commit = execFileSync("git", ["-C", websiteRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const commit = execFileSync("git", ["-C", websiteRoot, "rev-parse", "HEAD"], {
+      encoding: "utf8",
+    }).trim();
     if (/^[0-9a-f]{40}$/.test(commit)) return commit;
   } catch {
     // A source archive without git history falls back to the CI identity.
@@ -217,7 +311,13 @@ function resolvedWebsiteCommit(websiteRoot: string): string {
   return process.env.GITHUB_SHA ?? "local";
 }
 
-export function promoteStaging(staging: string, dist: string, websiteRoot: string, snapshot: Snapshot, summary: VerificationResult["summary"]): void {
+export function promoteStaging(
+  staging: string,
+  dist: string,
+  websiteRoot: string,
+  snapshot: Snapshot,
+  summary: VerificationResult["summary"],
+): void {
   rmSync(dist, { recursive: true, force: true });
   cpSync(staging, dist, { recursive: true });
   mkdirSync(join(websiteRoot, "build"), { recursive: true });
@@ -230,10 +330,12 @@ export function promoteStaging(staging: string, dist: string, websiteRoot: strin
         websiteCommit: resolvedWebsiteCommit(websiteRoot),
         snapshotSchema: snapshot.schemaVersion,
         validatorVersion: snapshot.validatorVersion,
-        headerRuleMode: existsSync(join(dist, "_worker.js")) ? "pages-worker" : "static-redirects-headers",
+        headerRuleMode: existsSync(join(dist, "_worker.js")) ? "pages-worker" : "static-headers",
         files: summary.files,
         artifactDigest: summary.artifactDigest,
-        releaseHashes: Object.fromEntries(snapshot.releases.map((release) => [`${release.id}@${release.version}`, release.sha256])),
+        releaseHashes: Object.fromEntries(
+          snapshot.releases.map((release) => [`${release.id}@${release.version}`, release.sha256]),
+        ),
       },
       null,
       2,
@@ -244,9 +346,13 @@ export function promoteStaging(staging: string, dist: string, websiteRoot: strin
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const websiteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const snapshot = JSON.parse(readFileSync(join(websiteRoot, "build", "snapshot", "snapshot.json"), "utf8")) as Snapshot;
+  const snapshot = JSON.parse(
+    readFileSync(join(websiteRoot, "build", "snapshot", "snapshot.json"), "utf8"),
+  ) as Snapshot;
   const staging = join(websiteRoot, "build", "staging");
   const result = verifyBuild({ websiteRoot, snapshot, staging });
   promoteStaging(staging, join(websiteRoot, "dist"), websiteRoot, snapshot, result.summary);
-  console.log(`Verified and promoted ${result.summary.files} files to dist/. Artifact digest: ${result.summary.artifactDigest}`);
+  console.log(
+    `Verified and promoted ${result.summary.files} files to dist/. Artifact digest: ${result.summary.artifactDigest}`,
+  );
 }

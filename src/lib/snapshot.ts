@@ -53,7 +53,9 @@ export function compareVersions(a: string, b: string): number {
 }
 
 export function getRelease(id: string, version: string): SnapshotRelease | null {
-  return snapshot.releases.find((release) => release.id === id && release.version === version) ?? null;
+  return (
+    snapshot.releases.find((release) => release.id === id && release.version === version) ?? null
+  );
 }
 
 export function getCatalog(id: string): CatalogRecord | null {
@@ -65,7 +67,9 @@ export function selectedRelease(record: CatalogRecord): SnapshotRelease | null {
 }
 
 export function recommendedRelease(record: CatalogRecord): SnapshotRelease | null {
-  return record.recommendedVersion === null ? null : getRelease(record.id, record.recommendedVersion);
+  return record.recommendedVersion === null
+    ? null
+    : getRelease(record.id, record.recommendedVersion);
 }
 
 export function previewRelease(record: CatalogRecord): SnapshotRelease | null {
@@ -77,7 +81,10 @@ export function noticesFor(release: SnapshotRelease): Notice[] {
 }
 
 export function hasWithdrawal(release: SnapshotRelease): boolean {
-  return release.effectiveStatus === "withdrawn" || release.notices.some((notice) => notice.severity === "withdrawn");
+  return (
+    release.effectiveStatus === "withdrawn" ||
+    release.notices.some((notice) => notice.severity === "withdrawn")
+  );
 }
 
 export function documentFor(release: SnapshotRelease): SpecDocument {

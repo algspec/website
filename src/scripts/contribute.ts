@@ -18,7 +18,9 @@ const emailNode = document.querySelector<HTMLScriptElement>("#contribution-email
 const contexts: Record<string, ReleaseContext> = contextNode?.textContent
   ? (JSON.parse(contextNode.textContent) as Record<string, ReleaseContext>)
   : {};
-const correctionEmail = emailNode?.textContent ? (JSON.parse(emailNode.textContent) as { email: string }).email : "";
+const correctionEmail = emailNode?.textContent
+  ? (JSON.parse(emailNode.textContent) as { email: string }).email
+  : "";
 
 function byId<T extends HTMLElement>(id: string): T | null {
   return document.querySelector<T>(`#${id}`);
@@ -55,21 +57,25 @@ const reportIds = [
   "safe",
 ] as const;
 
-function field(id: (typeof reportIds)[number]): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null {
+function field(
+  id: (typeof reportIds)[number],
+): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null {
   return byId(`report-${id}`);
 }
 
 function valueOf(id: (typeof reportIds)[number]): string {
   const node = field(id);
   if (!node) return "";
-  if (node instanceof HTMLInputElement && node.type === "checkbox") return node.checked ? "yes" : "no";
+  if (node instanceof HTMLInputElement && node.type === "checkbox")
+    return node.checked ? "yes" : "no";
   return node.value.trim();
 }
 
 function setValue(id: (typeof reportIds)[number], value: string): void {
   const node = field(id);
   if (!node) return;
-  if (node instanceof HTMLInputElement && node.type === "checkbox") node.checked = value === "yes" || value === "true";
+  if (node instanceof HTMLInputElement && node.type === "checkbox")
+    node.checked = value === "yes" || value === "true";
   else node.value = value;
 }
 
@@ -89,16 +95,18 @@ function resolveContext(): void {
     setReadOnly("page", context.releasePage);
     setReadOnly("toml", context.tomlUrl);
     setReadOnly("digest", context.digest);
-    if (note) note.textContent = `Pinned validated release: ${context.title} ${context.version} (${context.effectiveStatus}). Changing the ID or version changes this selection.`;
+    if (note)
+      note.textContent = `Pinned validated release: ${context.title} ${context.version} (${context.effectiveStatus}). Changing the ID or version changes this selection.`;
   } else {
     setReadOnly("format", "");
     setReadOnly("page", "");
     setReadOnly("toml", "");
     setReadOnly("digest", "");
     if (note) {
-      note.textContent = id || version
-        ? "That ID and version do not resolve to a release in this build. No nearby version is substituted; the report will leave the release fields blank."
-        : "Enter an algorithm ID and version to resolve validated release context from this build.";
+      note.textContent =
+        id || version
+          ? "That ID and version do not resolve to a release in this build. No nearby version is substituted; the report will leave the release fields blank."
+          : "Enter an algorithm ID and version to resolve validated release context from this build.";
     }
   }
 }
@@ -243,13 +251,18 @@ if (query.get("id")) setValue("id", query.get("id") ?? "");
 if (query.get("version")) setValue("version", query.get("version") ?? "");
 if (query.get("section")) setValue("section", query.get("section") ?? "");
 if (query.get("case")) setValue("case", query.get("case") ?? "");
-const hasQueryContext = ["intent", "id", "version", "section", "case"].some((name) => query.has(name));
+const hasQueryContext = ["intent", "id", "version", "section", "case"].some((name) =>
+  query.has(name),
+);
 if (!hasQueryContext) restoreLocalDraft();
 resolveContext();
 updatePreview();
 
 form?.addEventListener("input", () => {
-  if (form.contains(document.activeElement) && (document.activeElement?.id === "id" || document.activeElement?.id === "version")) {
+  if (
+    form.contains(document.activeElement) &&
+    (document.activeElement?.id === "id" || document.activeElement?.id === "version")
+  ) {
     resolveContext();
   }
   updatePreview();
@@ -275,11 +288,15 @@ byId<HTMLButtonElement>("report-copy")?.addEventListener("click", async () => {
   const text = preview?.value ?? "";
   try {
     await navigator.clipboard.writeText(text);
-    if (feedback) feedback.textContent = "Copied the report. Pasting it into the chosen destination is still your explicit action.";
+    if (feedback)
+      feedback.textContent =
+        "Copied the report. Pasting it into the chosen destination is still your explicit action.";
   } catch {
     preview?.focus();
     preview?.select();
-    if (feedback) feedback.textContent = "Clipboard access failed. The report preview is selected for manual copying; use Save draft if needed.";
+    if (feedback)
+      feedback.textContent =
+        "Clipboard access failed. The report preview is selected for manual copying; use Save draft if needed.";
   }
 });
 
@@ -289,16 +306,22 @@ byId<HTMLButtonElement>("report-save")?.addEventListener("click", () => {
   const intent = valueOf("intent") || "report";
   const id = valueOf("id") || "report";
   const version = valueOf("version");
-  downloadText(`algspec-${intent}-${id}${version ? `-${version}` : ""}-draft.txt`, preview?.value ?? buildReport());
+  downloadText(
+    `algspec-${intent}-${id}${version ? `-${version}` : ""}-draft.txt`,
+    preview?.value ?? buildReport(),
+  );
   const feedback = byId<HTMLElement>("report-feedback");
-  if (feedback) feedback.textContent = "Draft saved to your downloads. Nothing was sent or published.";
+  if (feedback)
+    feedback.textContent = "Draft saved to your downloads. Nothing was sent or published.";
 });
 
 byId<HTMLAnchorElement>("report-issue")?.addEventListener("click", (event) => {
   const feedback = byId<HTMLElement>("report-feedback");
   if (valueOf("safe") !== "yes") {
     event.preventDefault();
-    if (feedback) feedback.textContent = "Confirm the public-content and no-secrets statement before opening the issue form.";
+    if (feedback)
+      feedback.textContent =
+        "Confirm the public-content and no-secrets statement before opening the issue form.";
     return;
   }
   updatePreview();
@@ -326,7 +349,16 @@ const ID_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const FORMAT_URL = "https://algspec.org/formats/1.1/";
 const IDENTITY_KEYS = ["format", "format_url", "id", "version", "canonical_url"] as const;
-const HEADER_FIELDS = ["title", "summary", "status", "language", "updated", "authors", "license", "origin"] as const;
+const HEADER_FIELDS = [
+  "title",
+  "summary",
+  "status",
+  "language",
+  "updated",
+  "authors",
+  "license",
+  "origin",
+] as const;
 
 const authorId = byId<HTMLInputElement>("author-id");
 const authorVersion = byId<HTMLInputElement>("author-version");
@@ -389,10 +421,13 @@ function updateDerivedIdentity(): void {
   } else {
     if (authorFilename) authorFilename.textContent = "—";
     if (authorCanonical) authorCanonical.textContent = "—";
-    if (authorHeader) authorHeader.textContent = "[spec]\nformat = \"1.1\"\nformat_url = \"https://algspec.org/formats/1.1/\"\nid = \"<valid-id>\"\nversion = \"<x.y.z>\"\ncanonical_url = \"https://algspec.org/specs/<valid-id>-<x.y.z>.toml\"";
+    if (authorHeader)
+      authorHeader.textContent =
+        '[spec]\nformat = "1.1"\nformat_url = "https://algspec.org/formats/1.1/"\nid = "<valid-id>"\nversion = "<x.y.z>"\ncanonical_url = "https://algspec.org/specs/<valid-id>-<x.y.z>.toml"';
     if (authorWarning) {
       authorWarning.hidden = false;
-      authorWarning.textContent = "Enter a valid algorithm ID (lowercase letters, digits and single hyphens) and a three-part version without leading zeros. The derived filename, canonical URL and header update only when both are valid.";
+      authorWarning.textContent =
+        "Enter a valid algorithm ID (lowercase letters, digits and single hyphens) and a three-part version without leading zeros. The derived filename, canonical URL and header update only when both are valid.";
     }
   }
   invalidateAuthorPreview();
@@ -430,7 +465,9 @@ function ensureIdentityHeader(text: string, identity: DraftIdentity): string {
     lines[index] = `${match[1] ?? ""}${key} = ${JSON.stringify(values[key])}`;
     replaced.add(key);
   }
-  const missing = IDENTITY_KEYS.filter((key) => !replaced.has(key)).map((key) => `${key} = ${JSON.stringify(values[key])}`);
+  const missing = IDENTITY_KEYS.filter((key) => !replaced.has(key)).map(
+    (key) => `${key} = ${JSON.stringify(values[key])}`,
+  );
   lines.splice(specIndex + 1, 0, ...missing);
   return lines.join(eol);
 }
@@ -473,7 +510,12 @@ function lineDiff(before: string, after: string): DiffLine[] {
 }
 
 function formatDiff(entries: DiffLine[]): string {
-  return entries.map((entry) => `${entry.kind === "same" ? " " : entry.kind === "remove" ? "-" : "+"} ${entry.text}`).join("\n");
+  return entries
+    .map(
+      (entry) =>
+        `${entry.kind === "same" ? " " : entry.kind === "remove" ? "-" : "+"} ${entry.text}`,
+    )
+    .join("\n");
 }
 
 function setOriginalDownload(original: { name: string; bytes: Uint8Array }): void {
@@ -489,6 +531,13 @@ function setOriginalDownload(original: { name: string; bytes: Uint8Array }): voi
 
 function authorMessage(message: string): void {
   if (authorFeedback) authorFeedback.textContent = message;
+}
+
+function lineForField(text: string, key: string): string {
+  const lines = text.split(/\r?\n/);
+  const pattern = new RegExp(`^\\s*${key}\\s*=`);
+  const index = lines.findIndex((line) => pattern.test(line));
+  return index >= 0 ? ` (line ${index + 1})` : "";
 }
 
 authorId?.addEventListener("input", updateDerivedIdentity);
@@ -508,7 +557,9 @@ byId<HTMLButtonElement>("author-copy-header")?.addEventListener("click", async (
     await navigator.clipboard.writeText(identity.header);
     authorMessage("Copied the identity header.");
   } catch {
-    authorMessage("Clipboard access failed. The identity header above is selectable for manual copying.");
+    authorMessage(
+      "Clipboard access failed. The identity header above is selectable for manual copying.",
+    );
   }
 });
 
@@ -536,12 +587,17 @@ byId<HTMLButtonElement>("author-preview-header")?.addEventListener("click", () =
 
 authorApply?.addEventListener("click", () => {
   if (!pendingProposed || !authorDraft) return;
-  const original = { name: uploadedOriginal?.name ?? "original-draft.toml", bytes: uploadedOriginal?.bytes ?? new TextEncoder().encode(authorDraft.value) };
+  const original = {
+    name: uploadedOriginal?.name ?? "original-draft.toml",
+    bytes: uploadedOriginal?.bytes ?? new TextEncoder().encode(authorDraft.value),
+  };
   if (!uploadedOriginal) setOriginalDownload(original);
   authorDraft.value = pendingProposed;
   pendingProposed = null;
   authorApply.disabled = true;
-  authorMessage("Applied the identity header change to the draft. The original bytes remain downloadable above; no file was uploaded or published.");
+  authorMessage(
+    "Applied the identity header change to the draft. The original bytes remain downloadable above; no file was uploaded or published.",
+  );
 });
 
 byId<HTMLInputElement>("author-upload")?.addEventListener("change", async (event) => {
@@ -557,10 +613,13 @@ byId<HTMLInputElement>("author-upload")?.addEventListener("change", async (event
     invalidateAuthorPreview();
     const identity = currentIdentity();
     if (authorUploadNote) {
-      const expected = identity?.fileName ?? "a valid <id>-<version>.toml name after entering ID and version";
+      const expected =
+        identity?.fileName ?? "a valid <id>-<version>.toml name after entering ID and version";
       authorUploadNote.textContent =
-        `${file.name} loaded (${bytes.length} bytes). Original bytes are retained for diff and download. Expected publication filename: ${expected}.`
-        + (identity && identity.fileName !== file.name ? " The local filename differs; save a correctly named copy with the derived name. The contents are not renamed or modified automatically." : "");
+        `${file.name} loaded (${bytes.length} bytes). Original bytes are retained for diff and download. Expected publication filename: ${expected}.` +
+        (identity && identity.fileName !== file.name
+          ? " The local filename differs; save a correctly named copy with the derived name. The contents are not renamed or modified automatically."
+          : "");
     }
     authorMessage("Uploaded draft loaded locally. Preview the header change before applying it.");
   } catch {
@@ -575,21 +634,32 @@ async function loadTemplate(path: string, label: string): Promise<void> {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     authorDraft.value = await response.text();
     invalidateAuthorPreview();
-    authorMessage(`${label} loaded into the draft. Review the diff before changing an existing uploaded file.`);
+    authorMessage(
+      `${label} loaded into the draft. Review the diff before changing an existing uploaded file.`,
+    );
   } catch {
-    authorMessage(`The ${label.toLowerCase()} could not be loaded. Use the link on the page or retry.`);
+    authorMessage(
+      `The ${label.toLowerCase()} could not be loaded. Use the link on the page or retry.`,
+    );
   }
 }
 
-byId<HTMLButtonElement>("author-load-starter")?.addEventListener("click", () => void loadTemplate("/templates/starter.toml", "Starter file"));
-byId<HTMLButtonElement>("author-load-example")?.addEventListener("click", () => void loadTemplate("/templates/example.toml", "Complete example"));
+byId<HTMLButtonElement>("author-load-starter")?.addEventListener(
+  "click",
+  () => void loadTemplate("/templates/starter.toml", "Starter file"),
+);
+byId<HTMLButtonElement>("author-load-example")?.addEventListener(
+  "click",
+  () => void loadTemplate("/templates/example.toml", "Complete example"),
+);
 
 byId<HTMLButtonElement>("author-check")?.addEventListener("click", async () => {
   if (!authorDraft) return;
   const text = authorDraft.value;
   const identity = currentIdentity();
   const messages: string[] = [];
-  if (!identity) messages.push("Identity inputs are invalid; derived filename and URLs cannot be checked.");
+  if (!identity)
+    messages.push("Identity inputs are invalid; derived filename and URLs cannot be checked.");
   if (text.trim().length === 0) {
     messages.push("Draft is empty.");
   } else {
@@ -604,32 +674,56 @@ byId<HTMLButtonElement>("author-check")?.addEventListener("click", async () => {
         for (const key of IDENTITY_KEYS) {
           if (!(key in specRecord)) messages.push(`[spec].${key} is missing.`);
         }
-        if (specRecord.format !== "1.1") messages.push("[spec].format must be the string \"1.1\".");
-        if (specRecord.format_url !== FORMAT_URL) messages.push("[spec].format_url must equal https://algspec.org/formats/1.1/.");
-        if (specRecord.status !== undefined && !["draft", "reviewed", "reproduced", "withdrawn"].includes(String(specRecord.status))) {
-          messages.push("[spec].status is not a recognized status.");
+        if (specRecord.format !== "1.1")
+          messages.push(`[spec].format must be the string "1.1"${lineForField(text, "format")}.`);
+        if (specRecord.format_url !== FORMAT_URL)
+          messages.push(
+            `[spec].format_url must equal https://algspec.org/formats/1.1/${lineForField(text, "format_url")}.`,
+          );
+        if (
+          specRecord.status !== undefined &&
+          !["draft", "reviewed", "reproduced", "withdrawn"].includes(String(specRecord.status))
+        ) {
+          messages.push(`[spec].status is not a recognized status${lineForField(text, "status")}.`);
         }
         if (identity) {
-          if (specRecord.id !== identity.id) messages.push(`[spec].id does not match the derived ID ${identity.id}.`);
-          if (specRecord.version !== identity.version) messages.push(`[spec].version does not match ${identity.version}.`);
+          if (specRecord.id !== identity.id)
+            messages.push(
+              `[spec].id does not match the derived ID ${identity.id}${lineForField(text, "id")}.`,
+            );
+          if (specRecord.version !== identity.version)
+            messages.push(
+              `[spec].version does not match ${identity.version}${lineForField(text, "version")}.`,
+            );
           if (specRecord.canonical_url === undefined) {
-            messages.push("canonical_url is missing: allowed only for an unpublished draft and required before catalog publication.");
+            messages.push(
+              "canonical_url is missing: allowed only for an unpublished draft and required before catalog publication.",
+            );
           } else if (specRecord.canonical_url !== identity.canonical) {
-            messages.push("canonical_url does not equal the derived versioned TOML URL.");
+            messages.push(
+              `canonical_url does not equal the derived versioned TOML URL${lineForField(text, "canonical_url")}.`,
+            );
           }
         }
         for (const key of HEADER_FIELDS) {
-          if (specRecord[key] === undefined) messages.push(`[spec].${key} is missing (basic header check only).`);
+          if (specRecord[key] === undefined)
+            messages.push(`[spec].${key} is missing (basic header check only).`);
         }
       }
       if (uploadedOriginal && identity && uploadedOriginal.name !== identity.fileName) {
-        messages.push(`Uploaded filename ${uploadedOriginal.name} differs from expected ${identity.fileName}; save a correctly named copy.`);
+        messages.push(
+          `Uploaded filename ${uploadedOriginal.name} differs from expected ${identity.fileName}; save a correctly named copy.`,
+        );
       }
       if (messages.length === 0) {
-        messages.push("Basic header fields parse and match the derived identity. This is not conformance, evidence or publication eligibility.");
+        messages.push(
+          "Basic header fields parse and match the derived identity. This is not conformance, evidence or publication eligibility.",
+        );
       }
     } catch (error) {
-      messages.push(`TOML syntax could not be parsed: ${error instanceof Error ? error.message : "unknown parse error"}.`);
+      messages.push(
+        `TOML syntax could not be parsed: ${error instanceof Error ? error.message : "unknown parse error"}.`,
+      );
     }
   }
   if (authorCheckList) {
@@ -655,7 +749,9 @@ byId<HTMLButtonElement>("author-save")?.addEventListener("click", () => {
     return;
   }
   downloadText(identity.fileName, authorDraft.value);
-  authorMessage(`Saved the current draft text as ${identity.fileName} in your downloads. This does not validate, submit or publish it.`);
+  authorMessage(
+    `Saved the current draft text as ${identity.fileName} in your downloads. This does not validate, submit or publish it.`,
+  );
 });
 
 updateDerivedIdentity();

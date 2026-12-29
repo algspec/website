@@ -25,7 +25,8 @@ export async function GET(context: APIContext) {
     const release = selectedRelease(record);
     if (release) {
       selectedReleases.push(release);
-      const label = record.recommendation === "recommended" ? "Current recommendation" : "Draft preview";
+      const label =
+        record.recommendation === "recommended" ? "Current recommendation" : "Draft preview";
       items.push({
         title: `${label}: ${release.title} ${release.version}`,
         description: `${release.document.spec.summary} Status: ${release.effectiveStatus}. Exact release: https://algspec.org${release.releasePagePath}`,
@@ -35,7 +36,9 @@ export async function GET(context: APIContext) {
       seen.add(release.releasePagePath);
     }
     for (const notice of record.notices) {
-      const release = snapshot.releases.find((item) => item.id === record.id && item.version === notice.version);
+      const release = snapshot.releases.find(
+        (item) => item.id === record.id && item.version === notice.version,
+      );
       const link = release?.releasePagePath ?? `/specs/${record.id}/`;
       const key = `${link}#${notice.date}#${notice.severity}`;
       if (seen.has(key)) continue;
@@ -58,10 +61,13 @@ export async function GET(context: APIContext) {
       pubDate: dateOf(release.updated),
     });
   }
-  items.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime() || a.title.localeCompare(b.title, "en"));
+  items.sort(
+    (a, b) => b.pubDate.getTime() - a.pubDate.getTime() || a.title.localeCompare(b.title, "en"),
+  );
   return rss({
     title: "AlgSpec updates",
-    description: "Public editorial updates: selected releases, draft previews and catalog notices for algorithm specifications.",
+    description:
+      "Public editorial updates: selected releases, draft previews and catalog notices for algorithm specifications.",
     site: context.site ?? "https://algspec.org",
     items,
     customData: "<language>en</language>",

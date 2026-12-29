@@ -30,6 +30,12 @@ export function rotatedNeed(dayIndex: number): EditorNeed | null {
 
 export function needHref(need: EditorNeed): string {
   const intent =
-    need.kind === "reproduce" ? "reproduce" : need.kind === "counterexample" ? "counterexample" : need.kind === "measurements" ? "evidence" : "correction";
+    need.kind === "reproduce"
+      ? "reproduce"
+      : need.kind === "counterexample"
+        ? "counterexample"
+        : need.kind === "measurements"
+          ? "evidence"
+          : "correction";
   return `/contribute/?${new URLSearchParams({ intent, id: need.algorithmId, version: need.version, section: "needs" }).toString()}#report-form`;
 }

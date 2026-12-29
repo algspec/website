@@ -129,7 +129,11 @@ function versionText(record: SearchRecord): string {
   return record.version ? `v${record.version}` : "No selected release";
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
@@ -141,7 +145,7 @@ function renderResult(record: SearchRecord, aliasReason: string | null): HTMLLIE
   item.dataset.resultId = record.id;
   const title = element("h3", "result-title");
   const titleLink = element("a", undefined, record.title);
-  titleLink.href = record.selected ? record.releasePagePath ?? record.pagePath : record.pagePath;
+  titleLink.href = record.selected ? (record.releasePagePath ?? record.pagePath) : record.pagePath;
   title.append(titleLink);
   item.append(title);
 
@@ -152,11 +156,20 @@ function renderResult(record: SearchRecord, aliasReason: string | null): HTMLLIE
   meta.append(version);
   const status = element("span", "status-badge");
   status.dataset.status = record.effectiveStatus;
-  status.textContent = record.effectiveStatus === "draft" ? "Draft — not independently reviewed" : record.effectiveStatus;
+  const statusWords: Record<string, string> = {
+    draft: "Draft — not independently reviewed",
+    reviewed: "Reviewed",
+    reproduced: "Reproduced",
+    withdrawn: "Withdrawn",
+    unavailable: "No selected release",
+  };
+  status.textContent = `${record.effectiveStatus === "withdrawn" || record.effectiveStatus === "draft" ? "⚠ " : "✓ "}${statusWords[record.effectiveStatus] ?? record.effectiveStatus}`;
   meta.append(status);
   meta.append(element("span", undefined, evidenceText(record.evidenceBasis)));
-  if (record.recommendation === "recommended") meta.append(element("span", undefined, "Current recommendation"));
-  if (record.recommendation === "preview") meta.append(element("span", undefined, "Draft preview — not recommended"));
+  if (record.recommendation === "recommended")
+    meta.append(element("span", undefined, "Current recommendation"));
+  if (record.recommendation === "preview")
+    meta.append(element("span", undefined, "Draft preview — not recommended"));
   item.append(meta);
 
   if (aliasReason) {
@@ -164,6 +177,17 @@ function renderResult(record: SearchRecord, aliasReason: string | null): HTMLLIE
     reason.append(element("strong", undefined, "Match reason: "));
     reason.append(document.createTextNode(aliasReason));
     item.append(reason);
+  }
+
+  if (record.effectiveStatus === "withdrawn") {
+    const warning = element("p", "small");
+    warning.append(element("strong", undefined, "Withdrawn release: "));
+    warning.append(
+      document.createTextNode(
+        "open the current page for the withdrawal notice, replacement advice and history. No replacement is substituted here.",
+      ),
+    );
+    item.append(warning);
   }
 
   const fields = element("dl", "result-fields");
@@ -207,12 +231,22 @@ function renderResult(record: SearchRecord, aliasReason: string | null): HTMLLIE
     label.append(checkbox, text);
     item.append(label);
   } else {
-    item.append(element("p", "small muted", "No selected release is available for comparison; use the current explanation and release history."));
+    item.append(
+      element(
+        "p",
+        "small muted",
+        "No selected release is available for comparison; use the current explanation and release history.",
+      ),
+    );
   }
   return item;
 }
 
-function renderOutcome(records: SearchRecord[], outcome: SearchOutcome, filters: SearchFilters): void {
+function renderOutcome(
+  records: SearchRecord[],
+  outcome: SearchOutcome,
+  filters: SearchFilters,
+): void {
   for (const key of ["reviewed", "drafts", "other"] as const) {
     const list = lists[key];
     const group = groups[key];
@@ -242,15 +276,18 @@ function renderOutcome(records: SearchRecord[], outcome: SearchOutcome, filters:
   if (resultCount) {
     resultCount.replaceChildren();
     resultCount.append(element("strong", undefined, String(outcome.results.length)));
-    resultCount.append(document.createTextNode(` matching record${outcome.results.length === 1 ? "" : "s"}`));
+    resultCount.append(
+      document.createTextNode(` matching record${outcome.results.length === 1 ? "" : "s"}`),
+    );
   }
   if (filterContext) {
     const count = activeFilterCount(filters);
-    filterContext.textContent = outcome.query.trim().length === 0 && count === 0
-      ? "Alphabetical index; filters and search refine it."
-      : outcome.partial
-        ? "Partial matches are labeled; active filters are shown above."
-        : "Results are ranked by exact match, distinct matched tokens, weight, evidence status and stable ID.";
+    filterContext.textContent =
+      outcome.query.trim().length === 0 && count === 0
+        ? "Alphabetical index; filters and search refine it."
+        : outcome.partial
+          ? "Partial matches are labeled; active filters are shown above."
+          : "Results are ranked by exact match, distinct matched tokens, weight, evidence status and stable ID.";
   }
   if (feedback) feedback.textContent = "";
   renderActiveFilters(filters, () => applyCurrentLocation(records));
@@ -259,7 +296,9 @@ function renderOutcome(records: SearchRecord[], outcome: SearchOutcome, filters:
 
 function showLoadFailure(): void {
   loadFailed = true;
-  if (feedback) feedback.textContent = "Search index failed to load. The complete alphabetical index remains available.";
+  if (feedback)
+    feedback.textContent =
+      "Search index failed to load. The complete alphabetical index remains available.";
   if (retryButton) retryButton.hidden = false;
 }
 
@@ -297,7 +336,11 @@ async function applyCurrentLocation(records: SearchRecord[]): Promise<void> {
   const loaded = await loadIndex();
   if (!loaded) return;
   const outcome = searchRecords(index?.records ?? records, query, filters);
-  if (outcome.results.length === 0 && outcome.query.trim().length === 0 && activeFilterCount(filters) === 0) {
+  if (
+    outcome.results.length === 0 &&
+    outcome.query.trim().length === 0 &&
+    activeFilterCount(filters) === 0
+  ) {
     renderAlphabeticalFromIndex(records);
     return;
   }
@@ -310,8 +353,19 @@ function renderAlphabeticalFromIndex(records: SearchRecord[]): void {
     tokens: [],
     partial: false,
     results: records
-      .map((record) => ({ record, exactRank: null, matchedTokens: 0, totalWeight: 0, aliasReason: null, matchReason: null }))
-      .sort((left, right) => left.record.title.localeCompare(right.record.title, "en") || left.record.id.localeCompare(right.record.id, "en")),
+      .map((record) => ({
+        record,
+        exactRank: null,
+        matchedTokens: 0,
+        totalWeight: 0,
+        aliasReason: null,
+        matchReason: null,
+      }))
+      .sort(
+        (left, right) =>
+          left.record.title.localeCompare(right.record.title, "en") ||
+          left.record.id.localeCompare(right.record.id, "en"),
+      ),
   };
   renderOutcome(records, outcome, emptyFilters());
 }
@@ -319,7 +373,13 @@ function renderAlphabeticalFromIndex(records: SearchRecord[]): void {
 function readStaticRecords(): SearchRecord[] {
   // The generated index is the source of truth; this fallback comes only from server-rendered data attributes if fetch fails.
   const items = document.querySelectorAll<HTMLElement>(".result-item[data-result-id]");
-  const ids = [...new Set(Array.from(items).map((item) => item.dataset.resultId ?? "").filter(Boolean))];
+  const ids = [
+    ...new Set(
+      Array.from(items)
+        .map((item) => item.dataset.resultId ?? "")
+        .filter(Boolean),
+    ),
+  ];
   return ids.map((id) => ({
     id,
     title: id,
@@ -348,7 +408,15 @@ function readStaticRecords(): SearchRecord[] {
     tomlPath: null,
     aliasPath: `/specs/${id}.toml`,
     license: "",
-    searchFields: { title: id, aliases: [], tasks: [], techniques: [], domains: [], summary: "", applications: [] },
+    searchFields: {
+      title: id,
+      aliases: [],
+      tasks: [],
+      techniques: [],
+      domains: [],
+      summary: "",
+      applications: [],
+    },
   }));
 }
 

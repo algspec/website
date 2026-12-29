@@ -47,15 +47,18 @@ function readCase(release: SnapshotRelease): FixtureResult {
   }
   try {
     const input = JSON.parse(fixture.input) as { x?: unknown; k?: unknown };
-    const expected = fixture.expected === undefined ? null : (JSON.parse(fixture.expected) as unknown);
+    const expected =
+      fixture.expected === undefined ? null : (JSON.parse(fixture.expected) as unknown);
     const validInput =
       Array.isArray(input.x) &&
       input.x.every((value) => typeof value === "number" && Number.isInteger(value)) &&
       typeof input.k === "number" &&
       Number.isInteger(input.k) &&
       input.k > 0;
-    const validExpected = Array.isArray(expected) && expected.every((value) => typeof value === "number");
-    if (!validInput || !validExpected) throw new Error("fixture shape is not a scan input and index array");
+    const validExpected =
+      Array.isArray(expected) && expected.every((value) => typeof value === "number");
+    if (!validInput || !validExpected)
+      throw new Error("fixture shape is not a scan input and index array");
     const x = input.x as number[];
     const k = input.k as number;
     const expectedIndices = expected as number[];
@@ -95,11 +98,16 @@ function localCatalog(snapshotData: Snapshot, id: string): CatalogRecord | null 
 }
 
 function localRelease(snapshotData: Snapshot, id: string, version: string): SnapshotRelease | null {
-  return snapshotData.releases.find((release) => release.id === id && release.version === version) ?? null;
+  return (
+    snapshotData.releases.find((release) => release.id === id && release.version === version) ??
+    null
+  );
 }
 
 function localSelected(snapshotData: Snapshot, catalog: CatalogRecord): SnapshotRelease | null {
-  return catalog.selectedVersion === null ? null : localRelease(snapshotData, catalog.id, catalog.selectedVersion);
+  return catalog.selectedVersion === null
+    ? null
+    : localRelease(snapshotData, catalog.id, catalog.selectedVersion);
 }
 
 export function validateHomeDemo(snapshotData: Snapshot): FixtureResult {
@@ -131,4 +139,3 @@ export function validateHomeDemo(snapshotData: Snapshot): FixtureResult {
   }
   return readCase(release);
 }
-

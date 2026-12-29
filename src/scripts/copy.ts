@@ -4,7 +4,9 @@
 async function copyValue(button: HTMLButtonElement): Promise<void> {
   const value = button.dataset.copyValue ?? "";
   const label = button.dataset.copyLabel ?? "text";
-  const feedback = document.querySelector<HTMLElement>(`[data-copy-feedback="${button.dataset.copyFeedbackTarget ?? ""}"]`);
+  const feedback = document.querySelector<HTMLElement>(
+    `[data-copy-feedback="${button.dataset.copyFeedbackTarget ?? ""}"]`,
+  );
   const report = (message: string): void => {
     if (feedback) feedback.textContent = message;
   };
@@ -16,7 +18,9 @@ async function copyValue(button: HTMLButtonElement): Promise<void> {
     await navigator.clipboard.writeText(value);
     report(`Copied ${label}.`);
   } catch {
-    report(`Clipboard access failed for ${label}. Select the nearby text or use the download link instead.`);
+    report(
+      `Clipboard access failed for ${label}. Select the nearby text or use the download link instead.`,
+    );
   }
 }
 

@@ -30,14 +30,16 @@ async function api(path) {
 async function mainHead(repo) {
   const data = await api(`/repos/${repo}/commits/main`);
   const sha = data?.sha;
-  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha)) throw new Error(`Could not resolve ${repo} main head.`);
+  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha))
+    throw new Error(`Could not resolve ${repo} main head.`);
   return sha;
 }
 
 function output(values) {
   const file = process.env.GITHUB_OUTPUT;
   if (!file) return;
-  for (const [key, value] of Object.entries(values)) appendFileSync(file, `${key}=${String(value).replaceAll("\n", " ")}\n`);
+  for (const [key, value] of Object.entries(values))
+    appendFileSync(file, `${key}=${String(value).replaceAll("\n", " ")}\n`);
 }
 
 function isSha(value) {
@@ -56,24 +58,32 @@ async function resolve() {
   if (event === "push") {
     const pushed = process.env.PUSH_SHA ?? "";
     if (!isSha(pushed)) throw new Error("Push event did not include a full commit ID.");
-    if (pushed !== websiteHead) throw new Error(`Pushed website commit ${pushed} is not the protected main head ${websiteHead}.`);
+    if (pushed !== websiteHead)
+      throw new Error(
+        `Pushed website commit ${pushed} is not the protected main head ${websiteHead}.`,
+      );
     websiteSha = pushed;
   } else if (event === "workflow_dispatch") {
     const override = process.env.INPUT_WEBSITE_SHA ?? "";
     if (override.length > 0) {
-      if (!isSha(override)) throw new Error("website_sha override must be a full 40-character commit ID.");
+      if (!isSha(override))
+        throw new Error("website_sha override must be a full 40-character commit ID.");
       websiteSha = override;
       source = "audited website_sha override";
       force = true;
     }
   } else if (event === "repository_dispatch") {
     const payload = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
-    if (payload.client_payload?.repository !== SPECS) throw new Error("Dispatch payload repository is not algspec/specs.");
+    if (payload.client_payload?.repository !== SPECS)
+      throw new Error("Dispatch payload repository is not algspec/specs.");
     const notified = payload.client_payload?.specs_sha;
-    if (!isSha(notified)) throw new Error("Dispatch payload did not contain a full specs commit ID.");
+    if (!isSha(notified))
+      throw new Error("Dispatch payload did not contain a full specs commit ID.");
     const comparison = await api(`/repos/${SPECS}/compare/${notified}...${specsHead}`);
     if (!comparison || !["ahead", "identical"].includes(comparison.status)) {
-      throw new Error(`Notified specs commit ${notified} is not in the protected specs main history.`);
+      throw new Error(
+        `Notified specs commit ${notified} is not in the protected specs main history.`,
+      );
     }
     source = `repository_dispatch checked against ${specsHead}`;
   } else if (event !== "schedule") {
@@ -86,10 +96,20 @@ async function resolve() {
     const last = variable?.value ?? "";
     skip = last === `${websiteSha}:${specsSha}`;
   }
-  output({ website_sha: websiteSha, specs_sha: specsSha, skip: String(skip), force_rebuild: String(force), source });
-  console.log(`Resolved website=${websiteSha} specs=${specsSha} skip=${skip} force=${force} source=${source}`);
+  output({
+    website_sha: websiteSha,
+    specs_sha: specsSha,
+    skip: String(skip),
+    force_rebuild: String(force),
+    source,
+  });
+  console.log(
+    `Resolved website=${websiteSha} specs=${specsSha} skip=${skip} force=${force} source=${source}`,
+  );
   if (source === "audited website_sha override") {
-    console.log(`::warning title=Audited website override::Building website commit ${websiteSha} against protected specs ${specsSha}.`);
+    console.log(
+      `::warning title=Audited website override::Building website commit ${websiteSha} against protected specs ${specsSha}.`,
+    );
   }
 }
 
@@ -100,7 +120,9 @@ async function checkHeads() {
   const specsHead = await mainHead(SPECS);
   const current = websiteHead === expectedWebsite && specsHead === expectedSpecs;
   output({ current: String(current), website_head: websiteHead, specs_head: specsHead });
-  console.log(`Protected heads: website=${websiteHead} specs=${specsHead}; candidate current=${current}`);
+  console.log(
+    `Protected heads: website=${websiteHead} specs=${specsHead}; candidate current=${current}`,
+  );
 }
 
 try {

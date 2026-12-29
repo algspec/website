@@ -35,11 +35,14 @@ for (const theme of ["light", "dark"] as const) {
           await page.setViewportSize(viewport);
           await prepare(page, pageDefinition.path);
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-          await expect(page).toHaveScreenshot(`${pageDefinition.name}-${theme}-${viewport.width}.png`, {
-            fullPage: false,
-            animations: "disabled",
-            maxDiffPixelRatio: 0.02,
-          });
+          await expect(page).toHaveScreenshot(
+            `${pageDefinition.name}-${theme}-${viewport.width}.png`,
+            {
+              fullPage: false,
+              animations: "disabled",
+              maxDiffPixelRatio: 0.02,
+            },
+          );
         });
       }
     }

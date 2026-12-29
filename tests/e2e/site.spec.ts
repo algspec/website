@@ -11,7 +11,9 @@ test.describe("homepage", () => {
   test("states the product and navigates search to the local fragment", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Find an algorithm" })).toBeVisible();
-    await expect(page.getByText("Compare methods, download a specification and test your implementation.")).toBeVisible();
+    await expect(
+      page.getByText("Compare methods, download a specification and test your implementation."),
+    ).toBeVisible();
     await page.getByLabel("What are you trying to do?").fill("sliding window maximum index");
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL(/\/specs\/#q=sliding%20window%20maximum%20index/);
@@ -23,10 +25,9 @@ test.describe("homepage", () => {
     await page.goto("/");
     await expect(page.getByText("Correct output on the fixture: [0,1]")).toBeVisible();
     await expect(page.getByText("Broken variant: [1,1]")).toBeVisible();
-    await expect(page.getByRole("link", { name: /sliding-argmax-deque@1\.0\.1, fixture tie/ })).toHaveAttribute(
-      "href",
-      "/specs/sliding-argmax-deque/1.0.1/#case-tie",
-    );
+    await expect(
+      page.getByRole("link", { name: /sliding-argmax-deque@1\.0\.1, fixture tie/ }),
+    ).toHaveAttribute("href", "/specs/sliding-argmax-deque/1.0.1/#case-tie");
     await expect(page.locator("#case-tie")).toContainText('{"x": [5, 5, 1], "k": 2}');
     await expect(page.locator("#case-tie")).toContainText("[0, 1]");
   });
@@ -38,12 +39,16 @@ test.describe("homepage", () => {
     await needLink.click();
     await expect(page.locator("#report-id")).not.toHaveValue("");
     await expect(page.locator("#report-version")).not.toHaveValue("");
-    await expect(page.locator("#report-preview")).toHaveValue(/Exact release version: \d+\.\d+\.\d+/);
+    await expect(page.locator("#report-preview")).toHaveValue(
+      /Exact release version: \d+\.\d+\.\d+/,
+    );
   });
 });
 
 test.describe("browse, search and filters", () => {
-  test("server-rendered alphabetical index works and local search ranks aliases", async ({ page }) => {
+  test("server-rendered alphabetical index works and local search ranks aliases", async ({
+    page,
+  }) => {
     await page.goto("/specs/");
     await expect(page.locator(".result-item")).toHaveCount(5);
     const input = page.locator("#catalog-search");
@@ -71,7 +76,9 @@ test.describe("browse, search and filters", () => {
     await expect(page.locator("#result-count")).toContainText("5");
   });
 
-  test("keeps the alphabetical index and offers retry when the index fetch fails", async ({ page }) => {
+  test("keeps the alphabetical index and offers retry when the index fetch fails", async ({
+    page,
+  }) => {
     let fail = true;
     await page.route("**/data/v1/search-index.json", (route) => {
       if (fail) return route.abort();
@@ -99,7 +106,9 @@ test.describe("browse, search and filters", () => {
 });
 
 test.describe("compare", () => {
-  test("freezes browse selections as exact release keys and compares two local releases", async ({ page }) => {
+  test("freezes browse selections as exact release keys and compares two local releases", async ({
+    page,
+  }) => {
     await page.goto("/specs/");
     const first = page.locator('input[data-compare-key="sliding-argmax-deque@1.0.1"]');
     const second = page.locator('input[data-compare-key="binary-fuse-filter@1.0.0"]');
@@ -114,8 +123,12 @@ test.describe("compare", () => {
     await expect(page.locator("#compare-status")).toContainText("Comparing 2 exact releases");
     const table = page.locator(".compare-table");
     await expect(table).toBeVisible();
-    await expect(table.locator("thead")).toContainText("Earliest sliding maximum with a monotonic deque");
-    await expect(table.locator("thead")).toContainText("Binary fuse filter for static approximate membership");
+    await expect(table.locator("thead")).toContainText(
+      "Earliest sliding maximum with a monotonic deque",
+    );
+    await expect(table.locator("thead")).toContainText(
+      "Binary fuse filter for static approximate membership",
+    );
     await expect(table).toContainText("Suitability");
     await expect(table).toContainText("Disqualifying conditions");
     await expect(table).toContainText("Guarantees");
@@ -135,7 +148,9 @@ test.describe("compare", () => {
     await expect(page.locator(".compare-table")).toHaveCount(0);
   });
 
-  test("supports three releases and repeats release labels in the narrow presentation", async ({ page }) => {
+  test("supports three releases and repeats release labels in the narrow presentation", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(
       "/compare/?a=sliding-argmax-deque@1.0.1&b=binary-fuse-filter@1.0.0&c=vector-quotient-filter@1.0.0",
@@ -143,49 +158,65 @@ test.describe("compare", () => {
     await expect(page.locator(".compare-table td")).toHaveCount(27);
     const cell = page.locator(".compare-table td").first();
     await expect(cell).toHaveAttribute("data-release", /Earliest sliding maximum/);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(overflow).toBeLessThanOrEqual(1);
-    const tableDisplay = await page.locator(".compare-table").evaluate((element) => getComputedStyle(element).display);
+    const tableDisplay = await page
+      .locator(".compare-table")
+      .evaluate((element) => getComputedStyle(element).display);
     expect(tableDisplay).toBe("block");
   });
 });
 
 test.describe("exact release and current pages", () => {
-  test("shows release identity, actions, stable anchors and copyable agent context", async ({ page, context }) => {
+  test("shows release identity, actions, stable anchors and copyable agent context", async ({
+    page,
+    context,
+  }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/specs/sliding-argmax-deque/1.0.1/");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       "https://algspec.org/specs/sliding-argmax-deque/1.0.1/",
     );
-    await expect(page.getByRole("heading", { level: 1, name: /Earliest sliding maximum/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Download sliding-argmax-deque-1.0.1.toml" })).toHaveAttribute(
-      "href",
-      "/specs/sliding-argmax-deque-1.0.1.toml",
-    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Earliest sliding maximum/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Download sliding-argmax-deque-1.0.1.toml" }),
+    ).toHaveAttribute("href", "/specs/sliding-argmax-deque-1.0.1.toml");
     await expect(page.locator("#case-tie")).toContainText("[0, 1]");
     await expect(page.locator("#invariant-order")).toBeVisible();
     await expect(page.locator("#scenario-sensor")).toContainText("Analytical estimate");
     await expect(page.locator("#scenario-sensor")).toContainText("not measurements");
-    await expect(page.getByRole("link", { name: /Report a counterexample/ }).last()).toHaveAttribute(
+    await expect(
+      page.getByRole("link", { name: /Report a counterexample/ }).last(),
+    ).toHaveAttribute(
       "href",
       /\/contribute\/\?intent=counterexample&id=sliding-argmax-deque&version=1\.0\.1/,
     );
 
     const preview = page.locator("#agent-context-preview");
-    await expect(preview).toContainText("Exact TOML URL: https://algspec.org/specs/sliding-argmax-deque-1.0.1.toml");
+    await expect(preview).toContainText(
+      "Exact TOML URL: https://algspec.org/specs/sliding-argmax-deque-1.0.1.toml",
+    );
     await expect(preview).toContainText("SHA-256 of original TOML: fc98ee4b");
     const countText = await page.locator("#agent-context-count").textContent();
     expect(Number((countText ?? "").replaceAll(",", ""))).toBeGreaterThan(1000);
     await page.locator("#agent-context-mode").selectOption("short");
     await expect(preview).toContainText("Omitted in this short summary");
     await expect(preview).not.toContainText("## Contract");
-    const shortCount = Number(((await page.locator("#agent-context-count").textContent()) ?? "0").replaceAll(",", ""));
+    const shortCount = Number(
+      ((await page.locator("#agent-context-count").textContent()) ?? "0").replaceAll(",", ""),
+    );
     expect(shortCount).toBeLessThan(Number((countText ?? "").replaceAll(",", "")));
     await page.locator("#agent-context-instruction").check();
     await expect(preview).toContainText("Optional editor instruction");
     await page.locator("#agent-context-copy").click();
-    await expect(page.locator("#agent-context-feedback")).toContainText("Copied the previewed implementation context");
+    await expect(page.locator("#agent-context-feedback")).toContainText(
+      "Copied the previewed implementation context",
+    );
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toContain("Optional editor instruction");
     expect(copied).not.toContain("## Contract");
@@ -214,12 +245,16 @@ test.describe("exact release and current pages", () => {
       "/specs/sliding-argmax-deque/1.0.1/",
     );
     await expect(page.locator('a[href="/specs/sliding-argmax-deque.toml"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/specs/sliding-argmax-deque/1.0.0/"]').first()).toBeVisible();
+    await expect(
+      page.locator('a[href="/specs/sliding-argmax-deque/1.0.0/"]').first(),
+    ).toBeVisible();
   });
 
   test("format reference has stable field anchors and an edition selector", async ({ page }) => {
     await page.goto("/formats/1.1/");
-    await expect(page.getByRole("heading", { level: 1, name: "Algorithm Specification 1.1" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Algorithm Specification 1.1" }),
+    ).toBeVisible();
     await expect(page.locator("#format-edition")).toHaveValue("/formats/1.1/");
     for (const anchor of [
       "#field-spec-canonical-url",
@@ -233,24 +268,34 @@ test.describe("exact release and current pages", () => {
     ]) {
       await expect(page.locator(anchor)).toHaveCount(1);
     }
-    await expect(page.getByRole("link", { name: "Complete 1.1 standard (Markdown)" })).toHaveAttribute(
-      "href",
-      "/formats/1.1/standard.md",
-    );
+    await expect(
+      page.getByRole("link", { name: "Complete 1.1 standard (Markdown)" }),
+    ).toHaveAttribute("href", "/formats/1.1/standard.md");
   });
 });
 
 test.describe("contribute and authoring", () => {
-  test("prefills pinned release context, builds a preview locally and opens only short identifiers", async ({ page, context }) => {
+  test("prefills pinned release context, builds a preview locally and opens only short identifiers", async ({
+    page,
+    context,
+  }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/contribute/?intent=counterexample&id=sliding-argmax-deque&version=1.0.1&section=verification");
+    await page.goto(
+      "/contribute/?intent=counterexample&id=sliding-argmax-deque&version=1.0.1&section=verification",
+    );
     await expect(page.locator("#report-intent")).toHaveValue("counterexample");
     await expect(page.locator("#report-id")).toHaveValue("sliding-argmax-deque");
     await expect(page.locator("#report-version")).toHaveValue("1.0.1");
     await expect(page.locator("#report-format")).toHaveValue("1.1");
-    await expect(page.locator("#report-page")).toHaveValue("https://algspec.org/specs/sliding-argmax-deque/1.0.1/");
-    await expect(page.locator("#report-toml")).toHaveValue("https://algspec.org/specs/sliding-argmax-deque-1.0.1.toml");
-    await expect(page.locator("#report-digest")).toHaveValue("fc98ee4b60199a143316bf02bcef389941d3e1b0396235a3e5bc5c21d21e239d");
+    await expect(page.locator("#report-page")).toHaveValue(
+      "https://algspec.org/specs/sliding-argmax-deque/1.0.1/",
+    );
+    await expect(page.locator("#report-toml")).toHaveValue(
+      "https://algspec.org/specs/sliding-argmax-deque-1.0.1.toml",
+    );
+    await expect(page.locator("#report-digest")).toHaveValue(
+      "fc98ee4b60199a143316bf02bcef389941d3e1b0396235a3e5bc5c21d21e239d",
+    );
     await page.locator("#report-case").fill("tie");
     await page.locator("#report-expected").fill("[0,1]");
     await page.locator("#report-observed").fill("[1,1]");
@@ -280,12 +325,16 @@ test.describe("contribute and authoring", () => {
     await expect(page.locator("#report-id")).toHaveValue("");
   });
 
-  test("authoring derives identity, shows a diff before applying and labels preliminary checks", async ({ page }) => {
+  test("authoring derives identity, shows a diff before applying and labels preliminary checks", async ({
+    page,
+  }) => {
     await page.goto("/contribute/");
     await page.locator("#author-id").fill("fft-2");
     await page.locator("#author-version").fill("1.10.3");
     await expect(page.locator("#author-filename")).toHaveText("fft-2-1.10.3.toml");
-    await expect(page.locator("#author-canonical")).toHaveText("https://algspec.org/specs/fft-2-1.10.3.toml");
+    await expect(page.locator("#author-canonical")).toHaveText(
+      "https://algspec.org/specs/fft-2-1.10.3.toml",
+    );
     await expect(page.locator("#author-header")).toContainText('id = "fft-2"');
     await page.locator("#author-load-starter").click();
     await expect(page.locator("#author-draft")).toHaveValue(/your-algorithm-id/);
@@ -310,7 +359,9 @@ test.describe("contribute and authoring", () => {
 });
 
 test.describe("theme, storage and layout", () => {
-  test("applies system dark preference before paint, toggles, and survives navigation", async ({ browser }) => {
+  test("applies system dark preference before paint, toggles, and survives navigation", async ({
+    browser,
+  }) => {
     const context = await browser.newContext({ colorScheme: "dark" });
     const page = await context.newPage();
     await page.goto("/");
@@ -340,11 +391,22 @@ test.describe("theme, storage and layout", () => {
     expect(after).not.toBe(initial);
   });
 
-  test("has no page-level horizontal scroll at 320px and keeps landmarks and skip link", async ({ page }) => {
+  test("has no page-level horizontal scroll at 320px and keeps landmarks and skip link", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    for (const path of ["/", "/specs/", "/specs/sliding-argmax-deque/1.0.1/", "/formats/1.1/", "/contribute/", "/compare/"]) {
+    for (const path of [
+      "/",
+      "/specs/",
+      "/specs/sliding-argmax-deque/1.0.1/",
+      "/formats/1.1/",
+      "/contribute/",
+      "/compare/",
+    ]) {
       await page.goto(path);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
       expect(overflow, `${path} page-level horizontal overflow`).toBeLessThanOrEqual(1);
       await expect(page.locator("main#main-content")).toHaveCount(1);
       await expect(page.getByRole("link", { name: "Skip to main content" })).toHaveCount(1);
@@ -363,15 +425,21 @@ test.describe("theme, storage and layout", () => {
 });
 
 test.describe("HTTP delivery", () => {
-  test("serves immutable pinned TOML and no-store missing alias and real 404", async ({ request }) => {
+  test("serves immutable pinned TOML and no-store missing alias and real 404", async ({
+    request,
+  }) => {
     const pinned = await request.get("/specs/sliding-argmax-deque-1.0.1.toml");
     expect(pinned.status()).toBe(200);
     expect(pinned.headers()["content-type"]).toBe("application/toml");
-    expect(pinned.headers()["content-disposition"]).toBe('attachment; filename="sliding-argmax-deque-1.0.1.toml"');
-    expect(pinned.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
-    expect(createHash("sha256").update(await pinned.body()).digest("hex")).toBe(
-      "fc98ee4b60199a143316bf02bcef389941d3e1b0396235a3e5bc5c21d21e239d",
+    expect(pinned.headers()["content-disposition"]).toBe(
+      'attachment; filename="sliding-argmax-deque-1.0.1.toml"',
     );
+    expect(pinned.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
+    expect(
+      createHash("sha256")
+        .update(await pinned.body())
+        .digest("hex"),
+    ).toBe("fc98ee4b60199a143316bf02bcef389941d3e1b0396235a3e5bc5c21d21e239d");
     const alias = await request.get("/specs/sliding-argmax-deque.toml", { maxRedirects: 0 });
     expect(alias.status()).toBe(404);
     expect(alias.headers()["cache-control"]).toBe("no-store");
@@ -381,7 +449,9 @@ test.describe("HTTP delivery", () => {
     expect(await missing.text()).toContain("Page not found");
     const head = await request.head("/specs/sliding-argmax-deque-1.0.1.toml");
     expect(head.status()).toBe(200);
-    expect(head.headers()["content-disposition"]).toBe('attachment; filename="sliding-argmax-deque-1.0.1.toml"');
+    expect(head.headers()["content-disposition"]).toBe(
+      'attachment; filename="sliding-argmax-deque-1.0.1.toml"',
+    );
     expect(await head.body()).toHaveLength(0);
     expect(baseURL).toBe("http://127.0.0.1:4321");
   });
