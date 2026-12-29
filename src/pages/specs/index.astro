@@ -56,12 +56,12 @@ const otherId = "results-other";
 
   <div class="browse-layout" id="alphabetical-index">
     <aside class="filter-panel" aria-label="Filters and result count">
-      <div class="filter-summary">
+      <div>
         <p id="result-count" aria-live="polite"><strong>{records.length}</strong> catalog record{records.length === 1 ? "" : "s"}</p>
         <p class="small muted" id="filter-context">Alphabetical index; filters and search refine it.</p>
         <button id="clear-filters" class="button-quiet no-print" type="button">Reset filters</button>
       </div>
-      <details class="filter-disclosure disclosure" id="filter-disclosure" open>
+      <details class="disclosure" id="filter-disclosure" open>
         <summary>Filters</summary>
         <form id="filter-form" class="no-print" aria-label="Catalog filters">
           {
@@ -122,7 +122,7 @@ const otherId = "results-other";
   </div>
 
   <div id="compare-bar" class="compare-bar no-print" hidden>
-    <div class="app-layout-reading" style="max-width: 66rem; margin-inline: auto;">
+    <div style="max-width: 66rem; margin-inline: auto;">
       <p><strong><span id="compare-count">0</span> selected for comparison.</strong> Selections retain the exact release versions you chose.</p>
       <p class="form-actions">
         <a id="compare-link" class="button-primary" href="/compare/">Compare selected releases</a>

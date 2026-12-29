@@ -1,50 +1,82 @@
 ---
-// Explains AlgSpec's product, repository boundary and governing decisions for readers and contributors.
+// Explains why AlgSpec exists, how to use an entry and what its labels and funding mean.
 // Not responsible for editorial policy detail, licensing terms or contribution forms.
 // Reached from the footer.
 import ProseLayout from "@/layouts/ProseLayout.astro";
-import { snapshot } from "@/lib/snapshot.ts";
+import StatusBadge from "@/components/StatusBadge.astro";
 ---
 
 <ProseLayout
-  title="About AlgSpec"
-  description="AlgSpec publishes reproducible algorithm specifications, versioned original TOML bytes and an editorial catalog for selecting and comparing methods."
+  title="About AlgSpec — Design Patterns for the AI Age"
+  description="Why AlgSpec records the decisions behind an algorithm, how to use an entry, what its status labels mean and who pays for the work."
   canonicalPath="/about/"
 >
-  <h1>About AlgSpec</h1>
+  <h1>Why AlgSpec exists</h1>
   <p>
-    A visitor should be able to describe a problem, compare appropriate methods and download a specification they can identify months later.
-    If a test fails, the same file should tell them which release to report and where to find its original bytes.
+    A design pattern gives engineers a shared name for a solution. With a coding agent on the team, it helps to share
+    the decisions behind that name, too.
   </p>
   <p>
-    AlgSpec maintains two public repositories. <a href="https://github.com/algspec/specs">algspec/specs</a> owns the collection:
-    release TOML files, editorial catalog records, the format standard, templates, tests and the standalone validator.
-    <a href="https://github.com/algspec/website">algspec/website</a> owns presentation and the release pipeline. Authors can submit a
-    specification without installing frontend tools; designers can change a layout without touching published files; anyone can clone
-    the collection for offline use.
+    Ask for a sliding window maximum and two programmers can return the same values at different positions. One keeps
+    the first equal value. The other keeps the last. Either choice can make sense. If your application depends on the
+    position, everyone needs to know which choice you made.
   </p>
-  <h2>What a visitor can rely on</h2>
-  <ul>
-    <li>The <strong>format standard</strong> governs release identity. A release is a specific file.</li>
-    <li>An <strong>editorial recommendation</strong> is a separate catalog decision that can change without modifying any release file.</li>
-    <li><a href="/specs/">Browse and current pages</a> help find and compare methods. <a href="/formats/1.1/">Format 1.1</a> explains every field.</li>
-    <li>Every published file identifies its algorithm ID, release version, format documentation URL and exact download URL.</li>
-    <li>Reading and reuse require no registration. GitHub contribution requires a GitHub account, and a downloadable report draft plus an optional announced email route are provided.</li>
-  </ul>
-  <h2>Governing decisions</h2>
-  <ul>
-    <li><strong>Algorithm Specification 1.1 governs new content.</strong> One UTF-8 TOML file defines each release; HTML, Markdown, indexes and fixtures are generated from it.</li>
-    <li><strong>Editorial claims stay visible.</strong> Release, status, evidence basis, limitations and origin appear at the point of use.</li>
-    <li><strong>No inflated catalog.</strong> Promoted examples are real. Unreviewed generated entries are never added to suggest scale.</li>
-    <li><strong>Humans and tools consume the same release.</strong> The site offers readable pages and a stable <a href="/data/v1/catalog.json">machine catalog API</a>.</li>
-    <li><strong>Deferred:</strong> user profiles, voting, comments, hosted code execution, a package manager, a chatbot, a private registry and real-time collaborative editing.</li>
-  </ul>
-  <h2>Current collection</h2>
   <p>
-    This build contains {snapshot.catalog.length} catalog records and {snapshot.releases.length} release files. Every release is labeled with
-    its actual status; draft previews are not recommendations. The editorial workflow is designed to earn evidence through independent
-    reproduction and verified contributions rather than download counts.
+    An AlgSpec records those decisions once. You can use it to choose a method, implement it in your language, brief a
+    coding agent or review code you already have. A colleague working in another language can use the same cases to
+    check that your implementations agree.
   </p>
-  <p class="small muted">Site snapshot: specs commit <code>{snapshot.specsCommit}</code>, snapshot schema {snapshot.schemaVersion}, catalog API {snapshot.apiVersion}, format edition {snapshot.format.edition}.</p>
-  <p class="small"><a href="/editorial-policy/">Editorial policy</a> · <a href="/corrections/">Corrections</a> · <a href="/licensing/">Licensing</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Contact</a></p>
+
+  <h2>How to use an entry</h2>
+  <p>
+    Start with the tradeoffs. If an existing library already fits, use it. If you need a custom implementation, save
+    the versioned specification with your project. Ask your agent to explain any conflicts with your requirements,
+    implement the method and report which checks it ran. Try a case of your own, too.
+  </p>
+
+  <h2>What do the labels mean?</h2>
+  <dl class="definition-list status-definitions">
+    <dt><StatusBadge status="draft" /></dt>
+    <dd>Still being developed. Published for discovery and testing, never as a recommendation.</dd>
+    <dt><StatusBadge status="reviewed" /></dt>
+    <dd>Has passed independent editorial review.</dd>
+    <dt><StatusBadge status="reproduced" /></dt>
+    <dd>
+      Also has two documented implementations covering all required checks, including at least one independent
+      reproduction.
+    </dd>
+    <dt><StatusBadge status="withdrawn" /></dt>
+    <dd>Remains available for reference. Read its notice before using it.</dd>
+  </dl>
+  <p>
+    Passing published checks gives you evidence about the cases covered. Your workload may expose other problems. If
+    a case fails, send the release, a small input, what you expected and what happened — see <a href="/contribute/?intent=counterexample#report-form">report a counterexample</a>.
+  </p>
+  <p>
+    Catalog review is separate from optional experiments involving specific models. An experiment result does not
+    change a release&rsquo;s status.
+  </p>
+
+  <h2>Who pays for the work?</h2>
+  <p>
+    The catalog is free to read and download. Organizations can fund a new specification or a substantial update. We
+    identify funded work and retain control over technical conclusions, review status and corrections. Anyone can
+    report a mistake for free. To propose funding an entry or update, start with the <a href="/contact/">contact page</a>.
+  </p>
+
+  <h2>Who started AlgSpec?</h2>
+  <p>
+    I&rsquo;m <a href="https://fastcodeguru.org/about/">Carlos Reyes</a>, an independent software engineer. I created
+    AlgSpec to make the decisions behind an implementation easier to share and check. At Fast Code Guru I write about
+    how I use AI in engineering and what I learn when I test the results.
+  </p>
+  <p>
+    The full <a href="/editorial-policy/">review policy</a>, <a href="/formats/1.1/">format documentation</a> and <a href="/specs/">release history</a> are one click away.
+  </p>
+
+  <div class="release-action-row">
+    <a class="button-primary" href="/specs/">Explore a specification</a>
+    <a class="button-secondary" href="/contribute/?intent=counterexample#report-form">Contribute a case</a>
+    <a class="button-secondary" href="/contact/">Sponsor an entry</a>
+  </div>
 </ProseLayout>

@@ -97,8 +97,7 @@ const toc = [
         </table>
       </div>
       <p class="small">
-        Versioned downloads use <code>Content-Disposition: attachment; filename="&lt;id&gt;-&lt;version&gt;.toml"</code> and
-        <code>Cache-Control: public, max-age=31536000, immutable</code>. Rolling redirects and missing-recommendation responses use <code>no-store</code>.
+        Versioned downloads use <code>Content-Disposition: attachment; filename="&lt;id&gt;-&lt;version&gt;.toml"</code> and <code>Cache-Control: public, max-age=31536000, immutable</code>. Rolling redirects and missing-recommendation responses use <code>no-store</code>.
         Unknown paths return a real 404, not an app-shell fallback.
       </p>
     </section>
@@ -121,10 +120,8 @@ const toc = [
     <pre tabindex="0" aria-label="Validator command"><code>pnpm install --frozen-lockfile
 node validator/cli.js validate .</code></pre>
     <p>
-      The website build runs the same CLI before Astro, loads the typed snapshot, renders pages and copies original TOML bytes into the
-      <code>/specs/</code> namespace. Machine exports are versioned independently of the format:
-      <a href="/data/v1/catalog.json"><code>/data/v1/catalog.json</code></a> and
-      <code>/data/v1/&lt;id&gt;/&lt;version&gt;.json</code>.
+      The website build runs the same CLI before Astro, loads the typed snapshot, renders pages and copies original TOML bytes into the <code>/specs/</code> namespace. Machine exports are versioned independently of the format:
+      <a href="/data/v1/catalog.json"><code>/data/v1/catalog.json</code></a> and <code>/data/v1/&lt;id&gt;/&lt;version&gt;.json</code>.
       TOML integers appear there as decimal strings, with JSON Pointer paths in <code>integerPointers</code>, so signed 64-bit values survive without precision loss.
       Fixture JSON strings remain unchanged. Always verify a digest against the original versioned TOML, not derived data.
     </p>

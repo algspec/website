@@ -27,10 +27,23 @@ test.describe("homepage", () => {
     await expect(page.locator('[data-result-id="sliding-argmax-deque"]')).toBeVisible();
   });
 
-  test("shows the verified tie demonstration and links to the exact case", async ({ page }) => {
+  test("shows the worked tie example and links to the exact case", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("Correct output on the fixture: [0,1]")).toBeVisible();
-    await expect(page.getByText("Broken variant: [1,1]")).toBeVisible();
+    await expect(page.getByText("Try a 30-second challenge")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Same input. Same maximums. Different positions." }),
+    ).toBeVisible();
+    await expect(page.locator("#worked-example")).toContainText("Keeps the earlier equal value");
+    await expect(page.locator("#worked-example")).toContainText("[0,1]");
+    await expect(page.locator("#worked-example")).toContainText("[1,1]");
+    await expect(page.locator("#worked-example")).toContainText(
+      "Draft — not independently reviewed",
+    );
+    await expect(page.getByRole("link", { name: "View the specification" })).toHaveAttribute(
+      "href",
+      "/specs/sliding-argmax-deque/1.0.1/",
+    );
+    await expect(page.getByRole("button", { name: "Copy this test case" })).toBeVisible();
     await expect(
       page.getByRole("link", { name: /sliding-argmax-deque@1\.0\.1, fixture tie/ }),
     ).toHaveAttribute("href", "/specs/sliding-argmax-deque/1.0.1/#case-tie");

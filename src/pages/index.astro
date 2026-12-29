@@ -1,5 +1,5 @@
 ---
-// Renders the AlgSpec homepage: search, live-catalog examples, the verified sliding-argmax tie demonstration and an editorial need.
+// Renders the AlgSpec homepage: search, a worked sliding-argmax comparison, live-catalog examples and an editorial need.
 // Not responsible for the full catalog index, release rendering or contribution form handling.
 // Reached from the wordmark and site root.
 import { Image } from "astro:assets";
@@ -21,6 +21,10 @@ const rotated = rotatedNeed(Math.floor(Date.now() / 86_400_000));
 const exampleHref = (query: string): string => `/specs/#q=${encodeURIComponent(query)}`;
 const recommendedCount = snapshot.catalog.filter((record) => record.recommendedVersion !== null).length;
 const recordCount = snapshot.catalog.length;
+const testCaseText =
+  fixture && demo.valid && demo.input
+    ? JSON.stringify({ id: fixture.id, input: demo.input, expected: demo.expected })
+    : (fixture?.input ?? "");
 const guideLinks = [
   { href: "/problems/approximate-membership/", title: "Choose an approximate membership method", detail: "Static vs mutable sets, deletion, false-positive cost and candidate verification." },
   { href: "/problems/sliding-argmax/", title: "Find the earliest maximum in every moving window", detail: "When a monotonic deque helps and why equal ties are easy to mishandle." },
@@ -28,13 +32,13 @@ const guideLinks = [
 ---
 
 <BaseLayout
-  title="AlgSpec — Give your coding agent an algorithm you can check"
-  description="Find an algorithm that fits, see where it can fail, and take the implementation steps and test cases into your project. Free, in any language, with or without AI."
+  title="AlgSpec — Design Patterns for the AI Age"
+  description="Find an algorithm that fits your problem, give the implementation steps to your coding agent or use them yourself, and check the result against the same examples and rules."
   canonicalPath="/"
   width="browse"
 >
   <section class="hero" aria-labelledby="hero-heading">
-    <div class="hero-copy">
+    <div>
       <p class="hero-eyebrow">Design Patterns for the AI Age</p>
       <h1 id="hero-heading" class="hero-title">Give your coding agent an algorithm you can check.</h1>
       <p class="hero-lede">
@@ -57,21 +61,88 @@ const guideLinks = [
       </p>
 
       <div class="release-action-row">
-        <a class="button-secondary" href="#challenge">Try a 30-second challenge</a>
+        <a class="button-secondary" href="#worked-example">Compare implementations</a>
       </div>
 
-      <ul class="hero-proof">
-        <li><strong>Use this when &mdash; and avoid it when.</strong> The conditions a method needs, in the open.</li>
-        <li><strong>Steps an agent can follow.</strong> Copy agent instructions and a versioned spec into any project.</li>
-        <li><strong>Cases that can prove it wrong.</strong> A tiny input where the obvious code returns the wrong answer.</li>
-      </ul>
     </div>
     <div class="hero-media">
       <Image src={heroImage} alt="An open book with a marble run flowing across its pages" width={1228} fetchpriority="high" />
     </div>
   </section>
 
+  <ul class="hero-proof">
+    <li><strong>Use this when &mdash; and avoid it when.</strong> The conditions a method needs, in the open.</li>
+    <li><strong>Steps an agent can follow.</strong> Copy agent instructions and a versioned spec into any project.</li>
+    <li><strong>Cases that can prove it wrong.</strong> A tiny input where the obvious code returns the wrong answer.</li>
+  </ul>
+
   <div class="reading-column">
+
+    <section id="worked-example" aria-labelledby="demo-heading">
+      <p class="hero-eyebrow">Worked example</p>
+      <h2 id="demo-heading" class="section-heading">Same input. Same maximums. Different positions.</h2>
+      <p>
+        Two implementations scan pairs of adjacent numbers in <code>[5, 5, 1]</code>. Both find the maximum values <code>[5, 5]</code>. Which positions should they return? The specification says to keep the earlier position on
+        a tie, counting from zero.
+      </p>
+      {
+        demo.valid && demo.expected && demo.buggy && (
+          <>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr><th scope="col">Implementation</th><th scope="col">Positions returned</th><th scope="col">Meets the tie rule?</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Keeps the earlier equal value</td><td><code>{JSON.stringify(demo.expected)}</code></td><td>Yes</td></tr>
+                  <tr><td>Replaces it with the later equal value</td><td><code>{JSON.stringify(demo.buggy)}</code></td><td>No</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The first pair contains two 5s. Removing the older 5 too soon loses position 0. A test that checks only
+              the values misses the bug.
+            </p>
+          </>
+        )
+      }
+      {
+        !demo.valid && (
+          <aside class="notice notice--warning" role="alert">
+            <h2>Demonstration flagged for editorial review</h2>
+            <p>{demo.message}</p>
+          </aside>
+        )
+      }
+      <p class="small muted">
+        These outputs illustrate two known choices. They say nothing about model performance.
+      </p>
+      {
+        slidingRelease && (
+          <p class="small">
+            From <a href={`${slidingRelease.releasePagePath}#case-tie`}>{slidingRelease.id}@{slidingRelease.version}, fixture <code>tie</code></a>
+            {" · "}<StatusBadge status={slidingRelease.status} effectiveStatus={slidingRelease.effectiveStatus} />
+          </p>
+        )
+      }
+      {slidingRelease && fixture && demo.valid && (
+        <>
+          <div class="release-action-row">
+            <a class="button-primary" href={slidingRelease.releasePagePath}>View the specification</a>
+            <button
+              class="button-secondary"
+              type="button"
+              data-copy-value={testCaseText}
+              data-copy-label="test case"
+              data-copy-feedback-target="worked-example-copy-feedback">Copy this test case</button>
+          </div>
+          <p id="worked-example-copy-feedback" class="copy-feedback" aria-live="polite" data-copy-feedback="worked-example-copy-feedback"></p>
+          <CaseBlock fixture={fixture} headingLevel="h3" compact />
+        </>
+      )}
+    </section>
+
+    <hr class="rule" />
 
     <section aria-labelledby="examples-heading">
       <h2 id="examples-heading" class="subsection-heading">Try a problem</h2>
@@ -94,82 +165,6 @@ const guideLinks = [
         The initial collection contains {recordCount} catalog record{recordCount === 1 ? "" : "s"} and {recommendedCount} current recommendation{recommendedCount === 1 ? "" : "s"}.
         Draft previews are explicitly labeled and remain separate from recommendations.
       </p>
-    </section>
-
-    <hr class="rule" />
-
-    <section id="challenge" aria-labelledby="demo-heading">
-      <h2 id="demo-heading" class="section-heading">Worked case: the tie that breaks a sliding maximum</h2>
-      <p>
-        For <code>[5, 5, 1]</code> with window width <code>2</code>, the earliest indices of the two window maxima are
-        <code>[0, 1]</code>. When the second <code>5</code> arrives, the front value is equal, not smaller. Removing equal values
-        from the back evicts index <code>0</code> too early and produces <code>[1, 1]</code>.
-      </p>
-      {
-        slidingRelease && (
-          <p class="small">
-            Read from <a href={`${slidingRelease.releasePagePath}#case-tie`}>{slidingRelease.id}@{slidingRelease.version}, fixture <code>tie</code></a>{" "}
-            · <StatusBadge status={slidingRelease.status} effectiveStatus={slidingRelease.effectiveStatus} />
-          </p>
-        )
-      }
-
-      {
-        demo.input && demo.expected && demo.computed && (
-          <figure>
-            <figcaption class="small muted">First window highlighted: indices 0 and 1 are the first complete width-2 window.</figcaption>
-            <div class="code-scroll" tabindex="0" role="region" aria-label="Worked sliding argmax tie example">
-              <table>
-                <thead>
-                  <tr><th scope="col">Index</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">Input value</th>
-                    {demo.input.x.map((value, index) => (
-                      <td style={index < demo.input!.k ? "background: var(--notice-background); font-weight: 700;" : undefined}>
-                        {value}{index < demo.input!.k ? " (first window)" : ""}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row">Correct earliest maximum</th>
-                    {demo.input.x.map((_, index) => (
-                      <td>{demo.expected!.includes(index) ? `chosen at ${index}` : "not emitted"}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row">Broken pop-equal variant</th>
-                    {demo.input.x.map((_, index) => (
-                      <td>{demo.buggy?.includes(index) ? `emitted ${index}` : "not emitted"}</td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </figure>
-        )
-      }
-
-      <p>
-        Relevant comparison at index <code>1</code>: incoming value <code>5</code> versus back value <code>5</code>.
-        The correct rule removes the back only when it is <strong>strictly below</strong> the incoming value, so both
-        <code>5</code>s remain. At index <code>2</code>, index <code>0</code> expires and index <code>1</code> is emitted.
-        The broken rule uses <code>≤</code>, removes index <code>0</code>, and cannot recover it.
-      </p>
-      <p class="small">
-        Correct output on the fixture: <code>{JSON.stringify(demo.expected)}</code>. Broken variant: <code>{JSON.stringify(demo.buggy)}</code>.
-        {fixture && <> Fixture input: <code>{fixture.input}</code>.</>}
-      </p>
-      {
-        !demo.valid && (
-          <aside class="notice notice--warning" role="alert">
-            <h2>Demonstration flagged for editorial review</h2>
-            <p>{demo.message}</p>
-          </aside>
-        )
-      }
-      {fixture && demo.valid && <CaseBlock fixture={fixture} headingLevel="h3" compact />}
     </section>
 
     <hr class="rule" />
@@ -199,6 +194,7 @@ const guideLinks = [
 </BaseLayout>
 
 <script>
+  import "@/scripts/copy.ts";
   const homeForm = document.querySelector<HTMLFormElement>("#home-search-form");
   const homeInput = document.querySelector<HTMLInputElement>("#home-search");
   homeForm?.addEventListener("submit", (event) => {
