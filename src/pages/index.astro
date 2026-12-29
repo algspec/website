@@ -2,8 +2,10 @@
 // Renders the AlgSpec homepage: search, live-catalog examples, the verified sliding-argmax tie demonstration and an editorial need.
 // Not responsible for the full catalog index, release rendering or contribution form handling.
 // Reached from the wordmark and site root.
+import { Image } from "astro:assets";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CaseBlock from "@/components/CaseBlock.astro";
+import heroImage from "@/assets/open-book-marble-run.png";
 import StatusBadge from "@/components/StatusBadge.astro";
 import { snapshot, getCatalog, selectedRelease } from "@/lib/snapshot.ts";
 import { HOME_EXAMPLES } from "@/lib/home-examples.ts";
@@ -26,23 +28,50 @@ const guideLinks = [
 ---
 
 <BaseLayout
-  title="AlgSpec — Find an algorithm"
-  description="Compare algorithms, download versioned specifications and test implementations. AlgSpec publishes reproducible release bytes, conditions and evidence."
+  title="AlgSpec — Give your coding agent an algorithm you can check"
+  description="Find an algorithm that fits, see where it can fail, and take the implementation steps and test cases into your project. Free, in any language, with or without AI."
   canonicalPath="/"
-  width="reading"
+  width="browse"
 >
-  <div class="reading-column">
-    <h1 class="page-heading">Find an algorithm</h1>
-    <p class="page-intro">Compare methods, download a specification and test your implementation.</p>
+  <section class="hero" aria-labelledby="hero-heading">
+    <div class="hero-copy">
+      <p class="hero-eyebrow">Design Patterns for the AI Age</p>
+      <h1 id="hero-heading" class="hero-title">Give your coding agent an algorithm you can check.</h1>
+      <p class="hero-lede">
+        Describe the problem you&rsquo;re solving. Find an algorithm that fits, see where it can fail, and take the
+        implementation steps and test cases into your project. Free, in any language, with or without AI.
+      </p>
+      <p>
+        Saying &ldquo;use a sliding window maximum&rdquo; can produce plausible code in seconds &mdash; and still leave
+        you and your agent disagreeing on ties. AlgSpec pins down the choices a name leaves open, so you, your agent
+        and your reviewer share the same definition of done.
+      </p>
 
-    <form id="home-search-form" class="search-form" action="/specs/" method="get" role="search">
-      <label class="sr-only" for="home-search">What are you trying to do?</label>
-      <input id="home-search" name="q" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
-      <button class="button-primary" type="submit">Search</button>
-    </form>
-    <p class="small muted">
-      Search runs locally in your browser. Without scripts, the form opens the complete alphabetical <a href="/specs/">Browse index</a>.
-    </p>
+      <form id="home-search-form" class="search-form" action="/specs/" method="get" role="search">
+        <label class="sr-only" for="home-search">What are you trying to do?</label>
+        <input id="home-search" name="q" type="search" placeholder="Describe the problem you&rsquo;re solving&hellip;" autocomplete="off" spellcheck="false" />
+        <button class="button-primary" type="submit">Find an algorithm</button>
+      </form>
+      <p class="small muted">
+        Search runs locally in your browser. Without scripts, the form opens the complete alphabetical <a href="/specs/">Browse index</a>.
+      </p>
+
+      <div class="release-action-row">
+        <a class="button-secondary" href="#challenge">Try a 30-second challenge</a>
+      </div>
+
+      <ul class="hero-proof">
+        <li><strong>Use this when &mdash; and avoid it when.</strong> The conditions a method needs, in the open.</li>
+        <li><strong>Steps an agent can follow.</strong> Copy agent instructions and a versioned spec into any project.</li>
+        <li><strong>Cases that can prove it wrong.</strong> A tiny input where the obvious code returns the wrong answer.</li>
+      </ul>
+    </div>
+    <div class="hero-media">
+      <Image src={heroImage} alt="An open book with a marble run flowing across its pages" width={1228} fetchpriority="high" />
+    </div>
+  </section>
+
+  <div class="reading-column">
 
     <section aria-labelledby="examples-heading">
       <h2 id="examples-heading" class="subsection-heading">Try a problem</h2>
@@ -69,7 +98,7 @@ const guideLinks = [
 
     <hr class="rule" />
 
-    <section aria-labelledby="demo-heading">
+    <section id="challenge" aria-labelledby="demo-heading">
       <h2 id="demo-heading" class="section-heading">Worked case: the tie that breaks a sliding maximum</h2>
       <p>
         For <code>[5, 5, 1]</code> with window width <code>2</code>, the earliest indices of the two window maxima are

@@ -10,12 +10,18 @@ const baseURL = "http://127.0.0.1:4321";
 test.describe("homepage", () => {
   test("states the product and navigates search to the local fragment", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Find an algorithm" })).toBeVisible();
     await expect(
-      page.getByText("Compare methods, download a specification and test your implementation."),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Give your coding agent an algorithm you can check.",
+      }),
+    ).toBeVisible();
+    await expect(page.getByText("with or without AI.")).toBeVisible();
+    await expect(
+      page.getByAltText("An open book with a marble run flowing across its pages"),
     ).toBeVisible();
     await page.getByLabel("What are you trying to do?").fill("sliding window maximum index");
-    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Find an algorithm" }).click();
     await expect(page).toHaveURL(/\/specs\/#q=sliding%20window%20maximum%20index/);
     await expect(page.locator("#catalog-search")).toHaveValue("sliding window maximum index");
     await expect(page.locator('[data-result-id="sliding-argmax-deque"]')).toBeVisible();
