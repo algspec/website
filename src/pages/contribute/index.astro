@@ -296,7 +296,7 @@ canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code><
       <li>Confirm you have the right to submit the material. Keep credit, citations and third-party provenance visible.</li>
       <li>Apply the same accountability to AI-assisted entries: identify what you independently checked.</li>
       <li>Do not change a published release file. Preserve earlier bytes and publish a correction as a new version; an editor updates the catalog separately.</li>
-      <li>Submit the file under <code>entries/&lt;id&gt;/&lt;id&gt;-&lt;version&gt;.toml</code> with provenance and contribution terms. A wrong URL inside the file is a validation error, not something deployment injects.</li>
+      <li>Stage new and updated TOML files under <code>contrib/&lt;id&gt;-&lt;version&gt;.toml</code> in the <code>algspec/specs</code> repository with provenance and contribution terms. Editors move accepted files to <code>entries/&lt;id&gt;/&lt;id&gt;-&lt;version&gt;.toml</code> during processing. A wrong URL inside the file is a validation error, not something deployment injects.</li>
       <li>Do not rename an approved artifact to inject fields. If a local draft has another name, save a correctly named copy here and keep the original available.</li>
     </ul>
   </section>
