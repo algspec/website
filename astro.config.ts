@@ -2,10 +2,11 @@
 // Not responsible for validating specs, copying downloads or promoting a deployment.
 // Loaded by Astro CLI for dev, check, build and preview.
 import { defineConfig } from "astro/config";
+import type { AstroIntegration } from "astro";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { extname, resolve, sep } from "node:path";
 
 interface ConfigRelease {
   effectiveStatus: string;
@@ -23,6 +24,45 @@ if (existsSync(snapshotPath)) {
   }
 }
 
+// Dev-only: generated artifacts (e.g. /data/v1/search-index.json) exist only under
+// build/generated until the build assembler copies them into staging, so the dev
+// server would 404 them and browser search would fall back to the static index.
+const generatedRoot = resolve(process.cwd(), "build", "generated");
+const devGeneratedPrefixes = ["data/", "specs/", "templates/", "formats/"];
+const devGeneratedTypes: Record<string, string> = {
+  ".json": "application/json; charset=utf-8",
+  ".jsonl": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".toml": "application/toml; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+};
+const generatedArtifactsDev: AstroIntegration = {
+  name: "algspec-generated-artifacts-dev",
+  hooks: {
+    "astro:server:setup": ({ server }) => {
+      server.middlewares.use((req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") return next();
+        let pathname: string;
+        try {
+          pathname = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname);
+        } catch {
+          return next();
+        }
+        const relative = pathname.replace(/^\/+/, "");
+        if (!devGeneratedPrefixes.some((prefix) => relative.startsWith(prefix))) return next();
+        const file = resolve(generatedRoot, relative);
+        if (file !== generatedRoot && !file.startsWith(generatedRoot + sep)) return next();
+        if (!existsSync(file) || !statSync(file).isFile()) return next();
+        res.writeHead(200, {
+          "Content-Type": devGeneratedTypes[extname(file)] ?? "application/octet-stream",
+          "Cache-Control": "no-cache",
+        });
+        res.end(req.method === "HEAD" ? undefined : readFileSync(file));
+      });
+    },
+  },
+};
+
 export default defineConfig({
   site: "https://algspec.org",
   output: "static",
@@ -33,6 +73,7 @@ export default defineConfig({
   },
   trailingSlash: "always",
   integrations: [
+    generatedArtifactsDev,
     sitemap({
       filter: (page) => {
         const path = new URL(page).pathname;
