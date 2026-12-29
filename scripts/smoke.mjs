@@ -116,6 +116,23 @@ async function main() {
     "Format reference content missing",
   );
 
+  const previousFormatPage = await request("/formats/1.0/");
+  record(
+    previousFormatPage.response.status === 200,
+    `/formats/1.0/ returned ${previousFormatPage.response.status}`,
+  );
+  record(
+    Buffer.from(previousFormatPage.bytes)
+      .toString("utf8")
+      .includes("Previous edition — superseded by 1.1"),
+    "Format 1.0 previous-edition label missing",
+  );
+  const previousStandard = await request("/formats/1.0/standard.md");
+  record(
+    previousStandard.response.status === 200,
+    `/formats/1.0/standard.md returned ${previousStandard.response.status}`,
+  );
+
   let headChecked = false;
   for (const release of snapshot.releases) {
     const pinned = await request(release.tomlPath);

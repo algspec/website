@@ -1,0 +1,48 @@
+---
+// Historical landing page for Algorithm Specification 1.0, superseded by 1.1.
+// Not responsible for rendering field tables or validating 1.0 submissions.
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import FormatEditionSelect from "@/components/FormatEditionSelect.astro";
+---
+
+<BaseLayout
+  title="AlgSpec format 1.0 — previous edition"
+  description="Previous edition of the Algorithm Specification format, superseded by 1.1. Read the complete 1.0 standard."
+  canonicalPath="/formats/1.0/"
+  width="reading"
+>
+  <div class="reading-column">
+    <p class="small">
+      <a href="/">Home</a> · <a href="/formats/">Format editions</a> ·
+      <a href="/formats/1.1/">Current format 1.1</a>
+    </p>
+    <h1 class="page-heading">Algorithm Specification 1.0</h1>
+    <p class="page-intro">
+      The previous edition of the AlgSpec interchange format. New releases declare
+      <code>format = "1.1"</code>; 1.0 is retained for historical reference.
+    </p>
+    <p class="small muted">Previous edition — superseded by 1.1.</p>
+    <div class="release-action-row no-print">
+      <label for="format-edition"><strong>Edition</strong></label>
+      <FormatEditionSelect selected="1.0" />
+      <a class="button-secondary" href="/formats/1.0/standard.md"
+        >Complete 1.0 standard (Markdown)</a
+      >
+      <a
+        class="button-secondary"
+        href="https://github.com/algspec/specs/tree/main/formats/1.0">Format files in specs</a
+      >
+    </div>
+    <p class="small muted">
+      The <a href="/formats/1.0/standard.md">complete 1.0 standard</a> is authoritative for
+      conformance with this edition.
+    </p>
+    <hr class="rule" />
+    <p>
+      Format 1.1 adds <code>spec.format_url</code> and <code>spec.canonical_url</code>, carries the
+      algorithm ID and release in download filenames, and retains the 1.0 meanings for behavior,
+      performance evidence, checks and reviews. See the
+      <a href="/formats/1.1/#section-migration">1.0 migration notes</a>.
+    </p>
+  </div>
+</BaseLayout>

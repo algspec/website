@@ -214,11 +214,13 @@ for (const release of snapshot.releases) {
 for (const template of ["starter.toml", "example.toml", "README.md"]) {
   copyArtifact(join(specsDir, "templates", template), `templates/${template}`, manifest);
 }
-copyArtifact(
-  join(specsDir, "formats", "1.1", "Algorithm-Specification-1.1.md"),
-  "formats/1.1/standard.md",
-  manifest,
-);
+for (const edition of ["1.0", "1.1"]) {
+  copyArtifact(
+    join(specsDir, "formats", edition, `Algorithm-Specification-${edition}.md`),
+    `formats/${edition}/standard.md`,
+    manifest,
+  );
+}
 for (const guide of readdirSync(join(specsDir, "guides")).filter((name) =>
   name.endsWith(".json"),
 )) {

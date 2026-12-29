@@ -256,6 +256,10 @@ test.describe("exact release and current pages", () => {
       page.getByRole("heading", { level: 1, name: "Algorithm Specification 1.1" }),
     ).toBeVisible();
     await expect(page.locator("#format-edition")).toHaveValue("/formats/1.1/");
+    await expect(page.locator("#format-edition option")).toHaveText([
+      "1.0 — previous edition",
+      "1.1 — current",
+    ]);
     for (const anchor of [
       "#field-spec-canonical-url",
       "#field-contract-inputs",
@@ -271,6 +275,31 @@ test.describe("exact release and current pages", () => {
     await expect(
       page.getByRole("link", { name: "Complete 1.1 standard (Markdown)" }),
     ).toHaveAttribute("href", "/formats/1.1/standard.md");
+  });
+
+  test("format 1.0 page is the previous edition and links to the complete standard", async ({
+    page,
+  }) => {
+    await page.goto("/formats/");
+    await expect(
+      page.getByRole("link", { name: "Algorithm Specification 1.0 — previous edition" }),
+    ).toHaveAttribute("href", "/formats/1.0/");
+    await page.goto("/formats/1.0/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Algorithm Specification 1.0" }),
+    ).toBeVisible();
+    await expect(page.getByText("Previous edition — superseded by 1.1")).toBeVisible();
+    await expect(page.locator("#format-edition")).toHaveValue("/formats/1.0/");
+    await expect(page.locator("#format-edition option")).toHaveText([
+      "1.0 — previous edition",
+      "1.1 — current",
+    ]);
+    await expect(
+      page.getByRole("link", { name: "Complete 1.0 standard (Markdown)" }),
+    ).toHaveAttribute("href", "/formats/1.0/standard.md");
+    const standard = await page.request.get("/formats/1.0/standard.md");
+    expect(standard.status()).toBe(200);
+    expect(await standard.text()).toContain("# Algorithm Specification 1.0");
   });
 });
 
@@ -451,6 +480,7 @@ test.describe("theme, storage and layout", () => {
       "/",
       "/specs/",
       "/specs/sliding-argmax-deque/1.0.1/",
+      "/formats/1.0/",
       "/formats/1.1/",
       "/contribute/",
       "/compare/",

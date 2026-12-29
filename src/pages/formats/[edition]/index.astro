@@ -4,6 +4,7 @@
 // Referenced from navigation, release identity and parameter links.
 import type { GetStaticPaths } from "astro";
 import ReferenceLayout from "@/layouts/ReferenceLayout.astro";
+import FormatEditionSelect from "@/components/FormatEditionSelect.astro";
 import { FORMAT_SECTIONS, FORMAT_ROUTE_SECTIONS, fieldAnchor } from "@/data/format-1.1.ts";
 
 export const getStaticPaths = (() => [
@@ -33,9 +34,7 @@ const toc = [
     </p>
     <div class="release-action-row no-print">
       <label for="format-edition"><strong>Edition</strong></label>
-      <select id="format-edition" aria-label="Format edition">
-        <option value="/formats/1.1/" selected>1.1 — current</option>
-      </select>
+      <FormatEditionSelect selected="1.1" />
       <a class="button-secondary" href="/formats/1.1/standard.md">Complete 1.1 standard (Markdown)</a>
       <a class="button-secondary" href="https://github.com/algspec/specs/tree/main/formats/1.1">Format files in specs</a>
     </div>
@@ -131,10 +130,3 @@ const toc = [
     <p class="small muted">Format edition 1.1 · Catalog API v1 · Snapshot schema 1. A layout change does not require a new TOML release and does not change any public release URL.</p>
   </section>
 </ReferenceLayout>
-
-<script>
-  const selector = document.querySelector<HTMLSelectElement>("#format-edition");
-  selector?.addEventListener("change", () => {
-    if (selector.value) window.location.href = selector.value;
-  });
-</script>

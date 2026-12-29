@@ -80,6 +80,7 @@ export function verifyBuild(input: {
   for (const path of [
     "index.html",
     "specs/index.html",
+    "formats/1.0/index.html",
     "formats/1.1/index.html",
     "compare/index.html",
     "contribute/index.html",
@@ -96,6 +97,7 @@ export function verifyBuild(input: {
     "data/v1/search-index.json",
     "templates/starter.toml",
     "templates/example.toml",
+    "formats/1.0/standard.md",
     "formats/1.1/standard.md",
   ]) {
     requireFile(staging, path, problems);
@@ -108,6 +110,7 @@ export function verifyBuild(input: {
   const canonicalChecks: Array<{ file: string; expectedPath: string }> = [
     { file: "index.html", expectedPath: "/" },
     { file: "specs/index.html", expectedPath: "/specs/" },
+    { file: "formats/1.0/index.html", expectedPath: "/formats/1.0/" },
     { file: "formats/1.1/index.html", expectedPath: "/formats/1.1/" },
     { file: "compare/index.html", expectedPath: "/compare/" },
     { file: "contribute/index.html", expectedPath: "/contribute/" },
