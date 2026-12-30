@@ -78,7 +78,7 @@
   font-size: 0.92rem;
 }
 
-.prose .table-wrapper {
+.table-wrapper {
   overflow-x: auto;
   max-width: 100%;
 }
