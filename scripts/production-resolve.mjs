@@ -92,8 +92,15 @@ async function resolve() {
 
   let skip = false;
   if (!force) {
-    const variable = await api(`/repos/${WEBSITE}/actions/variables/LAST_DEPLOYED_PAIR`);
-    const last = variable?.value ?? "";
+    let last = "";
+    try {
+      const variable = await api(`/repos/${WEBSITE}/actions/variables/LAST_DEPLOYED_PAIR`);
+      last = variable?.value ?? "";
+    } catch {
+      // The job token may lack permission to read repository variables (403).
+      // Treat the last deployed pair as unknown and rebuild rather than skip.
+      console.log("::warning::LAST_DEPLOYED_PAIR unreadable; treating as unset and rebuilding.");
+    }
     skip = last === `${websiteSha}:${specsSha}`;
   }
   output({
