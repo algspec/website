@@ -205,9 +205,16 @@ jobs:
       - name: Smoke test staging preview
         run: |
           set -euo pipefail
-          node bundle/website/scripts/smoke.mjs \
-            --base "${{ steps.staging.outputs.staging_url }}" \
-            --snapshot bundle/website/build/snapshot/snapshot.json | tee staging-smoke.log
+          for attempt in $(seq 1 12); do
+            if node bundle/website/scripts/smoke.mjs \
+              --base "${{ steps.staging.outputs.staging_url }}" \
+              --snapshot bundle/website/build/snapshot/snapshot.json | tee staging-smoke.log; then
+              break
+            fi
+            if [ "$attempt" = 12 ]; then exit 1; fi
+            echo "Staging smoke attempt $attempt failed; retrying in 10s (deployment propagation lag)."
+            sleep 10
+          done
 
       - name: Record staging-verified candidate before production upload
         env:
@@ -270,9 +277,16 @@ jobs:
         if: steps.heads.outputs.current == 'true'
         run: |
           set -euo pipefail
-          node bundle/website/scripts/smoke.mjs \
-            --base https://algspec.org \
-            --snapshot bundle/website/build/snapshot/snapshot.json | tee production-smoke.log
+          for attempt in $(seq 1 12); do
+            if node bundle/website/scripts/smoke.mjs \
+              --base https://algspec.org \
+              --snapshot bundle/website/build/snapshot/snapshot.json | tee production-smoke.log; then
+              break
+            fi
+            if [ "$attempt" = 12 ]; then exit 1; fi
+            echo "Production smoke attempt $attempt failed; retrying in 10s (deployment propagation lag)."
+            sleep 10
+          done
 
       - name: Record verified deployment and last deployed pair
         if: steps.heads.outputs.current == 'true'
