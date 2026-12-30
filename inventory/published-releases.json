@@ -10,6 +10,51 @@
       "publicPath": "/specs/binary-fuse-filter-1.0.0.toml",
       "sourcePath": "entries/binary-fuse-filter/binary-fuse-filter-1.0.0.toml"
     },
+    "bloom-filter@1.0.0": {
+      "id": "bloom-filter",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 17667,
+      "sha256": "1b0df5ff5ab7eab18b07ddee1926e6258ec56bde5f452bf63d9c2f66835a1eb5",
+      "publicPath": "/specs/bloom-filter-1.0.0.toml",
+      "sourcePath": "entries/bloom-filter/bloom-filter-1.0.0.toml"
+    },
+    "fast-content-defined-chunking@1.0.0": {
+      "id": "fast-content-defined-chunking",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 20647,
+      "sha256": "7bba06920777e2f98ed91ca0d26c84bd36db42e25b7804342f6bd1326d04d9c5",
+      "publicPath": "/specs/fast-content-defined-chunking-1.0.0.toml",
+      "sourcePath": "entries/fast-content-defined-chunking/fast-content-defined-chunking-1.0.0.toml"
+    },
+    "hierarchical-navigable-small-world@1.0.0": {
+      "id": "hierarchical-navigable-small-world",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 24636,
+      "sha256": "5d06ee1ce1009fca1179da4bbbfe514933074f93c7844bddbb49d71e60d58d5f",
+      "publicPath": "/specs/hierarchical-navigable-small-world-1.0.0.toml",
+      "sourcePath": "entries/hierarchical-navigable-small-world/hierarchical-navigable-small-world-1.0.0.toml"
+    },
+    "roaring-bitmaps@1.0.0": {
+      "id": "roaring-bitmaps",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 41901,
+      "sha256": "79edc4dae43512d31bced92a4462799b45587ceecc3fbe9ca9e3477fc59b91b6",
+      "publicPath": "/specs/roaring-bitmaps-1.0.0.toml",
+      "sourcePath": "entries/roaring-bitmaps/roaring-bitmaps-1.0.0.toml"
+    },
+    "simple-scalable-fifo@1.0.0": {
+      "id": "simple-scalable-fifo",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 28121,
+      "sha256": "0bcd828775717673963128ad7ccb099e705eae9bb0191baa695fe05b8cb6b2fa",
+      "publicPath": "/specs/simple-scalable-fifo-1.0.0.toml",
+      "sourcePath": "entries/simple-scalable-fifo/simple-scalable-fifo-1.0.0.toml"
+    },
     "sliding-argmax-deque@1.0.0": {
       "id": "sliding-argmax-deque",
       "version": "1.0.0",
