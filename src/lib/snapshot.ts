@@ -9,13 +9,14 @@ import type {
   Notice,
   ReleaseKeyParts,
   Snapshot,
+  TaskRecord,
   SnapshotRelease,
   SpecDocument,
 } from "./types.ts";
 
 const snapshotValue = rawSnapshot as unknown as Snapshot;
 
-if (snapshotValue.schemaVersion !== 1) {
+if (snapshotValue.schemaVersion !== 2) {
   throw new Error(`Unsupported snapshot schema version: ${String(snapshotValue.schemaVersion)}`);
 }
 
@@ -89,6 +90,43 @@ export function hasWithdrawal(release: SnapshotRelease): boolean {
 
 export function documentFor(release: SnapshotRelease): SpecDocument {
   return release.document;
+}
+
+export function snapshotId(): string {
+  return snapshot.snapshot;
+}
+
+export function taskFor(id: string): TaskRecord | null {
+  const canonical = snapshot.taskSynonyms[id] ?? id;
+  return snapshot.tasks.find((task) => task.id === canonical) ?? null;
+}
+
+export function taxonomyFor(dimension: string, key: string) {
+  const canonical = snapshot.taskSynonyms[key] ?? key;
+  return (
+    snapshot.taxonomy.terms.find(
+      (term) => term.dimension === dimension && term.key === canonical,
+    ) ?? null
+  );
+}
+
+export function capabilityDefinition(key: string) {
+  return snapshot.taxonomy.capabilities.find((item) => item.key === key) ?? null;
+}
+
+export function relationshipsFor(id: string, releaseVersion?: string) {
+  const outgoing = snapshot.relationships.filter((edge) => edge.from === id);
+  const incoming = snapshot.relationships.filter(
+    (edge) =>
+      edge.to === id &&
+      edge.to_version !== undefined &&
+      releaseVersion !== undefined &&
+      edge.to_version === releaseVersion,
+  );
+  const methodIncoming = snapshot.relationships.filter(
+    (edge) => edge.to === id && !edge.to_version,
+  );
+  return { outgoing, incoming, methodIncoming };
 }
 
 export function sourceRepositoryUrl(release: SnapshotRelease): string {

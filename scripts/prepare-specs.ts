@@ -9,16 +9,24 @@ import { fileURLToPath } from "node:url";
 import type { DevStatus, Snapshot } from "../src/lib/types.ts";
 import {
   buildCatalogApi,
+  buildCatalogChangeReport,
   buildCasesJsonl,
+  buildDiscoveryIndexes,
   buildHeaders,
   buildReleaseApi,
   buildSearchIndex,
   buildSpecMarkdown,
   buildWorkerScript,
+  curatedComparisons,
   headerRuleCount,
   HEADER_RULE_LIMIT,
   requiresWorker,
 } from "../src/lib/derive.ts";
+import {
+  buildComparisonManifest,
+  buildComparisonRecord,
+  comparisonMethodIds,
+} from "../src/lib/compare-data.ts";
 import { HOME_EXAMPLES } from "../src/lib/home-examples.ts";
 import { emptyFilters, searchRecords } from "../src/lib/search.ts";
 import { validateHomeDemo } from "../src/lib/home-demo.ts";
@@ -105,8 +113,18 @@ if (!existsSync(join(specsDir, "entries")) || !existsSync(join(specsDir, "catalo
 }
 
 const specsSha = gitRevision(specsDir, "ALGSPEC_SPECS_SHA");
+const websiteSha = gitRevision(websiteRoot, "ALGSPEC_WEBSITE_SHA");
 const validatorEntry = join(specsDir, "validator", "cli.js");
 const inventoryPath = join(websiteRoot, "inventory", "published-releases.json");
+let previousSnapshot: Snapshot | null = null;
+if (existsSync(snapshotPath)) {
+  try {
+    const candidate = JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot;
+    if (candidate?.schemaVersion === 2) previousSnapshot = candidate;
+  } catch {
+    previousSnapshot = null;
+  }
+}
 if (!existsSync(inventoryPath)) {
   fail("The trusted published inventory is missing; publication is halted.", [
     `Missing inventory: ${inventoryPath}`,
@@ -128,6 +146,8 @@ const validator = spawnSync(
     inventoryPath,
     "--specs-sha",
     specsSha,
+    "--website-sha",
+    websiteSha,
   ],
   {
     cwd: specsDir,
@@ -158,16 +178,15 @@ try {
   ]);
 }
 
-if (snapshot.schemaVersion !== 1) {
+if (snapshot.schemaVersion !== 2) {
   fail(`Unsupported snapshot schema version: ${String(snapshot.schemaVersion)}`, [
-    `Expected snapshot schema version 1, received ${String(snapshot.schemaVersion)}.`,
+    `Expected snapshot schema version 2, received ${String(snapshot.schemaVersion)}.`,
   ]);
 }
 
 rmSync(generatedRoot, { recursive: true, force: true });
 mkdirSync(generatedRoot, { recursive: true });
 const manifest: Array<{ path: string; sha256: string; bytes: number }> = [];
-const websiteSha = gitRevision(websiteRoot, "ALGSPEC_WEBSITE_SHA");
 
 const searchIndex = buildSearchIndex(snapshot);
 for (const example of HOME_EXAMPLES) {
@@ -207,6 +226,36 @@ for (const release of snapshot.releases) {
     writeArtifact(`specs/${release.id}/${release.version}/cases.jsonl`, cases, manifest);
 }
 
+const indexes = buildDiscoveryIndexes(snapshot);
+writeArtifact("catalog.json", `${JSON.stringify(indexes.catalog, null, 2)}\n`, manifest);
+writeArtifact(
+  "relationships.json",
+  `${JSON.stringify(indexes.relationships, null, 2)}\n`,
+  manifest,
+);
+writeArtifact("tasks.json", `${JSON.stringify(indexes.tasks, null, 2)}\n`, manifest);
+writeArtifact("taxonomy.json", `${JSON.stringify(indexes.taxonomy, null, 2)}\n`, manifest);
+
+const compareManifest = buildComparisonManifest(snapshot);
+writeArtifact(
+  "data/v1/compare-manifest.json",
+  `${JSON.stringify(compareManifest, null, 2)}\n`,
+  manifest,
+);
+for (const id of comparisonMethodIds(snapshot)) {
+  writeArtifact(
+    `data/v1/compare/${id}.json`,
+    `${JSON.stringify(buildComparisonRecord(snapshot, id), null, 2)}\n`,
+    manifest,
+  );
+}
+const curated = curatedComparisons(snapshot);
+writeArtifact(
+  "data/v1/curated-comparisons.json",
+  `${JSON.stringify({ snapshot: snapshot.snapshot, comparisons: curated }, null, 2)}\n`,
+  manifest,
+);
+
 for (const template of ["starter.toml", "example.toml", "README.md"]) {
   copyArtifact(join(specsDir, "templates", template), `templates/${template}`, manifest);
 }
@@ -217,6 +266,26 @@ for (const edition of ["1.0", "1.1"]) {
     manifest,
   );
 }
+copyArtifact(
+  join(specsDir, "formats", "1.2", "Algorithm-Specification-1.2.md"),
+  "formats/1.2/standard.md",
+  manifest,
+);
+copyArtifact(
+  join(specsDir, "formats", "1.2", "AlgSpec-Capabilities-1.0.0.md"),
+  "formats/1.2/capabilities.md",
+  manifest,
+);
+copyArtifact(
+  join(specsDir, "formats", "1.2", "AlgSpec-Capabilities-1.0.0.md"),
+  "formats/1.2/AlgSpec-Capabilities-1.0.0.md",
+  manifest,
+);
+copyArtifact(
+  join(specsDir, "formats", "1.2", "capabilities.json"),
+  "formats/1.2/capabilities.json",
+  manifest,
+);
 for (const guide of readdirSync(join(specsDir, "guides")).filter((name) =>
   name.endsWith(".json"),
 )) {
@@ -227,27 +296,44 @@ copyArtifact(join(specsDir, "needs", "open-tasks.json"), "needs/open-tasks.json"
 const useWorker = requiresWorker(snapshot);
 const headers = buildHeaders(snapshot, useWorker);
 writeArtifact("_headers", headers.content, manifest);
-if (useWorker) writeArtifact("_worker.js", buildWorkerScript(snapshot), manifest);
+if (useWorker) {
+  const workerScript = buildWorkerScript(snapshot);
+  writeArtifact("_worker.js", workerScript, manifest);
+}
 writeFileSync(
   join(buildRoot, "generated", "artifact-manifest.json"),
   `${JSON.stringify(
     {
+      snapshot: snapshot.snapshot,
       artifacts: manifest.sort((a, b) => a.path.localeCompare(b.path)),
       headerRuleCount: headers.ruleCount,
       staticHeaderRuleCount: headerRuleCount(snapshot),
       headerRuleLimit: HEADER_RULE_LIMIT,
       usesWorker: useWorker,
       hasRecommendation: snapshot.catalog.some((record) => record.aliasTarget !== null),
+      comparisonRecordCount: compareManifest.methods.length,
+      discoveryIndexes: ["catalog.json", "relationships.json", "tasks.json", "taxonomy.json"],
     },
     null,
     2,
   )}\n`,
 );
 
+const reportsDir = join(buildRoot, "reports");
+mkdirSync(reportsDir, { recursive: true });
+writeFileSync(
+  join(reportsDir, "discovery-report.json"),
+  `${JSON.stringify({ snapshot: snapshot.snapshot, reports: snapshot.reports }, null, 2)}\n`,
+);
+writeFileSync(
+  join(reportsDir, "catalog-change-report.json"),
+  `${JSON.stringify(buildCatalogChangeReport(previousSnapshot, snapshot), null, 2)}\n`,
+);
+
 writeStatus({ ok: true, updatedAt: new Date().toISOString(), diagnostics: [] });
 console.log(
-  `Prepared snapshot (${snapshot.releases.length} releases), search index (${searchIndex.records.length} records), and ${manifest.length} derived artifacts.`,
+  `Prepared snapshot (${snapshot.releases.length} releases), search index (${searchIndex.records.length} records), ${compareManifest.methods.length} comparison records and ${manifest.length} derived artifacts.`,
 );
 console.log(
-  `Static header rule count: ${headerRuleCount(snapshot)}/${HEADER_RULE_LIMIT}${useWorker ? " (using exact-lookup Pages Worker for TOML routes)" : ""}.`,
+  `Pages Worker: ${useWorker ? "enabled for current comparisons, task synonyms and exact TOML routes" : "disabled"}; header rules ${headers.ruleCount}/${HEADER_RULE_LIMIT}.`,
 );

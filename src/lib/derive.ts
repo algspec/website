@@ -7,7 +7,6 @@ import type {
   SearchRecord,
   Snapshot,
   SnapshotRelease,
-  SpecDocument,
 } from "./types.ts";
 
 export function evidenceBasis(release: SnapshotRelease): SearchRecord["evidenceBasis"] {
@@ -35,7 +34,9 @@ function selectedOrLatest(
 
 export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
   const records: SearchRecord[] = [];
-  for (const catalog of [...snapshot.catalog].sort((a, b) => a.id.localeCompare(b.id, "en"))) {
+  const compareIds = (left: string, right: string): number =>
+    left < right ? -1 : left > right ? 1 : 0;
+  for (const catalog of [...snapshot.catalog].sort((a, b) => compareIds(a.id, b.id))) {
     const { release, selected, latest } = selectedOrLatest(snapshot, catalog);
     const source = release ?? latest;
     if (!source) {
@@ -56,6 +57,9 @@ export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
         drawback: "Unspecified",
         domains: [],
         tasks: [],
+        resolvedTasks: [],
+        taskLabels: [],
+        taskPhrases: [],
         techniques: [],
         execution: [],
         properties: [],
@@ -67,14 +71,26 @@ export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
         tomlPath: null,
         aliasPath: catalog.aliasPath,
         license: "",
+        supersession: "unknown",
+        discoveryProblems: [],
+        searchTerms: [],
+        commonApplications: [],
+        selectionAdvice: "",
+        assessmentText: "",
+        capabilities: {},
         searchFields: {
           title: catalog.id,
           aliases: [],
           tasks: [],
+          taskPhrases: [],
+          problems: [],
+          searchTerms: [],
           techniques: [],
           domains: [],
           summary: "",
           applications: [],
+          selectionAdvice: "",
+          assessmentText: "",
         },
       });
       continue;
@@ -95,6 +111,48 @@ export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
       assessment.applications[0] ||
       "No selection condition specified.";
     const drawback = assessment.drawbacks[0] || "Unspecified";
+    const resolvedTasks = source.resolvedTasks ?? [
+      ...new Set(classification.tasks.map((task) => snapshot.taskSynonyms[task] ?? task)),
+    ];
+    const taskRecords = resolvedTasks
+      .map(
+        (taskId) =>
+          snapshot.tasks.find((task) => task.id === taskId) ??
+          snapshot.taxonomy.terms.find((term) => term.dimension === "task" && term.key === taskId),
+      )
+      .filter((item): item is NonNullable<typeof item> => item !== undefined);
+    const taskLabels = taskRecords.map((task) => task.label);
+    const taskPhrases = [
+      ...new Set(
+        taskRecords.flatMap((task) => [
+          ...(task.phrases ?? []),
+          ...("synonyms" in task ? (task.synonyms ?? []) : []),
+        ]),
+      ),
+    ];
+    const discoveryProblems = [...(doc.discovery?.problems ?? [])];
+    const searchTerms = [
+      ...new Set([
+        ...(doc.discovery?.search_terms ?? []),
+        ...snapshot.taxonomy.capabilities
+          .filter((item) => Object.hasOwn(doc.capabilities ?? {}, item.key))
+          .flatMap((item) => item.phrases ?? []),
+      ]),
+    ];
+    const commonApplications = [...(doc.discovery?.common_applications ?? [])];
+    const selectionAdvice = assessment.selection_advice ?? "";
+    const assessmentText = [
+      ...assessment.applications,
+      ...assessment.strengths,
+      ...assessment.drawbacks,
+      ...assessment.avoid,
+      ...assessment.failure_modes,
+      assessment.difficulty_reason,
+      assessment.portability ?? "",
+      assessment.maintenance ?? "",
+    ]
+      .filter((value) => typeof value === "string" && value.trim().length > 0)
+      .join(" ");
     records.push({
       id: catalog.id,
       title: source.title,
@@ -107,11 +165,14 @@ export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
       evidenceBasis: evidenceBasis(source),
       kind: classification.kind,
       summary: doc.spec.summary,
-      problem: doc.spec.summary,
+      problem: discoveryProblems[0] ?? doc.spec.summary,
       condition,
       drawback,
       domains: classification.domains,
       tasks: classification.tasks,
+      resolvedTasks,
+      taskLabels,
+      taskPhrases,
       techniques: classification.techniques,
       execution: classification.execution,
       properties: classification.properties,
@@ -123,14 +184,26 @@ export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
       tomlPath: release ? release.tomlPath : null,
       aliasPath: catalog.aliasPath,
       license: source.license,
+      supersession: assessment.supersession,
+      discoveryProblems,
+      searchTerms,
+      commonApplications,
+      selectionAdvice,
+      assessmentText,
+      capabilities: doc.capabilities ?? {},
       searchFields: {
         title: source.title,
         aliases: classification.aliases ?? [],
-        tasks: classification.tasks,
+        tasks: [...new Set([...classification.tasks, ...resolvedTasks, ...taskLabels])],
+        taskPhrases,
+        problems: discoveryProblems,
+        searchTerms: [...new Set([...searchTerms, ...(doc.discovery?.search_terms ?? [])])],
         techniques: classification.techniques,
         domains: classification.domains,
         summary: doc.spec.summary,
-        applications: assessment.applications,
+        applications: [...commonApplications, ...assessment.applications],
+        selectionAdvice,
+        assessmentText,
       },
     });
   }
@@ -139,7 +212,8 @@ export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
 
 export function buildSearchIndex(snapshot: Snapshot): SearchIndex {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    snapshot: snapshot.snapshot,
     specsCommit: snapshot.specsCommit,
     records: buildSearchRecords(snapshot),
   };
@@ -202,6 +276,9 @@ export function buildCatalogApi(
         aliases: doc?.classification.aliases ?? [],
         classification: doc?.classification ?? null,
         implementation: doc?.assessment.implementation ?? null,
+        difficulty: doc?.assessment.implementation ?? null,
+        discoveryMetadata: doc?.discovery ?? null,
+        capabilities: doc?.capabilities ?? null,
         selection: doc
           ? {
               supersession: doc.assessment.supersession,
@@ -226,6 +303,7 @@ export function buildCatalogApi(
   return {
     schemaVersion: 1,
     apiVersion: "v1",
+    snapshot: snapshot.snapshot,
     specsCommit: snapshot.specsCommit,
     websiteCommit,
     entries,
@@ -241,6 +319,7 @@ export function buildReleaseApi(
   return {
     schemaVersion: 1,
     apiVersion: "v1",
+    snapshot: snapshot.snapshot,
     specsCommit: snapshot.specsCommit,
     websiteCommit,
     release: {
@@ -258,6 +337,7 @@ export function buildReleaseApi(
       bytes: release.bytes,
       sha256: release.sha256,
       sourcePath: release.sourcePath,
+      resolvedTasks: release.resolvedTasks,
     },
     site: {
       recommended: catalog?.recommendedVersion === release.version,
@@ -316,7 +396,7 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   lines.push(`> ${doc.spec.summary}`, "");
   lines.push(`- Algorithm ID: \`${release.id}\``);
   lines.push(`- Release: \`${release.version}\``);
-  lines.push(`- Format: [${release.format}](${snapshot.format.url})`);
+  lines.push(`- Format: [${release.format}](${release.formatUrl || snapshot.format.url})`);
   lines.push(`- Status: ${release.status}; effective status: ${release.effectiveStatus}`);
   lines.push(`- Updated: ${release.updated}`);
   lines.push(`- License: ${release.license}`);
@@ -355,6 +435,20 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   if (doc.classification.aliases?.length)
     lines.push(`- Aliases: ${doc.classification.aliases.join("; ")}`);
   if (doc.classification.tags?.length) lines.push(`- Tags: ${doc.classification.tags.join(", ")}`);
+  if (doc.discovery) {
+    lines.push("", "### Discovery");
+    if (doc.discovery.problems?.length)
+      lines.push(`- Problems: ${doc.discovery.problems.join("; ")}`);
+    if (doc.discovery.search_terms?.length)
+      lines.push(`- Search terms: ${doc.discovery.search_terms.join("; ")}`);
+    if (doc.discovery.common_applications?.length)
+      lines.push(`- Common applications: ${doc.discovery.common_applications.join("; ")}`);
+  }
+  if (doc.capabilities && Object.keys(doc.capabilities).length > 0) {
+    lines.push("", "### Capabilities");
+    for (const [key, value] of Object.entries(doc.capabilities))
+      lines.push(`- ${key}: ${value ? "Yes" : "No"}`);
+  }
   lines.push("");
   lines.push("## Assessment", "");
   lines.push("### Applications", "", list(doc.assessment.applications));
@@ -545,6 +639,289 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   return lines.join("\n");
 }
 
+export interface DiscoveryIndexes {
+  catalog: Record<string, unknown>;
+  relationships: Record<string, unknown>;
+  tasks: Record<string, unknown>;
+  taxonomy: Record<string, unknown>;
+}
+
+function compareNumericVersions(left: string, right: string): number {
+  const a = left.split(".").map((part) => BigInt(part));
+  const b = right.split(".").map((part) => BigInt(part));
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const av = a[index] ?? 0n;
+    const bv = b[index] ?? 0n;
+    if (av !== bv) return av < bv ? -1 : 1;
+  }
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function ascii(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+export function buildDiscoveryIndexes(snapshot: Snapshot): DiscoveryIndexes {
+  const methodIds = [
+    ...new Set([
+      ...snapshot.catalog.map((record) => record.id),
+      ...snapshot.releases.map((r) => r.id),
+    ]),
+  ].sort(ascii);
+  const catalogItems = methodIds.map((id) => {
+    const catalog = snapshot.catalog.find((record) => record.id === id) ?? null;
+    const releases = snapshot.releases
+      .filter((release) => release.id === id)
+      .sort((left, right) => compareNumericVersions(left.version, right.version));
+    const recommended =
+      catalog?.recommendedVersion != null
+        ? (releases.find((release) => release.version === catalog.recommendedVersion) ?? null)
+        : null;
+    const titleSource = recommended ?? releases[releases.length - 1] ?? null;
+    const item: Record<string, unknown> = {
+      id,
+      title: titleSource?.title ?? id,
+      page: `/specs/${id}/`,
+      releases: releases.map((release) => ({
+        version: release.version,
+        format: release.format,
+        status: release.status,
+        withdrawn:
+          release.effectiveStatus === "withdrawn" ||
+          release.notices.some((notice) => notice.severity === "withdrawn"),
+        page: release.releasePagePath,
+        download: release.tomlPath,
+      })),
+    };
+    if (recommended) {
+      item.recommended = recommended.version;
+      item.summary = recommended.document.spec.summary;
+      item.classification = recommended.document.classification;
+      if (
+        recommended.document.discovery &&
+        Object.keys(recommended.document.discovery).length > 0
+      ) {
+        item.discovery = recommended.document.discovery;
+      }
+      if (
+        recommended.document.capabilities &&
+        Object.keys(recommended.document.capabilities).length > 0
+      ) {
+        item.capabilities = recommended.document.capabilities;
+      }
+    }
+    return item;
+  });
+
+  const relationshipItems = [...snapshot.relationships]
+    .sort(
+      (left, right) =>
+        ascii(left.from, right.from) ||
+        ascii(left.kind, right.kind) ||
+        ascii(left.to, right.to) ||
+        ascii(left.to_version ?? "", right.to_version ?? "") ||
+        ascii(left.origin, right.origin),
+    )
+    .map((edge) => {
+      const item: Record<string, unknown> = {
+        from: edge.from,
+        from_version: edge.from_version,
+        kind: edge.kind,
+        to: edge.to,
+        reason: edge.reason,
+        origin: edge.origin,
+      };
+      if (edge.to_version) item.to_version = edge.to_version;
+      if (edge.conditions) item.conditions = edge.conditions;
+      if (edge.sources) item.sources = [...edge.sources];
+      return item;
+    });
+
+  const taskItems = [...snapshot.tasks]
+    .sort((left, right) => ascii(left.id, right.id))
+    .map((task) => {
+      const item: Record<string, unknown> = {
+        id: task.id,
+        label: task.label,
+        page: `/tasks/${task.id}/`,
+        entries: [...task.entries].sort(ascii),
+        capabilities: [...task.capabilities].sort(ascii),
+        definition: task.definition,
+        synonyms: [...task.synonyms],
+        phrases: [...task.phrases],
+      };
+      if (task.provisional) item.provisional = true;
+      return item;
+    });
+
+  const taxonomyItems = [
+    ...snapshot.taxonomy.terms.map((term) => {
+      const item: Record<string, unknown> = {
+        dimension: term.dimension,
+        key: term.key,
+        label: term.label,
+        definition: term.definition,
+        synonyms: [...term.synonyms],
+        phrases: [...term.phrases],
+      };
+      if (term.provisional) item.provisional = true;
+      return item;
+    }),
+    ...snapshot.taxonomy.capabilities.map((capability) => ({
+      dimension: "capability",
+      key: capability.key,
+      label: capability.label,
+      definition: capability.definition,
+      synonyms: [...capability.synonyms],
+      phrases: [...capability.phrases],
+      tasks: [...(capability.tasks ?? [])].sort(ascii),
+    })),
+  ].sort(
+    (left, right) =>
+      ascii(String(left.dimension), String(right.dimension)) ||
+      ascii(String(left.key), String(right.key)),
+  );
+
+  return {
+    catalog: { schema: "1.0", snapshot: snapshot.snapshot, items: catalogItems },
+    relationships: {
+      schema: "1.0",
+      snapshot: snapshot.snapshot,
+      items: relationshipItems,
+    },
+    tasks: { schema: "1.0", snapshot: snapshot.snapshot, items: taskItems },
+    taxonomy: { schema: "1.0", snapshot: snapshot.snapshot, items: taxonomyItems },
+  };
+}
+
+export interface TaskCandidate {
+  release: SnapshotRelease;
+  recommendation: "recommended" | "preview" | "none";
+}
+
+export function selectedTaskCandidates(snapshot: Snapshot, taskId: string): TaskCandidate[] {
+  const canonical = snapshot.taskSynonyms[taskId] ?? taskId;
+  const candidates: TaskCandidate[] = [];
+  for (const catalog of snapshot.catalog) {
+    const release =
+      catalog.selectedVersion !== null
+        ? (snapshot.releases.find(
+            (item) => item.id === catalog.id && item.version === catalog.selectedVersion,
+          ) ?? null)
+        : null;
+    if (!release) continue;
+    const tasks = release.resolvedTasks ?? [];
+    if (!tasks.includes(canonical)) continue;
+    candidates.push({ release, recommendation: catalog.recommendation });
+  }
+  return candidates.sort(
+    (left, right) =>
+      (right.recommendation === "recommended" ? 1 : 0) -
+        (left.recommendation === "recommended" ? 1 : 0) || ascii(left.release.id, right.release.id),
+  );
+}
+
+export function curatedComparisons(snapshot: Snapshot): Array<{
+  taskId: string;
+  taskLabel: string;
+  ids: string[];
+  path: string;
+}> {
+  const result: Array<{ taskId: string; taskLabel: string; ids: string[]; path: string }> = [];
+  const seen = new Set<string>();
+  for (const task of [...snapshot.tasks].sort((left, right) => ascii(left.id, right.id))) {
+    const candidates = selectedTaskCandidates(snapshot, task.id);
+    if (candidates.length < 2) continue;
+    const chosen = candidates
+      .slice(0, 4)
+      .map((candidate) => candidate.release.id)
+      .sort(ascii);
+    const path = `/compare/${chosen.join("/")}/`;
+    if (seen.has(path)) continue;
+    seen.add(path);
+    result.push({ taskId: task.id, taskLabel: task.label, ids: chosen, path });
+  }
+  return result;
+}
+
+export function buildCatalogChangeReport(
+  previous: Snapshot | null,
+  current: Snapshot,
+): Record<string, unknown> {
+  const previousRecommendations = new Map(
+    (previous?.catalog ?? []).map((record) => [record.id, record.recommendedVersion]),
+  );
+  const currentRecommendations = new Map(
+    current.catalog.map((record) => [record.id, record.recommendedVersion]),
+  );
+  const recommendationChanges: Array<Record<string, unknown>> = [];
+  for (const id of [
+    ...new Set([...previousRecommendations.keys(), ...currentRecommendations.keys()]),
+  ].sort(ascii)) {
+    const before = previousRecommendations.get(id) ?? null;
+    const after = currentRecommendations.get(id) ?? null;
+    if (before !== after) recommendationChanges.push({ id, before, after });
+  }
+  const edgeKey = (edge: Snapshot["relationships"][number]): string =>
+    `${edge.from}@${edge.from_version}>${edge.kind}>${edge.to}${edge.to_version ? `@${edge.to_version}` : ""}:${edge.origin}`;
+  const previousEdges = new Set((previous?.relationships ?? []).map(edgeKey));
+  const currentEdges = new Set(current.relationships.map(edgeKey));
+  const addedEdges = [...currentEdges].filter((key) => !previousEdges.has(key)).sort(ascii);
+  const removedEdges = [...previousEdges].filter((key) => !currentEdges.has(key)).sort(ascii);
+  const taskKey = (task: Snapshot["tasks"][number]): string =>
+    `${task.id}:${task.entries.join(",")}`;
+  const previousTasks = new Map((previous?.tasks ?? []).map((task) => [task.id, task]));
+  const currentTasks = new Map(current.tasks.map((task) => [task.id, task]));
+  const taskChanges: Array<Record<string, unknown>> = [];
+  for (const id of [...new Set([...previousTasks.keys(), ...currentTasks.keys()])].sort(ascii)) {
+    const before = previousTasks.get(id);
+    const after = currentTasks.get(id);
+    if (!before && after) taskChanges.push({ task: id, change: "created", entries: after.entries });
+    else if (before && !after)
+      taskChanges.push({ task: id, change: "removed", entries: before.entries });
+    else if (before && after && taskKey(before) !== taskKey(after))
+      taskChanges.push({
+        task: id,
+        change: "membership",
+        before: before.entries,
+        after: after.entries,
+      });
+  }
+  const affectedPages = new Set<string>();
+  for (const change of recommendationChanges) {
+    const id = String(change.id);
+    affectedPages.add(`/specs/${id}/`);
+    affectedPages.add(`/specs/${id}.toml`);
+  }
+  for (const key of [...addedEdges, ...removedEdges]) {
+    const source = key.split("@")[0];
+    const rest = key.split(">");
+    const target = rest[2]?.split(":")[0]?.split("@")[0];
+    if (source) affectedPages.add(`/specs/${source}/`);
+    if (target) affectedPages.add(`/specs/${target}/`);
+  }
+  for (const change of taskChanges) affectedPages.add(`/tasks/${String(change.task)}/`);
+  const reports = current.reports;
+  return {
+    snapshot: current.snapshot,
+    previousSnapshot: previous?.snapshot ?? null,
+    specsCommit: current.specsCommit,
+    recommendationChanges,
+    addedEdges,
+    removedEdges,
+    taskChanges,
+    unresolvedNames: reports.unresolvedNames,
+    vocabularyRequests: reports.duplicateVocabularyProposals,
+    remainingHistoricalEntries: reports.historicalReleases,
+    methodsWithoutLinks: reports.methodsWithoutLinks,
+    stalePins: reports.stalePins,
+    withdrawnTargets: reports.withdrawnTargets,
+    unlinkedProseMatches: reports.unlinkedProseMatches,
+    missingExamples: reports.missingExamples,
+    affectedPages: [...affectedPages].sort(ascii),
+  };
+}
+
 const GLOBAL_HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -552,68 +929,418 @@ const GLOBAL_HEADERS = `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 `;
 
-// Static Pages rules can attach no-store to a missing alias 404, but redirects are evaluated before headers.
-// A recommendation therefore always uses the exact-lookup Worker so its 302 carries Cache-Control: no-store.
-export function buildHeaders(
-  snapshot: Snapshot,
-  useWorker: boolean,
-): { content: string; ruleCount: number } {
-  const lines: string[] = [GLOBAL_HEADERS.trimEnd()];
-  let ruleCount = 1;
-  if (!useWorker) {
-    for (const catalog of [...snapshot.catalog].sort((a, b) => a.id.localeCompare(b.id, "en"))) {
-      lines.push("");
-      lines.push(catalog.aliasPath);
-      lines.push("  Cache-Control: no-store");
-      ruleCount += 1;
-    }
-    for (const release of [...snapshot.releases].sort(
-      (a, b) =>
-        a.id.localeCompare(b.id, "en") ||
-        a.version.localeCompare(b.version, "en", { numeric: true }),
-    )) {
-      lines.push("");
-      lines.push(release.tomlPath);
-      lines.push(`  Content-Type: application/toml`);
-      lines.push(`  Content-Disposition: attachment; filename="${release.fileName}"`);
-      lines.push("  Cache-Control: public, max-age=31536000, immutable");
-      ruleCount += 1;
-    }
-  }
-  return { content: lines.join("\n") + "\n", ruleCount };
-}
-
 export const HEADER_RULE_LIMIT = 100;
 
+export function buildHeaders(
+  snapshot: Snapshot,
+  _useWorker = true,
+): { content: string; ruleCount: number } {
+  void snapshot;
+  return {
+    content: `${GLOBAL_HEADERS}
+`,
+    ruleCount: 1,
+  };
+}
+
 export function headerRuleCount(snapshot: Snapshot): number {
-  return snapshot.releases.length + snapshot.catalog.length + 1;
+  void snapshot;
+  return 1;
 }
 
 export function requiresWorker(snapshot: Snapshot): boolean {
-  return (
-    snapshot.catalog.some((catalog) => catalog.aliasTarget !== null) ||
-    headerRuleCount(snapshot) > HEADER_RULE_LIMIT
-  );
+  void snapshot;
+  return true;
 }
 
 export function buildWorkerScript(snapshot: Snapshot): string {
-  const aliases: Record<string, string> = {};
+  const aliases: Record<string, string | null> = {};
+  for (const catalog of snapshot.catalog) aliases[catalog.aliasPath] = catalog.aliasTarget;
   const pinned: Record<string, { fileName: string }> = {};
-  for (const catalog of snapshot.catalog) {
-    if (catalog.aliasTarget) aliases[catalog.aliasPath] = catalog.aliasTarget;
-  }
   for (const release of snapshot.releases) {
     pinned[release.tomlPath] = { fileName: release.fileName };
   }
+  const taskRedirects: Record<string, string> = {};
+  for (const [synonym, preferred] of Object.entries(snapshot.taskSynonyms)) {
+    taskRedirects[`/tasks/${synonym}/`] = `/tasks/${preferred}/`;
+  }
+  const methods = [
+    ...new Set([
+      ...snapshot.catalog.map((record) => record.id),
+      ...snapshot.releases.map((r) => r.id),
+    ]),
+  ].sort(ascii);
+  const taskLabels: Record<string, string> = {};
+  const taskPages: Record<string, string> = {};
+  for (const task of snapshot.tasks) {
+    taskLabels[task.id] = task.label;
+    taskPages[task.id] = `/tasks/${task.id}/`;
+  }
+  const capabilities: Record<string, { label: string; definition: string; tasks: string[] }> = {};
+  for (const item of snapshot.taxonomy.capabilities) {
+    capabilities[item.key] = {
+      label: item.label,
+      definition: item.definition,
+      tasks: item.tasks ?? [],
+    };
+  }
+  const data = {
+    snapshot: snapshot.snapshot,
+    aliases,
+    pinned,
+    taskRedirects,
+    methods,
+    taskLabels,
+    taskPages,
+    capabilities,
+  };
   return `// Generated by scripts/prepare-specs.ts from the validated snapshot. Do not edit.
-// Handles exact /specs/*.toml aliases and pinned release headers; other requests use the static asset binding.
-const ALIASES = new Map(Object.entries(${JSON.stringify(aliases)}));
-const PINNED = new Map(Object.entries(${JSON.stringify(pinned)}));
+// Serves exact TOML routes, task synonym redirects and current comparison routes; everything else uses static assets.
+const DATA = ${JSON.stringify(data)};
+const ALIASES = new Map(Object.entries(DATA.aliases));
+const PINNED = new Map(Object.entries(DATA.pinned));
+const TASK_REDIRECTS = new Map(Object.entries(DATA.taskRedirects));
+const METHOD_IDS = new Set(DATA.methods);
+const TASK_LABELS = DATA.taskLabels;
+const TASK_PAGES = DATA.taskPages;
+const CAPABILITIES = DATA.capabilities;
+const SNAPSHOT = DATA.snapshot;
+const CSS_HREF = "__COMPARE_CSS_HREF__";
+const ID_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
-function plain(status, message) {
+function esc(value) {
+  return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+function plain(status, message, extra = {}) {
   return new Response(message + "\\n", {
     status,
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...extra },
+  });
+}
+
+function page(title, description, canonicalPath, body, noindex = false) {
+  const canonical = "https://algspec.org" + canonicalPath;
+  return \`<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>\${esc(title)}</title>
+<meta name="description" content="\${esc(description)}">
+<link rel="canonical" href="\${esc(canonical)}">
+\${noindex ? '<meta name="robots" content="noindex">' : ""}
+<meta name="theme-color" content="#FDF5E6">
+<link rel="stylesheet" href="\${CSS_HREF}">
+<script>(function(){var t="light";try{var s=window.localStorage.getItem("theme");if(s==="light"||s==="dark")t=s;else if(window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";}catch(e){if(window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";}document.documentElement.setAttribute("data-theme",t);document.documentElement.classList.toggle("dark",t==="dark");})();</script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="site-header"><div class="site-header__inner app-layout">
+<a class="brand" href="/" aria-label="AlgSpec"><span>AlgSpec</span></a>
+<nav aria-label="Primary"><ul class="nav-list"><li><a class="nav-link" href="/specs/">Browse</a></li><li><a class="nav-link" href="/compare/" aria-current="page">Compare</a></li><li><a class="nav-link" href="/contribute/">Contribute</a></li><li><a class="nav-link" href="/formats/1.2/">Format</a></li><li><a class="nav-link" href="/specs/#search">Search</a></li></ul></nav>
+<button id="theme-btn" class="focus-outline nav-link" type="button" aria-label="Switch theme">Theme</button>
+</div></header>
+<main id="main-content" tabindex="-1" class="app-layout-compare">
+<div class="compare-intro"><p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a> · <a href="/tasks/">Browse by problem</a> · <a href="/compare/">Compare chooser</a></p></div>
+\${body}
+</main>
+<footer class="site-footer"><div class="app-layout"><nav aria-label="Footer"><ul class="footer-links"><li><a href="/about/">About</a></li><li><a href="/editorial-policy/">Editorial policy</a></li><li><a href="/corrections/">Corrections</a></li><li><a href="/contact/">Contact</a></li><li><a href="/licensing/">Licensing</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/rss.xml">Updates feed</a></li></ul></nav><p class="footer-note">Snapshot <code>\${esc(SNAPSHOT.slice(0, 12))}</code>.</p></div></footer>
+<script>(function(){var b=document.getElementById("theme-btn");if(!b)return;function r(){var d=document.documentElement.getAttribute("data-theme")==="dark";b.setAttribute("aria-pressed",d?"true":"false");b.textContent=d?"Light":"Dark";}b.addEventListener("click",function(){var next=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",next);document.documentElement.classList.toggle("dark",next==="dark");try{localStorage.setItem("theme",next);}catch(e){}r();});r();})();</script>
+</body></html>\`;
+}
+
+function list(items, empty = "Unspecified") {
+  if (!Array.isArray(items) || items.length === 0) return \`<p class="small muted">\${esc(empty)}</p>\`;
+  return "<ul class=\\"small\\">" + items.map((item) => "<li>" + esc(item) + "</li>").join("") + "</ul>";
+}
+
+function block(label, text, fallback = "Unspecified") {
+  if (!text) return \`<p class="small"><strong>\${esc(label)}:</strong> <span class="muted">\${esc(fallback)}</span></p>\`;
+  return \`<p class="small"><strong>\${esc(label)}:</strong> \${esc(text)}</p>\`;
+}
+
+function certainty(value) {
+  if (value === "unknown") return "Unknown — the history was not established";
+  if (value === "none-known") return "None known — investigated with no successor found";
+  if (value === "partial") return "Partial — newer method preferred for named workloads";
+  if (value === "general") return "General — newer method preferred across ordinary workloads";
+  return String(value ?? "Unspecified");
+}
+
+function stateLabel(state) {
+  if (state === "yes") return "Yes";
+  if (state === "no") return "No";
+  if (state === "unknown") return "Unknown";
+  if (state === "unavailable") return "Unavailable";
+  return "Inapplicable";
+}
+
+function renderColumnHead(column) {
+  const release = column.release;
+  const title = release
+    ? \`<a href="\${esc(release.releasePagePath)}">\${esc(column.title)}</a>\`
+    : esc(column.title);
+  let html = "<th scope=\\"col\\">" + title;
+  if (release) {
+    html += \`<span class="release-label">Version \${esc(release.version)} · \${esc(release.effectiveStatus)}</span>\`;
+    html += \`<span class="release-label">Status: \${esc(release.status)} · Updated \${esc(release.updated)}</span>\`;
+    html += \`<span class="release-label">Format \${esc(release.format)} · License \${esc(release.license)}</span>\`;
+    html += \`<span class="release-label"><a href="\${esc(release.releasePagePath)}">Exact release page</a> · <a href="\${esc(release.tomlPath)}">Download \${esc(release.id)}-\${esc(release.version)}.toml</a></span>\`;
+    if (Array.isArray(release.notices) && release.notices.length > 0) {
+      html += \`<span class="release-label">\${release.notices.map((n) => esc(n.severity.toUpperCase() + ": " + n.reason)).join(" ")}</span>\`;
+    }
+  } else {
+    html += \`<span class="release-label">No current recommendation</span>\`;
+    html += \`<span class="release-label">\${esc(column.unavailableReason || "Unavailable")}</span>\`;
+    html += \`<span class="release-label"><a href="\${esc(column.page)}">History and current status</a></span>\`;
+  }
+  return html + "</th>";
+}
+
+function cellSuitability(column) {
+  const release = column.release;
+  if (!release) return \`<p class="small muted">\${esc(column.unavailableReason || "No current recommendation.")}</p><p class="small"><a href="\${esc(column.page)}">Open current page and history</a></p>\`;
+  const doc = release.document;
+  const preconditions = doc.contract.preconditions;
+  return block("Problem", doc.spec.summary) + list(doc.assessment.applications) + block("Selection advice", doc.assessment.selection_advice) + block("Preconditions", Array.isArray(preconditions) ? preconditions.join(" ") : "");
+}
+
+function cellDisqualifying(column) {
+  const release = column.release;
+  if (!release) return '<p class="small muted">Unavailable</p>';
+  const a = release.document.assessment;
+  return block("Avoid when", a.avoid.join(" ")) + block("Drawbacks", a.drawbacks.join(" ")) + block("Failure modes", a.failure_modes.join(" "));
+}
+
+function cellGuarantees(column) {
+  const release = column.release;
+  if (!release) return '<p class="small muted">Unavailable</p>';
+  const c = release.document.contract;
+  let html = block("Outputs", c.outputs) + list(c.postconditions);
+  if (c.accuracy) html += block("Accuracy", c.accuracy);
+  if (c.randomness) html += block("Randomness", c.randomness);
+  if (c.concurrency) html += block("Concurrency", c.concurrency);
+  if (c.persistence) html += block("Persistence", c.persistence);
+  return html;
+}
+
+function cellImplementation(column) {
+  const release = column.release;
+  if (!release) return '<p class="small muted">Unavailable</p>';
+  const a = release.document.assessment;
+  return block("Difficulty", a.implementation) + block("Rationale", a.difficulty_reason);
+}
+
+function cellCosts(column) {
+  const release = column.release;
+  if (!release) return '<p class="small muted">Unavailable</p>';
+  const doc = release.document;
+  const costs = doc.costs || [];
+  if (costs.length === 0) return '<p class="small muted">Unspecified</p>';
+  let html = "";
+  for (const cost of costs) {
+    html += \`<p class="small"><strong>\${esc(cost.operation)}</strong></p><ul class="small">\`;
+    html += \`<li>Worst: \${esc(cost.worst)}</li><li>Typical: \${esc(cost.typical)}</li><li>Amortized: \${esc(cost.amortized || "Unspecified")}</li>\`;
+    if (cost.expected) html += \`<li>Expected: \${esc(cost.expected)}</li>\`;
+    if (cost.auxiliary) html += \`<li>Auxiliary space: \${esc(cost.auxiliary)}</li>\`;
+    if (cost.io) html += \`<li>I/O: \${esc(cost.io)}</li>\`;
+    html += "</ul>";
+  }
+  return html;
+}
+
+function cellBottlenecks(column) {
+  const release = column.release;
+  if (!release) return '<p class="small muted">Unavailable</p>';
+  const doc = release.document;
+  const scenarios = doc.performance || [];
+  if (scenarios.length === 0) return '<p class="small muted">Unspecified</p>';
+  let html = "";
+  for (const scenario of scenarios) {
+    html += \`<div class="scenario"><p class="small"><strong>\${esc(scenario.operation)} / \${esc(scenario.id)} — \${esc(scenario.basis)} basis</strong></p>\`;
+    html += block("Workload", scenario.workload) + block("Environment / hardware assumptions", scenario.environment) + block("Expectation", scenario.expectation) + block("Bottlenecks", scenario.bottlenecks.join(" ")) + block("Limitations", scenario.limitations);
+    if (scenario.protocol) html += block("Protocol", scenario.protocol);
+    if (scenario.runs !== undefined) html += block("Runs", String(scenario.runs));
+    if (scenario.date) html += block("Date", scenario.date);
+    if (scenario.implementation) html += block("Implementation", scenario.implementation);
+    const observations = scenario.basis === "judgment" ? [] : (doc.observations || []).filter((item) => item.scenario === scenario.id);
+    if (observations.length > 0) {
+      html += '<ul class="small">';
+      for (const ob of observations) {
+        const value = ob.statistic === "range" ? (ob.low + "–" + ob.high) : String(ob.value);
+        html += \`<li>\${esc(ob.metric)} (\${esc(ob.unit)}), \${esc(ob.statistic)}: \${esc(value)}; samples \${esc(ob.samples ?? "unspecified")}; scope \${esc(ob.scope)}</li>\`;
+      }
+      html += "</ul>";
+    }
+    html += "</div>";
+  }
+  return html;
+}
+
+function cellEvidence(column) {
+  const release = column.release;
+  if (!release) return '<p class="small muted">Unavailable</p>';
+  const doc = release.document;
+  let html = block("Embedded status", release.status) + block("Effective status", release.effectiveStatus);
+  if (Array.isArray(release.notices) && release.notices.length > 0) {
+    html += list(release.notices.map((notice) => notice.severity.toUpperCase() + ": " + notice.reason));
+  }
+  const reviews = doc.reviews || [];
+  if (reviews.length === 0) html += '<p class="small muted">No editorial or reproduction reviews recorded for this release.</p>';
+  else html += list(reviews.map((review) => review.kind + " by " + review.reviewer + " (" + review.date + "): " + review.result + (review.independent ? ", independent" : "") + ". " + review.report));
+  return html;
+}
+
+function cellMaintenance(column) {
+  const release = column.release;
+  if (!release) return '<p class="small muted">Unavailable</p>';
+  const doc = release.document;
+  return block("Maintenance", doc.assessment.maintenance || "Unspecified") + block("Maturity", doc.classification.maturity || "Unspecified") + block("Last updated", doc.spec.updated) + block("License", doc.spec.license) + block("Portability", doc.assessment.portability || "Unspecified");
+}
+
+function cellAlternatives(column) {
+  const release = column.release;
+  if (!release) return '<p class="small muted">Unavailable</p>';
+  const doc = release.document;
+  const relations = doc.relations || [];
+  let html = block("Supersession", certainty(doc.assessment.supersession));
+  if (relations.length === 0) html += '<p class="small muted">No related methods listed in this release.</p>';
+  else {
+    html += '<ul class="small">';
+    for (const relation of relations) {
+      const target = relation.entry ? \`<a href="/specs/\${esc(relation.entry)}\${relation.version ? "/" + esc(relation.version) : ""}/">\${esc(relation.target)}</a>\` : esc(relation.target);
+      html += \`<li><strong>\${esc(relation.kind)}:</strong> \${target}\${relation.version ? " (pinned " + esc(relation.version) + ")" : ""}. \${esc(relation.reason)}\${relation.conditions ? " Conditions: " + esc(relation.conditions) : ""}</li>\`;
+    }
+    html += "</ul>";
+  }
+  return html;
+}
+
+function taskGroups(columns) {
+  const taskIds = new Set();
+  for (const column of columns) {
+    if (!column.release) continue;
+    for (const task of column.release.resolvedTasks || []) taskIds.add(task);
+  }
+  return [...taskIds].sort();
+}
+
+function capabilityCell(column, taskId) {
+  if (!column.release) return '<p class="small muted">Unavailable</p>';
+  const solved = (column.release.resolvedTasks || []).includes(taskId);
+  const keys = Object.keys(CAPABILITIES).filter((key) => (CAPABILITIES[key].tasks || []).includes(taskId)).sort();
+  if (keys.length === 0) return '<p class="small muted">No registered capability for this task.</p>';
+  let html = "";
+  for (const key of keys) {
+    const state = solved ? ((column.capabilityStates || {})[taskId] || {})[key] || "unknown" : "inapplicable";
+    html += \`<p class="small"><a href="/formats/1.2/#capability-\${esc(key)}"><code>\${esc(key)}</code></a>: <strong>\${esc(stateLabel(state))}</strong></p>\`;
+  }
+  return html;
+}
+
+function renderComparison(columns, canonicalPath) {
+  const criteria = [
+    ["Suitability", cellSuitability],
+    ["Disqualifying conditions", cellDisqualifying],
+    ["Guarantees", cellGuarantees],
+    ["Implementation difficulty and rationale", cellImplementation],
+    ["Worst and amortized costs", cellCosts],
+    ["Practical bottlenecks and hardware assumptions", cellBottlenecks],
+    ["Evidence and notices", cellEvidence],
+    ["Maintenance, maturity and license", cellMaintenance],
+    ["Alternatives", cellAlternatives],
+  ];
+  const tasks = taskGroups(columns);
+  let rows = "";
+  for (const [label, render] of criteria) {
+    rows += \`<tr><th scope="row">\${esc(label)}</th>\`;
+    for (const column of columns) rows += \`<td data-release="\${esc(column.title)}">\${render(column)}</td>\`;
+    rows += "</tr>";
+    if (label === "Guarantees") {
+      for (const taskId of tasks) {
+        const taskLabel = TASK_LABELS[taskId] || taskId;
+        const taskPage = TASK_PAGES[taskId] || ("/tasks/" + taskId + "/");
+        rows += \`<tr><th scope="row">Capabilities — <a href="\${esc(taskPage)}">\${esc(taskLabel)}</a></th>\`;
+        for (const column of columns) rows += \`<td data-release="\${esc(column.title)}">\${capabilityCell(column, taskId)}</td>\`;
+        rows += "</tr>";
+      }
+    }
+  }
+  let head = '<tr><th scope="col">Criterion</th>';
+  for (const column of columns) head += renderColumnHead(column);
+  head += "</tr>";
+  const allAvailable = columns.every((column) => column.release);
+  const exactQuery = allAvailable
+    ? "/compare/?" +
+      columns
+        .map((column, index) => "abcd"[index] + "=" + encodeURIComponent(column.id + "@" + column.release.version))
+        .join("&")
+    : "";
+  const shareActions = allAvailable
+    ? \`<a class="button-primary" href="\${esc(exactQuery)}">Compare these exact releases</a><a class="button-secondary" href="\${esc(canonicalPath)}">Current comparison permalink</a>\`
+    : \`<a class="button-secondary" href="\${esc(canonicalPath)}">Current comparison permalink</a><span class="small muted">An exact comparison is disabled until every column has a release version.</span>\`;
+  const body = \`<section aria-labelledby="comparison-heading">
+<h1 id="comparison-heading" class="page-heading">Compare current recommendations</h1>
+<p class="page-intro">This canonical comparison re-evaluates the selected method IDs against the active catalog snapshot. It does not freeze release versions; use an exact release comparison to preserve displayed versions.</p>
+<p class="small muted">Canonical path: <code>\${esc(canonicalPath)}</code> · Snapshot <code>\${esc(SNAPSHOT.slice(0, 12))}</code>. Performance figures remain grouped by scenario; no ranking or speedup ratio is inferred across unrelated measurements.</p>
+<div class="compare-table-wrap" tabindex="0" role="region" aria-label="Current comparison table"><table class="compare-table" data-columns="\${columns.length}"><caption class="sr-only">Comparison of \${esc(columns.map((c) => c.id).join(", "))}</caption><thead>\${head}</thead><tbody>\${rows}</tbody></table></div>
+<div class="release-action-row">\${shareActions}<a class="button-secondary" href="/compare/">Compare chooser</a><a class="button-secondary" href="/tasks/">Browse by problem</a></div>
+</section>\`;
+  return page(
+    "Compare current recommendations — AlgSpec",
+    "Compare two to four current AlgSpec recommendations by suitability, guarantees, capability states, costs, bottlenecks, evidence and alternatives.",
+    canonicalPath,
+    body,
+  );
+}
+
+async function readRecord(env, url, id) {
+  const target = new URL("/data/v1/compare/" + encodeURIComponent(id) + ".json", url.origin);
+  let response;
+  try {
+    response = await env.ASSETS.fetch(new Request(target.toString(), { headers: { Accept: "application/json" }, method: "GET" }));
+  } catch (error) {
+    return { error: "asset-fetch-failed" };
+  }
+  if (!response.ok) return { error: "missing-record", status: response.status };
+  let json;
+  try { json = await response.json(); } catch (error) { return { error: "malformed-record" }; }
+  if (!json || json.snapshot !== SNAPSHOT || json.id !== id || !json.column || json.column.id !== id) {
+    return { error: "snapshot-mismatch" };
+  }
+  return { column: json.column };
+}
+
+function parseCompare(pathname) {
+  if (!pathname.startsWith("/compare/") || pathname === "/compare/") return null;
+  const rest = pathname.slice("/compare/".length);
+  if (rest.endsWith("//")) return { invalid: true };
+  const trimmed = rest.endsWith("/") ? rest.slice(0, -1) : rest;
+  if (trimmed.length === 0) return { invalid: true };
+  const segments = trimmed.split("/");
+  if (segments.length < 2 || segments.length > 4) return { invalid: true };
+  if (segments.some((segment) => !ID_PATTERN.test(segment))) return { invalid: true };
+  if (new Set(segments).size !== segments.length) return { invalid: true };
+  if (!segments.every((id) => METHOD_IDS.has(id))) return { invalid: true };
+  const sorted = [...segments].sort();
+  const canonical = "/compare/" + sorted.join("/") + "/";
+  return { ids: sorted, canonical, redirect: pathname !== canonical };
+}
+
+function invalidComparison() {
+  const body = \`<section><h1 class="page-heading">Comparison not found</h1><p class="page-intro">A current comparison needs two to four distinct, known method IDs in one trailing-slash path. Unknown IDs, duplicates and invalid counts are not substituted.</p><ul class="task-list"><li><a href="/specs/">Browse and search specifications</a></li><li><a href="/tasks/">Browse by problem</a></li><li><a href="/compare/">Open the comparison chooser</a></li></ul></section>\`;
+  return new Response(page("Comparison not found — AlgSpec", "Invalid AlgSpec comparison selection.", "/compare/", body, true), {
+    status: 404,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+function unavailableComparison(detail) {
+  const body = \`<section><h1 class="page-heading">Comparison temporarily unavailable</h1><p class="page-intro">The catalog snapshot did not provide a consistent comparison record (\${esc(detail)}). No mixed-snapshot comparison was rendered. Retry shortly; the browser will revalidate on the next request.</p><ul class="task-list"><li><a href="/compare/">Open the comparison chooser</a></li><li><a href="/specs/">Browse specifications</a></li></ul></section>\`;
+  return new Response(page("Comparison temporarily unavailable — AlgSpec", "Retry the AlgSpec comparison.", "/compare/", body, true), {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "1" },
   });
 }
 
@@ -621,6 +1348,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const method = request.method || "GET";
+    if (TASK_REDIRECTS.has(path)) {
+      return new Response(null, { status: 302, headers: { Location: TASK_REDIRECTS.get(path), "Cache-Control": "no-store" } });
+    }
     if (ALIASES.has(path)) {
       const target = ALIASES.get(path);
       if (!target) return plain(404, "No current recommendation exists for this algorithm.");
@@ -634,35 +1365,38 @@ export default {
       headers.set("Content-Type", "application/toml");
       headers.set("Content-Disposition", 'attachment; filename="' + meta.fileName + '"');
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
-      return new Response(request.method === "HEAD" ? null : assetResponse.body, {
+      return new Response(method === "HEAD" ? null : assetResponse.body, {
         status: assetResponse.status,
         statusText: assetResponse.statusText,
         headers,
       });
     }
     if (path.startsWith("/specs/") && path.endsWith(".toml")) return plain(404, "No such specification download.");
+    if (path.startsWith("/compare/") && path !== "/compare/") {
+      if (method !== "GET" && method !== "HEAD") return plain(405, "Method not allowed.", { Allow: "GET, HEAD" });
+      const parsed = parseCompare(path);
+      if (!parsed) return env.ASSETS.fetch(request);
+      if (parsed.invalid) {
+        const response = invalidComparison();
+        return method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
+      }
+      if (parsed.redirect) {
+        return new Response(null, { status: 302, headers: { Location: parsed.canonical, "Cache-Control": "no-store" } });
+      }
+      const loaded = await Promise.all(parsed.ids.map((id) => readRecord(env, url, id)));
+      const failure = loaded.find((item) => item.error);
+      if (failure) {
+        const response = unavailableComparison(failure.error);
+        return method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
+      }
+      const html = renderComparison(loaded.map((item) => item.column), parsed.canonical);
+      return new Response(method === "HEAD" ? null : html, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "Content-Language": "en" },
+      });
+    }
     return env.ASSETS.fetch(request);
   },
 };
 `;
-}
-
-export function releaseHasCases(release: SnapshotRelease): boolean {
-  return (release.document.cases?.length ?? 0) > 0;
-}
-
-export function allDocumentIds(document: SpecDocument): string[] {
-  return [
-    "release-identity",
-    "notices",
-    "downloads",
-    "assessment",
-    "practical-performance",
-    "contract",
-    "method",
-    "verification",
-    "evidence",
-    "history",
-    "return-path",
-  ].filter((id) => !(id === "notices" && document.spec.status !== "withdrawn"));
 }

@@ -14,13 +14,13 @@ import FormatEditionSelect from "@/components/FormatEditionSelect.astro";
   <div class="reading-column">
     <p class="small">
       <a href="/">Home</a> · <a href="/formats/">Format editions</a> ·
-      <a href="/formats/1.1/">Current format 1.1</a>
+      <a href="/formats/1.2/">Current format 1.2</a>
     </p>
     <h1 class="page-heading">Algorithm Specification 1.0</h1>
     <p class="page-intro">
-      The previous edition of the AlgSpec interchange format. New releases declare <code>format = "1.1"</code>; 1.0 is retained for historical reference.
+      The previous edition of the AlgSpec interchange format. New releases declare <code>format = "1.2"</code>; 1.0 is retained for historical reference and its published bytes stay unchanged.
     </p>
-    <p class="small muted">Previous edition — superseded by 1.1.</p>
+    <p class="small muted">Previous edition — superseded by 1.2 (and 1.1).</p>
     <div class="release-action-row no-print">
       <label for="format-edition"><strong>Edition</strong></label>
       <FormatEditionSelect selected="1.0" />
@@ -38,9 +38,10 @@ import FormatEditionSelect from "@/components/FormatEditionSelect.astro";
     </p>
     <hr class="rule" />
     <p>
-      Format 1.1 adds <code>spec.format_url</code> and <code>spec.canonical_url</code>, carries the
-      algorithm ID and release in download filenames, and retains the 1.0 meanings for behavior,
-      performance evidence, checks and reviews. See the <a href="/formats/1.1/#section-migration">1.0 migration notes</a>.
+      Format 1.1 added <code>spec.format_url</code> and <code>spec.canonical_url</code> and versioned
+      download filenames. Format 1.2 adds discovery phrases, registered capabilities, twelve typed
+      relationships and machine-readable discovery indexes while retaining the behavior, performance
+      evidence, checks and review rules. See the <a href="/formats/1.2/#section-migration">migration notes</a>.
     </p>
   </div>
 </BaseLayout>

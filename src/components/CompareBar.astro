@@ -1,0 +1,15 @@
+---
+// Renders the shared comparison selection bar used on Browse and task candidate lists.
+// Not responsible for reading checkboxes, storing selections or resolving compare URLs.
+// Loaded whenever compare-select.ts is included.
+---
+<div id="compare-bar" class="compare-bar no-print" hidden>
+  <div style="max-width: 66rem; margin-inline: auto;">
+    <p><strong><span id="compare-count">0</span> selected for comparison.</strong> Selections retain the exact release versions you chose; up to four distinct methods can be compared.</p>
+    <p class="form-actions">
+      <a id="compare-link" class="button-primary" href="/compare/">Compare selected releases</a>
+      <button id="compare-clear" class="button-quiet" type="button">Clear selection</button>
+    </p>
+    <p id="compare-feedback" class="copy-feedback" aria-live="polite"></p>
+  </div>
+</div>

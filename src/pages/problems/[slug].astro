@@ -20,6 +20,7 @@ interface Guide {
   summary: string;
   sections: GuideSection[];
   entryIds: string[];
+  tasks?: string[];
 }
 
 export const getStaticPaths = (() => {
@@ -44,6 +45,14 @@ const items = guide.entryIds.map((id) => {
   const release = catalog ? selectedRelease(catalog) : null;
   return { id, catalog, release };
 });
+const guideTaskIds = [
+  ...new Set([
+    ...(guide.tasks ?? []),
+    ...items.flatMap((item) => item.release?.resolvedTasks ?? []),
+  ]),
+]
+  .map((id) => snapshot.tasks.find((task) => task.id === id) ?? null)
+  .filter((task): task is NonNullable<typeof task> => task !== null);
 ---
 
 <ProseLayout title={`${guide.title} — AlgSpec`} description={guide.summary} canonicalPath={canonicalPath}>
@@ -57,6 +66,18 @@ const items = guide.entryIds.map((id) => {
       <p>{section.body}</p>
     </section>
   ))}
+
+  {guideTaskIds.length > 0 && (
+    <section aria-labelledby="guide-tasks-heading">
+      <h2 id="guide-tasks-heading">Relevant selection criteria and task pages</h2>
+      <p class="small muted">Start with the task definition and registered capability questions, then inspect the pinned entries and examples below.</p>
+      <ul class="task-list">
+        {guideTaskIds.map((task) => (
+          <li><a href={`/tasks/${task.id}/`}>{task.label}</a> — <span class="small muted">{task.definition}</span></li>
+        ))}
+      </ul>
+    </section>
+  )}
 
   <h2>Relevant entries</h2>
   <p class="small muted">

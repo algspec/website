@@ -39,23 +39,40 @@ if (dataNode) {
   instruction?.addEventListener("change", refresh);
   refresh();
 
-  copyButton?.addEventListener("click", async () => {
-    const text = currentText();
+  async function copyContext(
+    text: string,
+    target: HTMLElement | null,
+    sourcePreview: HTMLElement | null,
+  ): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
-      if (feedback) feedback.textContent = "Copied the previewed implementation context.";
+      if (target) target.textContent = "Copied the previewed implementation context.";
     } catch {
-      if (preview) {
+      if (sourcePreview) {
         const range = document.createRange();
-        range.selectNodeContents(preview);
+        range.selectNodeContents(sourcePreview);
         const selection = window.getSelection();
         selection?.removeAllRanges();
         selection?.addRange(range);
       }
-      if (feedback) {
-        feedback.textContent =
+      if (target) {
+        target.textContent =
           "Clipboard access failed. The preview text is selected for manual copying; use the download link if the selection is lost.";
       }
     }
+  }
+
+  copyButton?.addEventListener("click", () => {
+    void copyContext(currentText(), feedback, preview);
   });
+
+  document
+    .querySelectorAll<HTMLButtonElement>("button[data-copy-agent-context]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const targetId = button.dataset.copyFeedbackTarget ?? "";
+        const target = targetId ? document.querySelector<HTMLElement>(`#${targetId}`) : feedback;
+        void copyContext(data.full, target, preview);
+      });
+    });
 }

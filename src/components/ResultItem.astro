@@ -27,6 +27,9 @@ const versionLabel = record.version ? `v${record.version}` : "No selected releas
     {record.recommendation === "recommended" && <span>Current recommendation</span>}
     {record.recommendation === "preview" && <span>Draft preview — not recommended</span>}
   </p>
+  {(record.supersession === "partial" || record.supersession === "general") && (
+    <p class="small muted">Supersession caveat: {record.supersession === "partial" ? "a newer method is preferred for named workloads" : "a newer method is preferred across ordinary target workloads"}.</p>
+  )}
   {record.effectiveStatus === "withdrawn" && (
     <p class="small"><strong>Withdrawn release:</strong> open the current page for the withdrawal notice, replacement advice and history. No replacement is substituted here.</p>
   )}

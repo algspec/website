@@ -6,5 +6,5 @@ import type { HomeExample } from "./types.ts";
 export const HOME_EXAMPLES: HomeExample[] = [
   { query: "track the first maximum in a moving window", expectId: "sliding-argmax-deque" },
   { query: "skip records that cannot contain a term", expectId: "vector-quotient-filter" },
-  { query: "approximate membership filter", expectId: "split-block-bloom-filter" },
+  { query: "avoid disk reads for absent keys", expectId: "split-block-bloom-filter" },
 ];

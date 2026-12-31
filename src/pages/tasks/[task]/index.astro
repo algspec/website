@@ -1,0 +1,380 @@
+---
+// Renders one problem-oriented task page with a plain-language question, verified example, capability filters, candidates, guides and comparisons.
+// Not responsible for catalog selection, validating TOML or widening a query silently.
+// Generated for preferred/provisional tasks and accepted synonym redirect pages.
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import type { GetStaticPaths } from "astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import CompareBar from "@/components/CompareBar.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+import { selectedTaskCandidates } from "@/lib/derive.ts";
+import { capabilityStateFor } from "@/lib/compare-data.ts";
+import type { CapabilityState, SnapshotRelease, TaskRecord } from "@/lib/types.ts";
+
+interface GuideSummary {
+  slug: string;
+  title: string;
+  entryIds: string[];
+  tasks?: string[];
+}
+
+function loadGuides(): GuideSummary[] {
+  const directory = join(process.cwd(), "build", "generated", "guides");
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => JSON.parse(readFileSync(join(directory, name), "utf8")) as GuideSummary)
+    .sort((left, right) => left.slug.localeCompare(right.slug, "en"));
+}
+
+export const getStaticPaths = (() => {
+  const canonical = snapshot.tasks.map((task) => ({
+    params: { task: task.id },
+    props: { task, redirectTo: null as string | null },
+  }));
+  const synonyms = Object.entries(snapshot.taskSynonyms).map(([synonym, preferred]) => ({
+    params: { task: synonym },
+    props: {
+      task: snapshot.tasks.find((item) => item.id === preferred) ?? null,
+      redirectTo: `/tasks/${preferred}/` as string | null,
+    },
+  }));
+  return [...canonical, ...synonyms];
+}) satisfies GetStaticPaths;
+
+interface Props {
+  task: TaskRecord | null;
+  redirectTo: string | null;
+}
+const { task, redirectTo } = Astro.props;
+const canonicalPath = redirectTo ?? `/tasks/${task?.id ?? ""}/`;
+
+const redirectHtml = redirectTo
+  ? `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Redirecting — AlgSpec</title><link rel="canonical" href="https://algspec.org${redirectTo}"><meta http-equiv="refresh" content="0; url=${redirectTo}"><meta name="robots" content="noindex"></head><body><p><a href="${redirectTo}">Open the preferred task page</a>.</p></body></html>`
+  : "";
+
+const taskId = task?.id ?? "";
+const guides = loadGuides();
+const candidates = task ? selectedTaskCandidates(snapshot, task.id) : [];
+const methodIds = new Set(candidates.map((item) => item.release.id));
+const recommended = candidates.filter((item) => item.recommendation === "recommended");
+const previews = candidates.filter((item) => item.recommendation === "preview");
+const capabilityItems = task
+  ? [...snapshot.taxonomy.capabilities]
+      .filter((item) => (item.tasks ?? []).includes(task.id))
+      .sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0))
+  : [];
+const allowedCapabilityKeys = capabilityItems.map((item) => item.key);
+
+const relatedTasks = task
+  ? snapshot.tasks
+      .filter((other) => other.id !== task.id)
+      .map((other) => {
+        const otherIds = new Set(selectedTaskCandidates(snapshot, other.id).map((item) => item.release.id));
+        const shared = [...methodIds].filter((id) => otherIds.has(id));
+        return { task: other, shared };
+      })
+      .filter((item) => item.shared.length > 0)
+      .sort((left, right) => right.shared.length - left.shared.length || left.task.id.localeCompare(right.task.id, "en"))
+      .slice(0, 6)
+  : [];
+const relevantGuides = guides.filter(
+  (guide) =>
+    (guide.tasks ?? []).includes(taskId) ||
+    guide.entryIds.some((id) => methodIds.has(id)),
+);
+const candidateKeys = candidates.map((item) => `${item.release.id}@${item.release.version}`);
+const previewGuide = guides.find((guide) => guide.entryIds.some((id) => methodIds.has(id)));
+
+function candidateCapabilityMap(release: SnapshotRelease): Record<string, CapabilityState> {
+  const result: Record<string, CapabilityState> = {};
+  for (const definition of capabilityItems) {
+    result[definition.key] = capabilityStateFor(
+      release.document.capabilities,
+      definition,
+      taskId,
+      release.resolvedTasks,
+    );
+  }
+  return result;
+}
+
+function exampleForTask() {
+  if (!task) return null;
+  if (task.example) return { text: task.example, release: null as SnapshotRelease | null, caseId: null as string | null };
+  for (const candidate of candidates) {
+    const fixture = candidate.release.document.cases?.[0];
+    if (fixture) {
+      return {
+        text: `From ${candidate.release.id}@${candidate.release.version}, case ${fixture.id}: input ${fixture.input}; ${fixture.error ? `error ${fixture.error}` : `expected ${fixture.expected}`}.`,
+        release: candidate.release,
+        caseId: fixture.id,
+      };
+    }
+  }
+  return null;
+}
+const example = exampleForTask();
+const comparisonIds = candidates.slice(0, 4).map((item) => item.release.id).sort();
+const comparisonHref = comparisonIds.length >= 2 ? `/compare/${comparisonIds.join("/")}/` : null;
+const anchorHref = (id: string, version: string): string => `/specs/${id}/${version}/`;
+
+// The page is generated statically; selected capability filters are read from the URL by task-filters.ts.
+const initialFilterNote = "Capability filters run in your browser from the URL query parameters.";
+---
+
+{
+  redirectTo ? (
+    <Fragment set:html={redirectHtml} />
+  ) : (
+    <BaseLayout
+      title={`${task?.label ?? "Task"} — AlgSpec`}
+      description={task?.definition ?? "Task page for AlgSpec."}
+      canonicalPath={canonicalPath}
+      width="reading"
+    >
+      <div class="reading-column">
+        <p class="small"><a href="/">Home</a> · <a href="/tasks/">Browse by problem</a> · <a href="/specs/">Browse specifications</a>
+          {previewGuide && <> · <a href={`/problems/${previewGuide.slug}/`}>{previewGuide.title}</a></>}
+        </p>
+        <h1 class="page-heading">{task?.question ? task.question : task?.label ?? taskId}</h1>
+        <p class="page-intro">{task?.definition}</p>
+        <p class="meta-line">
+          <span>Task ID: <code>{taskId}</code></span>
+          {task?.provisional && <span><strong>Pending definition notice:</strong> this task ID is registered provisionally pending editorial review.</span>}
+          <span><a href={`/formats/1.2/#section-discovery`}>Discovery and task definitions</a></span>
+        </p>
+        {task?.provisional && (
+          <aside class="notice notice--warning" role="note">
+            <h2>Pending definition</h2>
+            <p>This free task ID has no reviewed definition yet. Its raw ID is shown as the fallback label and the task page remains useful for discovery until an editor registers a definition.</p>
+          </aside>
+        )}
+        {task?.output && (
+          <section aria-labelledby="output-heading">
+            <h2 id="output-heading" class="section-heading">What a solution provides</h2>
+            <p>{task.output}</p>
+          </section>
+        )}
+        {example && (
+          <section aria-labelledby="example-heading">
+            <h2 id="example-heading" class="section-heading">Small example</h2>
+            <p>{example.text}</p>
+            {example.release && example.caseId && (
+              <p class="small"><a href={`${example.release.releasePagePath}#case-${example.caseId}`}>Open the exact fixture case on {example.release.id}@{example.release.version}</a> ({example.release.title}).</p>
+            )}
+            {!example.release && <p class="small muted">Curated editorial example from the task definition.</p>}
+          </section>
+        )}
+        {!example && (
+          <p class="small muted">No verified example is registered for this task yet. Missing examples are queued in the editorial discovery report for review.</p>
+        )}
+
+        <section id="capability-filters" aria-labelledby="filters-heading">
+          <h2 id="filters-heading" class="section-heading">Constraints and capability filters</h2>
+          <p class="small">
+            {task?.question ?? "Which conditions must a candidate satisfy?"} Every question below links to its registered capability definition.
+            Choose Any, Yes, No or Unknown; a missing claim is Unknown and never matches No. Registered task scope applies to each filter.
+          </p>
+          <noscript>
+            <div class="notice notice--warning" role="note">
+              <h2>Capability filters need JavaScript</h2>
+              <p>Scripts are disabled or unavailable. The complete unfiltered candidate list below remains available. Selected URL filters are not applied without scripts.</p>
+            </div>
+          </noscript>
+          <p class="notice" role="note">
+            Capability filters require JavaScript for URL filter application. The complete unfiltered candidate list below remains available without scripts; selected URL filters are indicated in the address bar and are not applied without scripts.
+          </p>
+          <form id="task-filter-form" class="no-print" aria-label="Task capability filters">
+            {capabilityItems.length === 0 && <p class="small muted">No capabilities are registered for this task.</p>}
+            {capabilityItems.map((definition) => (
+              <div class="field" data-cap-filter-row={definition.key}>
+                <label for={`cap-filter-${definition.key}`}>
+                  {definition.label ?? definition.key} — <code>{definition.key}</code>
+                </label>
+                <p class="small muted">{definition.definition} <a href={`/formats/1.2/#capability-${definition.key}`}>Registered definition</a>.</p>
+                <select id={`cap-filter-${definition.key}`} name={`cap.${definition.key}`} data-cap-filter={definition.key}>
+                  <option value="">Any</option>
+                  <option value="true">Yes — explicitly declared</option>
+                  <option value="false">No — explicitly denied</option>
+                  <option value="unknown">Unknown — omitted or not established</option>
+                </select>
+              </div>
+            ))}
+            <div class="form-actions">
+              <button id="task-filter-reset" class="button-quiet" type="button">Clear all capability filters</button>
+            </div>
+          </form>
+          <div id="task-filter-warnings" class="notice notice--warning" role="alert" hidden></div>
+          <div id="task-active-filters" class="active-filters" aria-label="Active capability filters"></div>
+          <p class="small muted" id="task-filter-note">{initialFilterNote}</p>
+        </section>
+
+        <section id="task-candidates" aria-labelledby="candidates-heading">
+          <div class="section-heading-row" style="margin-top:0; border-top:0;">
+            <h2 id="candidates-heading" class="section-heading" style="margin-top:0;">Methods for this task</h2>
+          </div>
+          <p id="task-result-count" aria-live="polite"><strong>{candidates.length}</strong> selected candidate{candidates.length === 1 ? "" : "s"}.</p>
+          <div id="task-zero-results" class="compare-empty" hidden>
+            <p><strong>No candidates satisfy every active constraint.</strong> Remove a specific filter below; the page never broadens your query silently.</p>
+            <div id="task-relax-actions" class="release-action-row"></div>
+          </div>
+          {candidates.length === 0 && (
+            <div class="notice" role="note">
+              <h2>No current recommended or preview method</h2>
+              <p>No release addresses this task in the active snapshot. See the <a href="/tasks/">task directory</a>, <a href="/specs/">alphabetical specifications</a> or <a href="/contribute/">contribute a proposal</a>. Previously published empty task pages remain readable with related links.</p>
+            </div>
+          )}
+
+          {recommended.length > 0 && (
+            <section data-task-group="recommended" aria-labelledby="task-recommended-heading">
+              <h3 id="task-recommended-heading" class="subsection-heading">Current recommendations</h3>
+              <ol class="result-list">
+                {recommended.map(({ release }) => {
+                  const capabilityMap = candidateCapabilityMap(release);
+                  return (
+                    <li class="result-item" data-task-candidate data-method-id={release.id} data-capabilities={JSON.stringify(capabilityMap)}>
+                      <h4 class="result-title"><a href={`${anchorHref(release.id, release.version)}`}>{release.title}</a></h4>
+                      <p class="meta-line">
+                        <span><strong>v{release.version}</strong></span>
+                        <span><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} /></span>
+                        <span>Current recommendation</span>
+                      </p>
+                      {(release.document.assessment.supersession === "partial" || release.document.assessment.supersession === "general") && (
+                        <p class="small muted">Supersession caveat: {release.document.assessment.supersession === "partial" ? "a newer method is preferred for named workloads" : "a newer method is preferred across ordinary target workloads"}.</p>
+                      )}
+                      <dl class="result-fields">
+                        <dt>Problem</dt><dd>{release.document.discovery?.problems?.[0] ?? release.document.spec.summary}</dd>
+                        <dt>Favored when</dt><dd>{release.document.assessment.selection_advice ?? release.document.assessment.applications[0] ?? "Unspecified"}</dd>
+                        <dt>Main drawback</dt><dd>{release.document.assessment.drawbacks[0] ?? "Unspecified"}</dd>
+                      </dl>
+                      <details class="disclosure">
+                        <summary>Aliases, matching phrases and task capabilities</summary>
+                        <p class="small"><strong>Aliases:</strong> {(release.document.classification.aliases ?? []).join("; ") || "None listed"}</p>
+                        <p class="small"><strong>Matching problems:</strong> {(release.document.discovery?.problems ?? []).join("; ") || "None listed"}</p>
+                        <p class="small"><strong>Matching search terms:</strong> {(release.document.discovery?.search_terms ?? []).join("; ") || "None listed"}</p>
+                        <ul class="small">
+                          {capabilityItems.map((definition) => (
+                            <li><a href={`/formats/1.2/#capability-${definition.key}`}><code>{definition.key}</code></a>: {capabilityMap[definition.key] === "yes" ? "Yes" : capabilityMap[definition.key] === "no" ? "No" : capabilityMap[definition.key] === "inapplicable" ? "Inapplicable" : "Unknown"}</li>
+                          ))}
+                        </ul>
+                      </details>
+                      <p class="small">
+                        <a href={`${release.releasePagePath}#evidence`}>Exact evidence</a> ·{" "}
+                        <a href={`${release.releasePagePath}#related-methods`}>Alternatives and related methods</a> ·{" "}
+                        <a href={`${release.releasePagePath}#downloads`}>Exact download</a> ·{" "}
+                        <a href={`/specs/${release.id}/`}>History</a>
+                      </p>
+                      <label class="compare-check">
+                        <input type="checkbox" data-compare-key={`${release.id}@${release.version}`} data-compare-label={`${release.title} ${release.version}`} />
+                        <span>Add <code>{release.id}@{release.version}</code> to comparison</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {previews.length > 0 && (
+            <section data-task-group="drafts" aria-labelledby="task-previews-heading">
+              <h3 id="task-previews-heading" class="subsection-heading">Draft previews</h3>
+              <p class="small muted">Drafts are not recommendations and have no accepted independent review. They are labeled and remain separate from recommendations.</p>
+              <ol class="result-list">
+                {previews.map(({ release }) => {
+                  const capabilityMap = candidateCapabilityMap(release);
+                  return (
+                    <li class="result-item" data-task-candidate data-method-id={release.id} data-capabilities={JSON.stringify(capabilityMap)}>
+                      <h4 class="result-title"><a href={`${anchorHref(release.id, release.version)}`}>{release.title}</a></h4>
+                      <p class="meta-line">
+                        <span><strong>v{release.version}</strong></span>
+                        <span><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} /></span>
+                        <span>Draft preview — not recommended</span>
+                      </p>
+                      {(release.document.assessment.supersession === "partial" || release.document.assessment.supersession === "general") && (
+                        <p class="small muted">Supersession caveat: {release.document.assessment.supersession === "partial" ? "a newer method is preferred for named workloads" : "a newer method is preferred across ordinary target workloads"}.</p>
+                      )}
+                      <dl class="result-fields">
+                        <dt>Problem</dt><dd>{release.document.discovery?.problems?.[0] ?? release.document.spec.summary}</dd>
+                        <dt>Favored when</dt><dd>{release.document.assessment.selection_advice ?? release.document.assessment.applications[0] ?? "Unspecified"}</dd>
+                        <dt>Main drawback</dt><dd>{release.document.assessment.drawbacks[0] ?? "Unspecified"}</dd>
+                      </dl>
+                      <details class="disclosure">
+                        <summary>Aliases, matching phrases and task capabilities</summary>
+                        <p class="small"><strong>Aliases:</strong> {(release.document.classification.aliases ?? []).join("; ") || "None listed"}</p>
+                        <p class="small"><strong>Matching problems:</strong> {(release.document.discovery?.problems ?? []).join("; ") || "None listed"}</p>
+                        <p class="small"><strong>Matching search terms:</strong> {(release.document.discovery?.search_terms ?? []).join("; ") || "None listed"}</p>
+                        <ul class="small">
+                          {capabilityItems.map((definition) => (
+                            <li><a href={`/formats/1.2/#capability-${definition.key}`}><code>{definition.key}</code></a>: {capabilityMap[definition.key] === "yes" ? "Yes" : capabilityMap[definition.key] === "no" ? "No" : capabilityMap[definition.key] === "inapplicable" ? "Inapplicable" : "Unknown"}</li>
+                          ))}
+                        </ul>
+                      </details>
+                      <p class="small">
+                        <a href={`${release.releasePagePath}#evidence`}>Exact evidence</a> ·{" "}
+                        <a href={`${release.releasePagePath}#related-methods`}>Alternatives and related methods</a> ·{" "}
+                        <a href={`${release.releasePagePath}#downloads`}>Exact download</a> ·{" "}
+                        <a href={`/specs/${release.id}/`}>History</a>
+                      </p>
+                      <label class="compare-check">
+                        <input type="checkbox" data-compare-key={`${release.id}@${release.version}`} data-compare-label={`${release.title} ${release.version}`} />
+                        <span>Add <code>{release.id}@{release.version}</code> to comparison</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {comparisonHref && (
+            <p class="small"><a href={comparisonHref}>Compare current candidates for this task</a> (canonical path follows current recommendations; use checkboxes to freeze a different selection).</p>
+          )}
+          <p class="small muted">Exact releases are pinned in the comparison selection. The current comparison path re-evaluates these method IDs on each visit.</p>
+        </section>
+
+        <section id="task-guides" aria-labelledby="guides-heading">
+          <h2 id="guides-heading" class="section-heading">Related guides and tasks</h2>
+          {relevantGuides.length === 0 ? (
+            <p class="small muted">No editorial problem guide is linked to this task yet. <a href="/contribute/">Suggest a guide or connection</a>.</p>
+          ) : (
+            <ul class="task-list">
+              {relevantGuides.map((guide) => (
+                <li><a href={`/problems/${guide.slug}/`}>{guide.title}</a></li>
+              ))}
+            </ul>
+          )}
+          {relatedTasks.length > 0 && (
+            <>
+              <h3 class="subsection-heading">Related tasks</h3>
+              <ul class="task-list">
+                {relatedTasks.map(({ task: other, shared }) => (
+                  <li>
+                    <a href={`/tasks/${other.id}/`}>{other.label}</a>{" "}
+                    <span class="small muted">shares {shared.length} selected method{shared.length === 1 ? "" : "s"}: {shared.join(", ")}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {task && task.synonyms.length > 0 && (
+            <p class="small muted">Accepted task ID synonyms redirect here: {task.synonyms.map((synonym) => <code>{synonym}</code>).reduce((prev, current) => <>{prev} {current}</>)}</p>
+          )}
+          <p class="small muted">
+            <a href={`/contribute/?intent=correction&id=${taskId}#report-form`}>Suggest a task or capability registration</a> ·
+            <a href={`https://github.com/algspec/specs/issues/new/choose`}>Open the specs issue tracker</a> ·
+            Snapshot <code>{snapshot.snapshot.slice(0, 12)}</code>
+          </p>
+        </section>
+      </div>
+      <CompareBar />
+      <script type="application/json" id="task-filter-context" set:html={JSON.stringify({ snapshot: snapshot.snapshot, keys: allowedCapabilityKeys, labels: Object.fromEntries(capabilityItems.map((item) => [item.key, item.label])), candidateKeys })} />
+      <script>
+        import "@/scripts/task-filters.ts";
+        import "@/scripts/compare-select.ts";
+      </script>
+    </BaseLayout>
+  )
+}

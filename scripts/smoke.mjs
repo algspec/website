@@ -106,14 +106,109 @@ async function main() {
     "Homepage content missing",
   );
 
-  const formatPage = await request("/formats/1.1/");
+  const formatPage = await request("/formats/1.2/");
   record(
     formatPage.response.status === 200,
-    `/formats/1.1/ returned ${formatPage.response.status}`,
+    `/formats/1.2/ returned ${formatPage.response.status}`,
   );
   record(
-    Buffer.from(formatPage.bytes).toString("utf8").includes("https://algspec.org/formats/1.1/"),
-    "Format reference content missing",
+    Buffer.from(formatPage.bytes).toString("utf8").includes("Algorithm Specification 1.2"),
+    "Format 1.2 reference content missing",
+  );
+  for (const path of [
+    "/formats/1.2/standard.md",
+    "/formats/1.2/capabilities.md",
+    "/formats/1.2/capabilities.json",
+  ]) {
+    const response = await request(path);
+    record(response.response.status === 200, `${path} returned ${response.response.status}`);
+  }
+
+  for (const fileName of ["catalog.json", "relationships.json", "tasks.json", "taxonomy.json"]) {
+    const response = await request(`/${fileName}`);
+    record(response.response.status === 200, `/${fileName} returned ${response.response.status}`);
+    try {
+      const parsed = JSON.parse(Buffer.from(response.bytes).toString("utf8"));
+      record(parsed.schema === "1.0", `/${fileName} schema is ${parsed.schema}`);
+      record(
+        typeof snapshot.snapshot === "string" && parsed.snapshot === snapshot.snapshot,
+        `/${fileName} snapshot mismatch`,
+      );
+      record(Array.isArray(parsed.items), `/${fileName} items is not an array`);
+    } catch {
+      record(false, `/${fileName} is not valid JSON`);
+    }
+  }
+
+  const tasksPage = await request("/tasks/");
+  record(tasksPage.response.status === 200, `/tasks/ returned ${tasksPage.response.status}`);
+  const taskSample = snapshot.tasks?.[0]?.id ?? "approximate-membership";
+  const taskPage = await request(`/tasks/${taskSample}/`);
+  record(
+    taskPage.response.status === 200,
+    `/tasks/${taskSample}/ returned ${taskPage.response.status}`,
+  );
+  const synonym = Object.entries(snapshot.taskSynonyms ?? {})[0];
+  if (synonym) {
+    const response = await request(`/tasks/${synonym[0]}/`, { maxRedirects: 0 });
+    record(
+      response.response.status === 302,
+      `task synonym ${synonym[0]} returned ${response.response.status}`,
+    );
+    record(
+      header(response.response, "location") === `/tasks/${synonym[1]}/`,
+      `task synonym ${synonym[0]} location mismatch`,
+    );
+    record(
+      header(response.response, "cache-control") === "no-store",
+      "task synonym lacks no-store",
+    );
+  }
+
+  const comparisonIds = [
+    ...new Set([
+      ...(snapshot.catalog ?? []).map((record) => record.id),
+      ...snapshot.releases.map((release) => release.id),
+    ]),
+  ]
+    .sort()
+    .slice(0, 2);
+  if (comparisonIds.length === 2) {
+    const canonical = `/compare/${comparisonIds.join("/")}/`;
+    const current = await request(canonical);
+    record(current.response.status === 200, `${canonical} returned ${current.response.status}`);
+    record(
+      header(current.response, "content-type").includes("text/html"),
+      `${canonical} content-type is ${header(current.response, "content-type")}`,
+    );
+    record(
+      Buffer.from(current.bytes).toString("utf8").includes(`https://algspec.org${canonical}`),
+      `${canonical} canonical URL missing`,
+    );
+    const permutation = await request(`/compare/${comparisonIds[1]}/${comparisonIds[0]}/`, {
+      maxRedirects: 0,
+    });
+    record(
+      permutation.response.status === 302,
+      `comparison permutation returned ${permutation.response.status}`,
+    );
+    record(
+      header(permutation.response, "location") === canonical,
+      `comparison permutation location mismatch: ${header(permutation.response, "location")}`,
+    );
+    record(
+      header(permutation.response, "cache-control") === "no-store",
+      "comparison permutation lacks no-store",
+    );
+  }
+  const invalidComparison = await request("/compare/not-a-method/also-missing/");
+  record(
+    invalidComparison.response.status === 404,
+    `Invalid comparison returned ${invalidComparison.response.status}`,
+  );
+  record(
+    header(invalidComparison.response, "cache-control") === "no-store",
+    "Invalid comparison lacks no-store",
   );
 
   const previousFormatPage = await request("/formats/1.0/");
@@ -124,7 +219,7 @@ async function main() {
   record(
     Buffer.from(previousFormatPage.bytes)
       .toString("utf8")
-      .includes("Previous edition — superseded by 1.1"),
+      .includes("Previous edition — superseded by 1.2"),
     "Format 1.0 previous-edition label missing",
   );
   const previousStandard = await request("/formats/1.0/standard.md");

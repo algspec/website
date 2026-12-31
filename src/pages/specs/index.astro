@@ -4,9 +4,11 @@
 // Reached from primary navigation and by homepage search form submission.
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ResultItem from "@/components/ResultItem.astro";
+import CompareBar from "@/components/CompareBar.astro";
 import { snapshot } from "@/lib/snapshot.ts";
 import { buildSearchRecords } from "@/lib/derive.ts";
 import { facetOptions } from "@/lib/search.ts";
+import { selectedTaskCandidates } from "@/lib/derive.ts";
 
 const records = buildSearchRecords(snapshot);
 const facets = facetOptions(records);
@@ -27,6 +29,14 @@ const other = sorted.filter((record) => !["reviewed", "reproduced", "draft"].inc
 const reviewedId = "results-reviewed";
 const draftsId = "results-drafts";
 const otherId = "results-other";
+const topicLinks = [...snapshot.tasks]
+  .map((task) => ({
+    task,
+    count: selectedTaskCandidates(snapshot, task.id).length,
+  }))
+  .filter((item) => item.count > 0)
+  .sort((left, right) => left.task.label.localeCompare(right.task.label, "en"))
+  .slice(0, 18);
 ---
 
 <BaseLayout
@@ -37,10 +47,18 @@ const otherId = "results-other";
 >
   <div class="reading-column">
     <h1 class="page-heading">Browse specifications</h1>
-    <p class="page-intro">Find a method by what you are trying to do, then compare the exact releases and read their conditions and drawbacks. Draft previews are separated from reviewed releases.</p>
+    <p class="page-intro">Find a method by what you are trying to do, then compare the exact releases and read their conditions and drawbacks. Draft previews are separated from reviewed releases. <a href="/tasks/">Browse by problem</a> if you know the task but not an algorithm name.</p>
+    {topicLinks.length > 0 && (
+      <p class="small"><strong>Problems:</strong>{" "}
+        {topicLinks.map(({ task }, index) => (
+          <>{index > 0 ? " · " : ""}<a href={`/tasks/${task.id}/`}>{task.label}</a></>
+        ))}
+        {" · "}<a href="/tasks/">All tasks →</a>
+      </p>
+    )}
   </div>
 
-  <section aria-labelledby="search-heading" class="reading-column">
+  <section id="search" aria-labelledby="search-heading" class="reading-column">
     <h2 id="search-heading" class="section-heading">Search the local catalog</h2>
     <form id="catalog-search-form" class="search-form" action="/specs/" method="get" role="search">
       <label class="sr-only" for="catalog-search">What are you trying to do?</label>
@@ -49,8 +67,8 @@ const otherId = "results-other";
       <a class="button-secondary" href="#alphabetical-index">Skip to alphabetical index</a>
     </form>
     <p class="small muted">
-      Search runs in your browser from a local index. Free-text queries stay in this page’s URL fragment instead of a server request; filters use public IDs.
-      Without scripts, the complete alphabetical index below remains available.
+      Search is local lexical ranking in your browser from a local index; it is not semantic retrieval. Free-text queries stay in this page’s URL fragment instead of a server request; filters use public IDs.
+      Without scripts, the complete alphabetical index below and the <a href="/tasks/">task directory</a> remain available.
     </p>
   </section>
 
@@ -92,6 +110,7 @@ const otherId = "results-other";
       <div id="partial-notice" class="notice" role="status" hidden></div>
       <div id="no-results" class="compare-empty" hidden>
         <p><strong>No results.</strong> Remove one or more active filters above, check the spelling, or try a shorter query.</p>
+        <p class="small">If no existing method covers this problem, you may <a id="propose-query-link" href="/contribute/?intent=proposal#report-form">propose an entry for this search</a>. The query is transferred only when you choose that link.</p>
       </div>
 
       <section id={reviewedId} aria-labelledby="reviewed-heading" data-result-group="reviewed" hidden={reviewed.length === 0}>
@@ -121,16 +140,7 @@ const otherId = "results-other";
     </section>
   </div>
 
-  <div id="compare-bar" class="compare-bar no-print" hidden>
-    <div style="max-width: 66rem; margin-inline: auto;">
-      <p><strong><span id="compare-count">0</span> selected for comparison.</strong> Selections retain the exact release versions you chose.</p>
-      <p class="form-actions">
-        <a id="compare-link" class="button-primary" href="/compare/">Compare selected releases</a>
-        <button id="compare-clear" class="button-quiet" type="button">Clear selection</button>
-      </p>
-      <p id="compare-feedback" class="copy-feedback" aria-live="polite"></p>
-    </div>
-  </div>
+  <CompareBar />
 </BaseLayout>
 
 <script>

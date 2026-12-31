@@ -41,7 +41,7 @@ const mainDrawback = doc.assessment.drawbacks[0] ?? "Unspecified";
     {showCanonical && (
       <>
         <dt>Canonical download URL</dt>
-        <dd><a href={release.tomlPath}>{release.canonicalUrl}</a></dd>
+        <dd><a href={release.tomlPath}>{release.canonicalUrl}</a>{release.canonicalUrlSuppliedByCatalog && <span class="small muted"> (catalog-supplied legacy 1.0 address; not embedded in the original TOML)</span>}</dd>
       </>
     )}
   </dl>

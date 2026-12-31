@@ -223,9 +223,17 @@ export interface Review {
   checks?: string[];
 }
 
+export interface DiscoveryMetadata {
+  problems?: string[];
+  search_terms?: string[];
+  common_applications?: string[];
+}
+
 export interface SpecDocument {
   spec: SpecInfo;
   classification: Classification;
+  discovery?: DiscoveryMetadata;
+  capabilities?: Record<string, boolean>;
   assessment: Assessment;
   relations?: Relation[];
   contract: Contract;
@@ -253,6 +261,7 @@ export interface SnapshotRelease {
   updated: string;
   license: string;
   canonicalUrl: string;
+  canonicalUrlSuppliedByCatalog?: boolean;
   formatUrl: string;
   sourcePath: string;
   fileName: string;
@@ -263,6 +272,7 @@ export interface SnapshotRelease {
   sha256: string;
   notices: Notice[];
   integerPointers: string[];
+  resolvedTasks: string[];
   document: SpecDocument;
 }
 
@@ -279,16 +289,114 @@ export interface CatalogRecord {
   sourcePath: string;
 }
 
+export interface TaxonomyTermItem {
+  dimension: "task" | "domain" | "technique" | "input" | "tag" | "capability";
+  key: string;
+  label: string;
+  definition: string;
+  synonyms: string[];
+  phrases: string[];
+  tasks?: string[];
+  provisional?: boolean;
+  question?: string;
+  output?: string;
+  example?: string;
+}
+
+export interface TaxonomyData {
+  termsVersion: string | null;
+  capabilitiesVersion: string | null;
+  terms: TaxonomyTermItem[];
+  capabilities: TaxonomyTermItem[];
+}
+
+export interface TaskRecord {
+  id: string;
+  label: string;
+  definition: string;
+  provisional: boolean;
+  synonyms: string[];
+  phrases: string[];
+  question?: string;
+  output?: string;
+  example?: string;
+  capabilities: string[];
+  entries: string[];
+}
+
+export interface RelationshipEdge {
+  from: string;
+  from_version: string;
+  to: string;
+  to_version?: string;
+  kind: string;
+  target?: string;
+  reason: string;
+  conditions?: string;
+  sources?: string[];
+  origin: "declared" | "editorial";
+}
+
+export interface SuggestionRecord {
+  id: string;
+  title: string;
+  page: string;
+  reason: string;
+  kind: "shared-task" | "shared-technique" | "shared-application";
+  sharedTasks: string[];
+  sharedTechniques: string[];
+  sharedApplications: string[];
+}
+
+export interface OverlayEdge {
+  from: string;
+  from_version: string;
+  to: string;
+  to_version?: string;
+  kind: string;
+  target?: string;
+  reason: string;
+  conditions?: string;
+  sources?: string[];
+  origin: "editorial";
+  sourcePath?: string;
+}
+
+export interface DiscoveryReports {
+  methodsWithoutLinks: string[];
+  unlinkedProseMatches: Array<Record<string, unknown>>;
+  unresolvedNames: Array<Record<string, unknown>>;
+  stalePins: Array<Record<string, unknown>>;
+  withdrawnTargets: Array<Record<string, unknown>>;
+  uncertainAliases: Array<Record<string, unknown>>;
+  contradictoryAdvice: Array<Record<string, unknown>>;
+  duplicateVocabularyProposals: Array<Record<string, unknown>>;
+  missingExamples: string[];
+  historicalReleases: Array<Record<string, unknown>>;
+}
+
 export interface Snapshot {
   schemaVersion: number;
+  snapshot: string;
   apiVersion: string;
+  discoverySchema: string;
   specsRepository: string;
   websiteRepository: string;
   specsCommit: string;
+  websiteCommit: string;
   validatorVersion: string;
   format: { edition: string; url: string };
+  capabilityRegistryVersion: string | null;
+  termsVersion: string | null;
   releases: SnapshotRelease[];
   catalog: CatalogRecord[];
+  taxonomy: TaxonomyData;
+  tasks: TaskRecord[];
+  taskSynonyms: Record<string, string>;
+  relationships: RelationshipEdge[];
+  suggestions: Record<string, SuggestionRecord[]>;
+  overlays: OverlayEdge[];
+  reports: DiscoveryReports;
 }
 
 export interface DevStatus {
@@ -314,6 +422,9 @@ export interface SearchRecord {
   drawback: string;
   domains: string[];
   tasks: string[];
+  resolvedTasks: string[];
+  taskLabels: string[];
+  taskPhrases: string[];
   techniques: string[];
   execution: string[];
   properties: string[];
@@ -325,6 +436,13 @@ export interface SearchRecord {
   tomlPath: string | null;
   aliasPath: string;
   license: string;
+  supersession: string;
+  discoveryProblems: string[];
+  searchTerms: string[];
+  commonApplications: string[];
+  selectionAdvice: string;
+  assessmentText: string;
+  capabilities: Record<string, boolean>;
   searchFields: SearchFields;
 }
 
@@ -332,17 +450,26 @@ export interface SearchFields {
   title: string;
   aliases: string[];
   tasks: string[];
+  taskPhrases?: string[];
+  problems?: string[];
+  searchTerms?: string[];
   techniques: string[];
   domains: string[];
   summary: string;
   applications: string[];
+  selectionAdvice?: string;
+  assessmentText?: string;
 }
 
 export interface SearchIndex {
   schemaVersion: number;
+  snapshot: string;
   specsCommit: string;
   records: SearchRecord[];
 }
+
+export type CapabilityState = "yes" | "no" | "unknown" | "inapplicable";
+export type CapabilityFilterValue = "" | "true" | "false" | "unknown";
 
 export interface HomeExample {
   query: string;

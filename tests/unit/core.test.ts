@@ -53,6 +53,9 @@ function searchRecord(overrides: Partial<SearchRecord> & { id: string }): Search
     drawback: "",
     domains: [],
     tasks: [],
+    resolvedTasks: [],
+    taskLabels: [],
+    taskPhrases: [],
     techniques: [],
     execution: ["serial"],
     properties: ["deterministic"],
@@ -64,14 +67,26 @@ function searchRecord(overrides: Partial<SearchRecord> & { id: string }): Search
     tomlPath: `/specs/${overrides.id}-1.0.0.toml`,
     aliasPath: `/specs/${overrides.id}.toml`,
     license: "CC0-1.0",
+    supersession: "unknown",
+    discoveryProblems: [],
+    searchTerms: [],
+    commonApplications: [],
+    selectionAdvice: "",
+    assessmentText: "",
+    capabilities: {},
     searchFields: {
       title: overrides.id,
       aliases: [],
       tasks: [],
+      taskPhrases: [],
+      problems: [],
+      searchTerms: [],
       techniques: [],
       domains: [],
       summary: "",
       applications: [],
+      selectionAdvice: "",
+      assessmentText: "",
     },
   };
   return { ...base, ...overrides };
@@ -336,20 +351,18 @@ describe("derived data and catalogue policy", () => {
     }
   });
 
-  it("generates exact static no-store alias and immutable file headers when there is no recommendation", () => {
-    const headers = buildHeaders(snapshot, false);
-    expect(requiresWorker(snapshot)).toBe(false);
-    expect(headers.ruleCount).toBe(snapshot.releases.length + snapshot.catalog.length + 1);
-    expect(headers.content).toContain(
-      "/specs/sliding-argmax-deque.toml\n  Cache-Control: no-store",
-    );
-    expect(headers.content).toContain("/specs/sliding-argmax-deque-1.0.1.toml");
-    expect(headers.content).toContain(
-      'Content-Disposition: attachment; filename="sliding-argmax-deque-1.0.1.toml"',
-    );
-    expect(headers.content).toContain("Cache-Control: public, max-age=31536000, immutable");
-    expect(headerRuleCount(snapshot)).toBe(headers.ruleCount);
+  it("uses one generated Pages Worker for all TOML routes, task synonyms and current comparisons", () => {
+    const headers = buildHeaders(snapshot);
+    expect(requiresWorker(snapshot)).toBe(true);
+    expect(headers.ruleCount).toBe(1);
+    expect(headers.content).not.toContain(".toml");
+    expect(headerRuleCount(snapshot)).toBe(1);
     expect(HEADER_RULE_LIMIT).toBe(100);
+    const worker = buildWorkerScript(snapshot);
+    expect(worker).toContain("/compare/");
+    expect(worker).toContain("No current recommendation exists for this algorithm.");
+    expect(worker).toContain("/data/v1/compare/");
+    expect(worker).toContain(snapshot.snapshot);
   });
 
   it("uses one exact-lookup Worker with 302 no-store aliases and immutable pinned files whenever a recommendation exists or static rules overflow", () => {
@@ -438,7 +451,7 @@ describe("homepage demonstration and agent context", () => {
     expect(slidingArgmax([5, 5, 1], 2, true)).toEqual([1, 1]);
     const result = validateHomeDemo(snapshot);
     expect(result.valid).toBe(true);
-    expect(result.releaseVersion).toBe("1.0.1");
+    expect(result.releaseVersion).toBe("1.0.2");
     expect(result.expected).toEqual([0, 1]);
     expect(result.buggy).toEqual([1, 1]);
   });
@@ -447,7 +460,7 @@ describe("homepage demonstration and agent context", () => {
     const broken: Snapshot = {
       ...snapshot,
       releases: snapshot.releases.map((release) =>
-        release.id === "sliding-argmax-deque" && release.version === "1.0.1"
+        release.id === "sliding-argmax-deque" && release.version === "1.0.2"
           ? {
               ...release,
               document: {

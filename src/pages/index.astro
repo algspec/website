@@ -1,7 +1,9 @@
 ---
-// Renders the AlgSpec homepage: search, a worked sliding-argmax comparison, live-catalog examples and an editorial need.
-// Not responsible for the full catalog index, release rendering or contribution form handling.
+// Renders the AlgSpec homepage: find-an-algorithm search, problem links, the verified sliding-argmax tie case and an editorial need.
+// Not responsible for the catalog index, release contracts or submitting contributions.
 // Reached from the wordmark and site root.
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
 import { Image } from "astro:assets";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CaseBlock from "@/components/CaseBlock.astro";
@@ -12,6 +14,21 @@ import { HOME_EXAMPLES } from "@/lib/home-examples.ts";
 import { validateHomeDemo } from "@/lib/home-demo.ts";
 import { editorNeeds, needHref, rotatedNeed } from "@/lib/needs.ts";
 import type { Case } from "@/lib/types.ts";
+
+interface GuideLink {
+  href: string;
+  title: string;
+  summary: string;
+}
+function loadGuideLinks(): GuideLink[] {
+  const directory = join(process.cwd(), "build", "generated", "guides");
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => JSON.parse(readFileSync(join(directory, name), "utf8")) as { slug: string; title: string; summary: string })
+    .sort((a, b) => a.slug.localeCompare(b.slug, "en"))
+    .map((guide) => ({ href: `/problems/${guide.slug}/`, title: guide.title, summary: guide.summary }));
+}
 
 const demo = validateHomeDemo(snapshot);
 const slidingCatalog = getCatalog("sliding-argmax-deque");
@@ -25,23 +42,24 @@ const testCaseText =
   fixture && demo.valid && demo.input
     ? JSON.stringify({ id: fixture.id, input: demo.input, expected: demo.expected })
     : (fixture?.input ?? "");
-const guideLinks = [
-  { href: "/problems/approximate-membership/", title: "Choose an approximate membership method", detail: "Static vs mutable sets, deletion, false-positive cost and candidate verification." },
-  { href: "/problems/sliding-argmax/", title: "Find the earliest maximum in every moving window", detail: "When a monotonic deque helps and why equal ties are easy to mishandle." },
-];
+const guideLinks = loadGuideLinks();
 ---
 
 <BaseLayout
-  title="AlgSpec — Design Patterns for the AI Age"
-  description="Find an algorithm that fits your problem, give the implementation steps to your coding agent or use them yourself, and check the result against the same examples and rules."
+  title="Find an algorithm — AlgSpec · Design Patterns for the AI Age"
+  description="Compare methods, download a specification and test your implementation. Find an algorithm that fits your problem, give implementation steps to your coding agent or use them yourself, and check the result against the same examples and rules."
   canonicalPath="/"
   width="browse"
 >
   <section class="hero" aria-labelledby="hero-heading">
     <div>
       <p class="hero-eyebrow">Design Patterns for the AI Age</p>
-      <h1 id="hero-heading" class="hero-title">Give your coding agent an algorithm you can check.</h1>
+      <h1 id="hero-heading" class="hero-title">Find an algorithm</h1>
       <p class="hero-lede">
+        <strong>Give your coding agent an algorithm you can check.</strong>
+        Compare methods, download a specification and test your implementation.
+      </p>
+      <p>
         Describe the problem you&rsquo;re solving. Find an algorithm that fits, see where it can fail, and take the
         implementation steps and test cases into your project. Free, in any language, with or without AI.
       </p>
@@ -53,17 +71,27 @@ const guideLinks = [
 
       <form id="home-search-form" class="search-form" action="/specs/" method="get" role="search">
         <label class="sr-only" for="home-search">What are you trying to do?</label>
-        <input id="home-search" name="q" type="search" placeholder="Describe the problem you&rsquo;re solving&hellip;" autocomplete="off" spellcheck="false" />
+        <input id="home-search" name="q" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
         <button class="button-primary" type="submit">Find an algorithm</button>
       </form>
       <p class="small muted">
-        Search runs locally in your browser. Without scripts, the form opens the complete alphabetical <a href="/specs/">Browse index</a>.
+        Search is local lexical ranking in your browser from a local index; it is not semantic retrieval. Without scripts, the form opens the
+        complete alphabetical <a href="/specs/">Browse index</a>.
       </p>
 
-      <div class="release-action-row">
-        <a class="button-secondary" href="#worked-example">Compare implementations</a>
-      </div>
+      <h2 id="examples-heading" class="subsection-heading">Try a problem</h2>
+      <ul class="task-list">
+        {HOME_EXAMPLES.map((example) => (
+          <li><a href={exampleHref(example.query)}>{example.query}</a></li>
+        ))}
+      </ul>
+      <p class="small muted">Each suggestion is checked against the generated search index during the build.</p>
 
+      <div class="release-action-row">
+        <a class="button-secondary" href="/tasks/">Browse by problem</a>
+        <a class="button-secondary" href="#worked-example">Compare implementations</a>
+        <a class="button-quiet" href="/specs/">Browse all specifications</a>
+      </div>
     </div>
     <div class="hero-media">
       <Image src={heroImage} alt="An open book with a marble run flowing across its pages" width={1228} fetchpriority="high" />
@@ -77,54 +105,50 @@ const guideLinks = [
   </ul>
 
   <div class="reading-column">
+    <hr class="rule" />
 
     <section id="worked-example" aria-labelledby="demo-heading">
-      <p class="hero-eyebrow">Worked example</p>
+      <p class="hero-eyebrow">First demonstration</p>
       <h2 id="demo-heading" class="section-heading">Same input. Same maximums. Different positions.</h2>
       <p>
-        Two implementations scan pairs of adjacent numbers in <code>[5, 5, 1]</code>. Both find the maximum values <code>[5, 5]</code>. Which positions should they return? The specification says to keep the earlier position on
-        a tie, counting from zero.
+        Two implementations scan pairs of adjacent numbers in <code>[5, 5, 1]</code> with window width 2. Both find the maximum values
+        <code>[5, 5]</code>. Which positions should they return? The specification keeps the earlier position on a tie, counting from zero.
       </p>
-      {
-        demo.valid && demo.expected && demo.buggy && (
-          <>
-            <div class="table-wrapper">
-              <table>
-                <thead>
-                  <tr><th scope="col">Implementation</th><th scope="col">Positions returned</th><th scope="col">Meets the tie rule?</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>Keeps the earlier equal value</td><td><code>{JSON.stringify(demo.expected)}</code></td><td>Yes</td></tr>
-                  <tr><td>Replaces it with the later equal value</td><td><code>{JSON.stringify(demo.buggy)}</code></td><td>No</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p>
-              The first pair contains two 5s. Removing the older 5 too soon loses position 0. A test that checks only
-              the values misses the bug.
-            </p>
-          </>
-        )
-      }
-      {
-        !demo.valid && (
-          <aside class="notice notice--warning" role="alert">
-            <h2>Demonstration flagged for editorial review</h2>
-            <p>{demo.message}</p>
-          </aside>
-        )
-      }
-      <p class="small muted">
-        These outputs illustrate two known choices. They say nothing about model performance.
-      </p>
-      {
-        slidingRelease && (
-          <p class="small">
-            From <a href={`${slidingRelease.releasePagePath}#case-tie`}>{slidingRelease.id}@{slidingRelease.version}, fixture <code>tie</code></a>
-            {" · "}<StatusBadge status={slidingRelease.status} effectiveStatus={slidingRelease.effectiveStatus} />
+      <div class="window-demo" aria-label="Highlighted first window semantics">
+        <p class="small"><strong>Input sequence:</strong> <span class="window-value window-value--highlight">5</span> <span class="window-value window-value--highlight">5</span> <span class="window-value">1</span></p>
+        <p class="small muted">The first window is the highlighted pair <code>[5, 5]</code> at indices 0 and 1. Comparing equal values with <code>&lt;=</code> instead of <code>&lt;</code> discards index 0 too early.</p>
+      </div>
+      {demo.valid && demo.expected && demo.buggy ? (
+        <>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr><th scope="col">Implementation</th><th scope="col">Positions returned</th><th scope="col">Meets the tie rule?</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Keeps the earlier equal value</td><td><code>{JSON.stringify(demo.expected)}</code></td><td>Yes</td></tr>
+                <tr><td>Pops equal values early</td><td><code>{JSON.stringify(demo.buggy)}</code></td><td>No</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The correct indices are <code>[0,1]</code>. Popping equal values too early leaves only the later index and produces
+            <code>[1,1]</code>. A test that checks only the values misses the bug.
           </p>
-        )
-      }
+        </>
+      ) : (
+        <aside class="notice notice--warning" role="alert">
+          <h2>Demonstration flagged for editorial review</h2>
+          <p>{demo.message}</p>
+        </aside>
+      )}
+      <p class="small muted">These outputs illustrate two known choices for this fixture. They say nothing about model performance.</p>
+      {slidingRelease && (
+        <p class="small">
+          From <a href={`${slidingRelease.releasePagePath}#case-tie`}>{slidingRelease.id}@{slidingRelease.version}, fixture <code>tie</code></a>
+          {" · "}<StatusBadge status={slidingRelease.status} effectiveStatus={slidingRelease.effectiveStatus} />
+        </p>
+      )}
       {slidingRelease && fixture && demo.valid && (
         <>
           <div class="release-action-row">
@@ -144,25 +168,19 @@ const guideLinks = [
 
     <hr class="rule" />
 
-    <section aria-labelledby="examples-heading">
-      <h2 id="examples-heading" class="subsection-heading">Try a problem</h2>
-      <ul class="task-list">
-        {HOME_EXAMPLES.map((example) => (
-          <li><a href={exampleHref(example.query)}>{example.query}</a></li>
-        ))}
-      </ul>
-      <p class="small muted">Each suggestion is checked against the generated search index during the build.</p>
-    </section>
-
     <section aria-labelledby="guides-heading">
       <h2 id="guides-heading" class="subsection-heading">Problem guides</h2>
-      <ul class="task-list">
-        {guideLinks.map((guide) => (
-          <li><a href={guide.href}>{guide.title}</a><br /><span class="small muted">{guide.detail}</span></li>
-        ))}
-      </ul>
+      {guideLinks.length === 0 ? (
+        <p class="small muted">No problem guides are published yet. <a href="/specs/">Browse the catalog</a>.</p>
+      ) : (
+        <ul class="task-list">
+          {guideLinks.map((guide) => (
+            <li><a href={guide.href}>{guide.title}</a><br /><span class="small muted">{guide.summary}</span></li>
+          ))}
+        </ul>
+      )}
       <p class="small muted">
-        The initial collection contains {recordCount} catalog record{recordCount === 1 ? "" : "s"} and {recommendedCount} current recommendation{recommendedCount === 1 ? "" : "s"}.
+        The collection currently contains {recordCount} catalog record{recordCount === 1 ? "" : "s"} and {recommendedCount} current recommendation{recommendedCount === 1 ? "" : "s"}.
         Draft previews are explicitly labeled and remain separate from recommendations.
       </p>
     </section>

@@ -14,13 +14,37 @@ interface ConfigRelease {
 }
 interface ConfigSnapshot {
   releases: ConfigRelease[];
+  taskSynonyms?: Record<string, string>;
 }
-const draftPreviewPaths = new Set<string>(["/formats/"]);
+const excludedPaths = new Set<string>(["/formats/", "/compare/"]);
 const snapshotPath = resolve(process.cwd(), "build", "snapshot", "snapshot.json");
+let snapshot: ConfigSnapshot | null = null;
 if (existsSync(snapshotPath)) {
-  const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as ConfigSnapshot;
+  snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as ConfigSnapshot;
   for (const release of snapshot.releases) {
-    if (release.effectiveStatus === "draft") draftPreviewPaths.add(release.releasePagePath);
+    if (release.effectiveStatus === "draft") excludedPaths.add(release.releasePagePath);
+  }
+  for (const synonym of Object.keys(snapshot.taskSynonyms ?? {})) {
+    excludedPaths.add(`/tasks/${synonym}/`);
+  }
+}
+const curatedPath = resolve(
+  process.cwd(),
+  "build",
+  "generated",
+  "data",
+  "v1",
+  "curated-comparisons.json",
+);
+let customPages: string[] = [];
+if (existsSync(curatedPath)) {
+  try {
+    const curated = JSON.parse(readFileSync(curatedPath, "utf8")) as {
+      comparisons?: Array<{ path: string }>;
+    };
+    customPages = (curated.comparisons ?? []).map((item) => `https://algspec.org${item.path}`);
+  } catch {
+    customPages = [];
   }
 }
 
@@ -75,9 +99,10 @@ export default defineConfig({
   integrations: [
     generatedArtifactsDev,
     sitemap({
+      customPages,
       filter: (page) => {
         const path = new URL(page).pathname;
-        return !draftPreviewPaths.has(path);
+        return !excludedPaths.has(path);
       },
     }),
   ],

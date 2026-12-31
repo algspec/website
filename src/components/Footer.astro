@@ -2,7 +2,10 @@
 // Renders the policy, repository and feed links shared by every page.
 // Not responsible for primary navigation or catalog content.
 // Included once by BaseLayout.
+import { snapshotId } from "@/lib/snapshot.ts";
 const year = new Date().getFullYear();
+const currentPath = Astro.url.pathname;
+const websiteIssueHref = `https://github.com/algspec/website/issues/new/choose?${new URLSearchParams({ page: currentPath, build: snapshotId().slice(0, 12) }).toString()}`;
 const policyLinks = [
   { href: "/about/", label: "About" },
   { href: "/editorial-policy/", label: "Editorial policy" },
@@ -13,6 +16,7 @@ const policyLinks = [
   { href: "/rss.xml", label: "Updates feed" },
   { href: "https://github.com/algspec/specs", label: "Specs repository" },
   { href: "https://github.com/algspec/website", label: "Website repository" },
+  { href: websiteIssueHref, label: "Report a website defect" },
 ];
 ---
 

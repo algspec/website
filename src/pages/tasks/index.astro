@@ -1,0 +1,62 @@
+---
+// Renders the alphabetical problem/task directory with definitions and counts of recommended methods.
+// Not responsible for task filtering, catalog selection or inventing definitions.
+// Reached from primary Browse, the homepage and task/guide cross-links.
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+import { selectedTaskCandidates } from "@/lib/derive.ts";
+
+const tasks = [...snapshot.tasks]
+  .map((task) => {
+    const candidates = selectedTaskCandidates(snapshot, task.id);
+    const recommended = candidates.filter((item) => item.recommendation === "recommended");
+    const previews = candidates.filter((item) => item.recommendation === "preview");
+    return { task, recommendedCount: recommended.length, previewCount: previews.length };
+  })
+  .sort((left, right) =>
+    left.task.label.localeCompare(right.task.label, "en") ||
+    left.task.id.localeCompare(right.task.id, "en"),
+  );
+const methods = snapshot.catalog.length;
+const recommendedTotal = snapshot.catalog.filter((record) => record.recommendedVersion !== null).length;
+---
+
+<BaseLayout
+  title="Browse by problem — AlgSpec"
+  description="Find algorithm specifications by the reusable problem they solve, with definitions, examples and capability filters."
+  canonicalPath="/tasks/"
+  width="reading"
+>
+  <div class="reading-column">
+    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a> · <a href="/problems/approximate-membership/">Problem guides</a></p>
+    <h1 class="page-heading">Browse by problem</h1>
+    <p class="page-intro">
+      Start with the problem you need to solve. Task pages explain the reusable question, show a verified example when available,
+      expose registered capability constraints and list the exact releases that address it. Draft previews are always labeled separately from recommendations.
+    </p>
+    <p class="small muted">
+      {tasks.length} registered or provisional task{tasks.length === 1 ? "" : "s"} · {methods} catalog method{methods === 1 ? "" : "s"} ·
+      {recommendedTotal} current recommendation{recommendedTotal === 1 ? "" : "s"} · snapshot <code>{snapshot.snapshot.slice(0, 12)}</code>.
+      Machine-readable task registry: <a href="/tasks.json"><code>/tasks.json</code></a>.
+    </p>
+    <ul class="task-list">
+      {tasks.map(({ task, recommendedCount, previewCount }) => (
+        <li>
+          <h2><a href={`/tasks/${task.id}/`}>{task.label}</a></h2>
+          <p class="small muted"><code>{task.id}</code> · {recommendedCount} recommended · {previewCount} draft preview{previewCount === 1 ? "" : "s"}{task.provisional && <> · <strong>Pending definition</strong></>}</p>
+          <p>{task.definition}</p>
+          {task.entries.length > 0 && (
+            <p class="small">Recommended: {task.entries.map((id, index) => (
+              <>{index > 0 ? ", " : ""}<a href={`/specs/${id}/`}>{snapshot.releases.find((release) => release.id === id && release.version === snapshot.catalog.find((record) => record.id === id)?.recommendedVersion)?.title ?? id}</a></>
+            ))}</p>
+          )}
+        </li>
+      ))}
+    </ul>
+    <p class="small muted">
+      Unknown free task IDs remain valid in specifications and appear as provisional tasks with a pending-definition notice.
+      Registered definitions and synonyms live in the <a href="/taxonomy.json">taxonomy index</a> and <a href="/formats/1.2/">format 1.2 reference</a>.
+      Editors: <a href="/contribute/#discovery-editor">request a definition or suggest a connection</a>.
+    </p>
+  </div>
+</BaseLayout>

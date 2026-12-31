@@ -44,7 +44,14 @@ const formatSize = (bytes: number): string => {
       data-copy-value={tomlUrl}
       data-copy-label="TOML URL"
       data-copy-feedback-target="download-copy-feedback">Copy TOML URL</button>
+    <button
+      id="download-copy-context"
+      class="button-secondary"
+      type="button"
+      data-copy-agent-context
+      data-copy-feedback-target="download-copy-context-feedback">Copy implementation context</button>
   </div>
+  <p id="download-copy-context-feedback" class="copy-feedback" aria-live="polite"></p>
   <p id="download-copy-feedback" class="copy-feedback" aria-live="polite" data-copy-feedback="download-copy-feedback"></p>
 
   <details class="disclosure" open>

@@ -1,46 +1,88 @@
 ---
-// Renders the stable AlgSpec 1.1 field reference with section, field and migration anchors.
+// Renders stable Algorithm Specification field references for editions 1.1 and 1.2.
 // Not responsible for validating submissions, executing pseudocode or serving as a second schema implementation.
-// Referenced from navigation, release identity and parameter links.
+// Referenced from navigation, release identity, parameter links, capability definitions and authoring guidance.
 import type { GetStaticPaths } from "astro";
 import ReferenceLayout from "@/layouts/ReferenceLayout.astro";
 import FormatEditionSelect from "@/components/FormatEditionSelect.astro";
-import { FORMAT_SECTIONS, FORMAT_ROUTE_SECTIONS, fieldAnchor } from "@/data/format-1.1.ts";
+import {
+  FORMAT_SECTIONS as SECTIONS_1_1,
+  FORMAT_ROUTE_SECTIONS as ROUTES_1_1,
+  fieldAnchor as fieldAnchor11,
+} from "@/data/format-1.1.ts";
+import {
+  FORMAT_SECTIONS as SECTIONS_1_2,
+  FORMAT_ROUTE_SECTIONS as ROUTES_1_2,
+  RELATIONSHIP_SEMANTICS,
+  DISCOVERY_FIELDS,
+  fieldAnchor as fieldAnchor12,
+} from "@/data/format-1.2.ts";
+import { snapshot } from "@/lib/snapshot.ts";
 
 export const getStaticPaths = (() => [
-  { params: { edition: "1.1" } },
+  { params: { edition: "1.1" }, props: { edition: "1.1" as const } },
+  { params: { edition: "1.2" }, props: { edition: "1.2" as const } },
 ]) satisfies GetStaticPaths;
 
+interface Props {
+  edition: "1.1" | "1.2";
+}
+const { edition } = Astro.props;
+const is12 = edition === "1.2";
+const sections = is12 ? SECTIONS_1_2 : SECTIONS_1_1;
+const routeSections = is12 ? ROUTES_1_2 : ROUTES_1_1;
+const fieldAnchor = is12 ? fieldAnchor12 : fieldAnchor11;
+const capabilityItems = [...snapshot.taxonomy.capabilities].sort((a, b) =>
+  a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
+);
 const toc = [
-  ...FORMAT_SECTIONS.map((section) => ({ id: `section-${section.id}`, label: section.title.split(" — ")[0] ?? section.title })),
-  { id: "section-publication-routes", label: "Publication routes" },
-  { id: "section-migration", label: "Migrating from 1.0" },
-  { id: "section-validator", label: "Validator and data exports" },
+  ...sections.map((section) => ({
+    id: `section-${section.id}`,
+    label: section.title.split(" — ")[0] ?? section.title,
+  })),
+  ...(is12
+    ? [
+        { id: "field-capabilities", label: "Capability registry" },
+        { id: "section-relationship-semantics", label: "Relationship semantics" },
+        { id: "section-discovery-profile", label: "Discovery profile and indexes" },
+        { id: "section-migration", label: is12 ? "Migrating to 1.2" : "Migrating from 1.0" },
+        { id: "section-validator", label: "Validator and data exports" },
+      ]
+    : [
+        { id: "section-publication-routes", label: "Publication routes" },
+        { id: "section-migration", label: "Migrating from 1.0" },
+        { id: "section-validator", label: "Validator and data exports" },
+      ]),
 ];
 ---
 
 <ReferenceLayout
-  title="AlgSpec format 1.1 — field reference"
-  description="Stable field reference for Algorithm Specification 1.1: identity, classification, assessment, contract, method, performance evidence, checks, cases, sources, reviews and publication routes."
-  canonicalPath="/formats/1.1/"
+  title={`AlgSpec format ${edition} — field reference`}
+  description={is12
+    ? "Stable field reference for Algorithm Specification 1.2: identity, discovery, capabilities, twelve relationships, contract, method, performance evidence, checks, cases, sources, reviews and machine-readable discovery."
+    : "Stable field reference for Algorithm Specification 1.1: identity, classification, assessment, contract, method, performance evidence, checks, cases, sources, reviews and publication routes."}
+  canonicalPath={`/formats/${edition}/`}
   toc={toc}
 >
   <Fragment slot="before-toc">
-    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a></p>
-    <h1 class="page-heading">Algorithm Specification 1.1</h1>
+    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a>{is12 && <> · <a href="/tasks/">Browse by problem</a></>}</p>
+    <h1 class="page-heading">Algorithm Specification {edition}</h1>
     <p class="page-intro">
-      The stable field reference for every release that declares <code>format = "1.1"</code>. One UTF-8 TOML file defines one release;
+      The stable field reference for every release that declares <code>format = "{edition}"</code>. One UTF-8 TOML file defines one release;
       the same bytes are the catalog source, human reference and selectively retrievable coding-agent input.
+      {is12 && " Edition 1.2 adds optional discovery and capability tables, twelve relationship kinds and the discovery profile for catalog publishers."}
     </p>
     <div class="release-action-row no-print">
       <label for="format-edition"><strong>Edition</strong></label>
-      <FormatEditionSelect selected="1.1" />
-      <a class="button-secondary" href="/formats/1.1/standard.md">Complete 1.1 standard (Markdown)</a>
-      <a class="button-secondary" href="https://github.com/algspec/specs/tree/main/formats/1.1">Format files in specs</a>
+      <FormatEditionSelect selected={edition} />
+      <a class="button-secondary" href={`/formats/${edition}/standard.md`}>Complete {edition} standard (Markdown)</a>
+      {is12 && <a class="button-secondary" href="/formats/1.2/capabilities.md">Capabilities 1.0.0 reference</a>}
+      {is12 && <a class="button-secondary" href="/formats/1.2/capabilities.json">Capability registry JSON</a>}
+      <a class="button-secondary" href={`https://github.com/algspec/specs/tree/main/formats/${edition}`}>Format files in specs</a>
     </div>
     <p class="small muted">
       This reference summarizes field rules and supplies stable anchors such as <code>#field-contract-inputs</code>.
-      The <a href="/formats/1.1/standard.md">complete standard</a> and the Node.js validator remain authoritative for conformance.
+      The <a href={`/formats/${edition}/standard.md`}>complete standard</a> and the Node.js validator remain authoritative for conformance.
     </p>
     <hr class="rule" />
   </Fragment>
@@ -58,10 +100,11 @@ const toc = [
     </p>
   </section>
 
-  {FORMAT_SECTIONS.map((section) => (
+  {sections.map((section) => (
     <section id={`section-${section.id}`} aria-labelledby={`heading-${section.id}`}>
       <h2 id={`heading-${section.id}`} class="section-heading">{section.title}</h2>
       <p>{section.intro}</p>
+      {is12 && section.id === "capabilities" && <span id="field-capabilities" />}
       <div class="code-scroll" tabindex="0" role="region" aria-label={`${section.title} fields`}>
         <table class="field-table">
           <thead>
@@ -70,7 +113,7 @@ const toc = [
           <tbody>
             {section.fields.map((field) => (
               <tr id={fieldAnchor(section.id, field.name)}>
-                <th scope="row"><a href={`#${fieldAnchor(section.id, field.name)}`}><code>{field.name}</code></a></th>
+                <th scope="row"><a href={`#${fieldAnchor(section.id, field.name)}`}><code>{is12 && section.id === "capabilities" ? "capabilities.<key>" : field.name}</code></a></th>
                 <td>{field.req}</td>
                 <td>{field.type}</td>
                 <td>{field.rule}</td>
@@ -79,10 +122,122 @@ const toc = [
           </tbody>
         </table>
       </div>
+      {is12 && section.id === "relations" && (
+        <p class="small">
+          The twelve relationship kinds and their generated reverse labels are listed in
+          <a href="#section-relationship-semantics">relationship semantics</a>. Cite comparison evidence through <code>sources</code>.
+        </p>
+      )}
     </section>
   ))}
 
-  {FORMAT_ROUTE_SECTIONS.map((section) => (
+  {is12 && (
+    <section id="section-capability-registry" aria-labelledby="capability-registry-heading">
+      <h2 id="capability-registry-heading" class="section-heading">Capability registry</h2>
+      <p>
+        The capability vocabulary is independently versioned from the TOML format. Registry edition
+        <strong>{snapshot.taxonomy.capabilitiesVersion ?? "unavailable"}</strong> is used for this snapshot. Each key has one stable
+        Boolean question and applicable task IDs. A true value affirms the question, false denies it, and absence is unknown — never false.
+        A key that does not apply to a task is inapplicable and cannot satisfy a Yes or No filter.
+      </p>
+      <p class="small">
+        Machine-readable registrations live in <a href="/formats/1.2/capabilities.json"><code>capabilities.json</code></a> and in
+        <a href="/taxonomy.json"><code>/taxonomy.json</code></a>. Vocabulary terms are maintained in <code>taxonomy/terms.json</code>;
+        registered task definitions link to their task pages.
+      </p>
+      <div id="field-capabilities">
+        {capabilityItems.map((capability) => (
+          <article class="scenario" id={`capability-${capability.key}`}>
+            <h3><code>{capability.key}</code> — {capability.label}</h3>
+            <p>{capability.definition}</p>
+            <p class="small">
+              Applicable tasks:{(capability.tasks ?? []).length === 0 ? " none registered" : " "}
+              {(capability.tasks ?? []).map((task, index) => (
+                <>{index > 0 ? ", " : ""}<a href={`/tasks/${task}/`}><code>{task}</code></a></>
+              ))}.
+            </p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {is12 && (
+    <section id="section-relationship-semantics" aria-labelledby="relationship-semantics-heading">
+      <h2 id="relationship-semantics-heading" class="section-heading">Relationship semantics and reverse navigation</h2>
+      <p>
+        Each row is read from declaring method A toward target B. The wire value in TOML is only the first column; the reverse label appears
+        on B’s page. Reverse navigation links to the declaring release and preserves the original reason and attribution. Editorial links
+        are labeled separately and suggestions never imply superiority.
+      </p>
+      <div class="code-scroll" tabindex="0" role="region" aria-label="Relationship kinds and reverse labels">
+        <table class="field-table">
+          <thead><tr><th scope="col">Kind</th><th scope="col">Author assertion</th><th scope="col">Reverse label on target</th></tr></thead>
+          <tbody>
+            {RELATIONSHIP_SEMANTICS.map(([kind, assertion, reverse]) => (
+              <tr id={`relation-${kind}`}>
+                <td><code>{kind}</code></td>
+                <td>{assertion}</td>
+                <td>{reverse}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {is12 && (
+    <section id="section-discovery-profile" aria-labelledby="discovery-profile-heading">
+      <h2 id="discovery-profile-heading" class="section-heading">Discovery profile and machine-readable indexes</h2>
+      <p>
+        The website derives task pages, synonym redirects, capability filters, comparison data, relationship navigation and four public JSON
+        indexes from one validated snapshot. Each index root contains <code>schema: "1.0"</code>, one shared opaque <code>snapshot</code>
+        string and an <code>items</code> array. Clients combining indexes must check snapshot equality and retry on mismatch.
+      </p>
+      <ul class="task-list">
+        <li><a href="/catalog.json"><code>/catalog.json</code></a> — one item per method including those without a recommendation, with releases, exact downloads and recommendation-specific discovery/capability data.</li>
+        <li><a href="/relationships.json"><code>/relationships.json</code></a> — resolved forward relationship records from recommended releases, including labeled editorial links and pins.</li>
+        <li><a href="/tasks.json"><code>/tasks.json</code></a> — preferred or provisional tasks, recommended method IDs and registered capability keys.</li>
+        <li><a href="/taxonomy.json"><code>/taxonomy.json</code></a> — vocabulary terms and capability definitions with synonyms, phrases, applicable tasks and provisional flags.</li>
+      </ul>
+      <p>Every field in edition 1.2 has a rendering or a documented raw location:</p>
+      <div class="code-scroll" tabindex="0" role="region" aria-label="Edition 1.2 field coverage">
+        <table class="field-table">
+          <thead><tr><th scope="col">Section</th><th scope="col">Rendered as</th><th scope="col">Coverage</th></tr></thead>
+          <tbody>
+            {DISCOVERY_FIELDS.map(([id, title, coverage]) => (
+              <tr><td><a href={`#section-${id}`}><code>{id}</code></a></td><td>{title}</td><td>{coverage}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3 class="subsection-heading">Example client workflow</h3>
+      <ol>
+        <li>Read <a href="/tasks.json"><code>/tasks.json</code></a> to find method IDs for <code>approximate-membership</code>.</li>
+        <li>Join them to <a href="/catalog.json"><code>/catalog.json</code></a> by ID and require an explicit <code>supports_deletion</code> value of <code>true</code>; missing values are not false.</li>
+        <li>Read the capability definition and applicable tasks in <a href="/taxonomy.json"><code>/taxonomy.json</code></a>.</li>
+        <li>Inspect <a href="/relationships.json"><code>/relationships.json</code></a> for outgoing alternatives and incoming uses. Resolve pins separately.</li>
+        <li>Select the recommended version’s exact <code>download</code> path from <code>releases</code> and retain the ID/version pair for reproducibility. Always verify the digest against the original TOML.</li>
+      </ol>
+      <pre tabindex="0" aria-label="Example client workflow"><code>tasks = fetch("/tasks.json").json()
+catalog = fetch("/catalog.json").json()
+taxonomy = fetch("/taxonomy.json").json()
+assert tasks["snapshot"] == catalog["snapshot"] == taxonomy["snapshot"]
+members = next(t for t in tasks["items"] if t["id"] == "approximate-membership")["entries"]
+deletable = [
+  m for m in catalog["items"]
+  if m["id"] in members and m.get("capabilities", {}).get("supports_deletion") is True
+]
+# Follow relationships by ID; use m["releases"] entry where version == m["recommended"] for the exact download.</code></pre>
+      <p class="small muted">
+        Full-text search in the browser is local and lexical; it is not marketed as semantic retrieval. Free-text queries use URL fragments
+        while public filter IDs use query parameters.
+      </p>
+    </section>
+  )}
+
+  {!is12 && routeSections.map((section) => (
     <section id={`section-${section.id}`} aria-labelledby={`heading-${section.id}`}>
       <h2 id={`heading-${section.id}`} class="section-heading">{section.title}</h2>
       <p>{section.intro}</p>
@@ -103,28 +258,69 @@ const toc = [
     </section>
   ))}
 
+  {is12 && routeSections.map((section) => (
+    <section id={`section-${section.id}`} aria-labelledby={`heading-${section.id}`}>
+      <h2 id={`heading-${section.id}`} class="section-heading">{section.title}</h2>
+      <p>{section.intro}</p>
+      <div class="code-scroll" tabindex="0" role="region" aria-label="Public route contracts">
+        <table class="field-table">
+          <thead><tr><th scope="col">Route</th><th scope="col">Contract</th></tr></thead>
+          <tbody>
+            {section.rows.map(([route, contract]) => (
+              <tr><td><code>{route}</code></td><td>{contract}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small">
+        Current comparison paths such as <code>/compare/&lt;id-1&gt;/&lt;id-2&gt;/</code> are rendered by the sealed Pages Worker from
+        build-owned comparison records; exact release comparisons remain query-based. Versioned downloads use attachment filenames and
+        immutable caching; rolling redirects and missing recommendations use <code>no-store</code>.
+      </p>
+    </section>
+  ))}
+
   <section id="section-migration" aria-labelledby="heading-migration">
-    <h2 id="heading-migration" class="section-heading">Migrating specification format 1.0</h2>
-    <ol>
-      <li>Inventory files by embedded ID and version. Separate public releases from local examples and work in progress. Record existing public links and release digests before moving any files.</li>
-      <li>For an unpublished draft, keep the intended version, set <code>format = "1.1"</code>, add <code>format_url</code>, derive its filename and add <code>canonical_url</code> before publication. Show proposed changes to the author.</li>
-      <li>For a published 1.0 release, retain its bytes, working URLs and 1.0 validator. Map legacy source paths explicitly in the manifest. The catalog may supply a missing URL separately without inserting it into old TOML.</li>
-      <li>Publish a migrated 1.1 file under a fresh version. A metadata-only change can move <code>1.0.0</code> to <code>1.0.1</code>. Update release date, change description, filename and URL together; reassess review evidence for the new version.</li>
-      <li>Preserve working historical HTML links through explicit mappings to corresponding pages. Keep old direct downloads available and remove obsolete route templates from new navigation, examples and feeds.</li>
-    </ol>
+    <h2 id="heading-migration" class="section-heading">{is12 ? "Migrating from 1.0 and 1.1 to 1.2" : "Migrating specification format 1.0"}</h2>
+    {is12 ? (
+      <ol>
+        <li>Inventory every release by embedded ID and version, source path, status, URL and digest. Keep historical validators, format pages and download paths. Never rewrite an old file.</li>
+        <li>For unpublished work retain the intended release number, set <code>format = "1.2"</code> and <code>format_url = "https://algspec.org/formats/1.2/"</code>, derive the filename and exact canonical download URL, and add useful discovery phrases, supported capabilities and confirmed relationship IDs.</li>
+        <li>For a published 1.0 or 1.1 release, preserve the original bytes and publish a new file under the highest required release level. A metadata-only migration, link addition or pin change qualifies for PATCH (<code>1.0.0</code> → <code>1.0.1</code>); update version, <code>updated</code>, <code>change</code>, filename and canonical URL together. A compatible behavior addition needs MINOR and an incompatible change needs MAJOR.</li>
+        <li>Reassess review evidence for the new release; never reuse an earlier release’s approval as evidence for new bytes. Keep the earlier recommendation while a candidate lacks required evidence.</li>
+        <li>Regenerate pages, backlinks, task pages, comparisons and discovery indexes from the staged collection. A layout change, new backlink, suggestion or recommendation switch requires no TOML release. No bulk migration is implicit.</li>
+      </ol>
+    ) : (
+      <ol>
+        <li>Inventory files by embedded ID and version. Separate public releases from local examples and work in progress. Record existing public links and release digests before moving any files.</li>
+        <li>For an unpublished draft, keep the intended version, set <code>format = "1.1"</code>, add <code>format_url</code>, derive its filename and add <code>canonical_url</code> before publication. Show proposed changes to the author.</li>
+        <li>For a published 1.0 release, retain its bytes, working URLs and 1.0 validator. Map legacy source paths explicitly in the manifest. The catalog may supply a missing URL separately without inserting it into old TOML.</li>
+        <li>Publish a migrated 1.1 file under a fresh version. A metadata-only change can move <code>1.0.0</code> to <code>1.0.1</code>. Update release date, change description, filename and URL together; reassess review evidence for the new version.</li>
+        <li>Preserve working historical HTML links through explicit mappings to corresponding pages. Keep old direct downloads available and remove obsolete route templates from new navigation, examples and feeds.</li>
+      </ol>
+    )}
+    <p class="small">
+      Previous editions remain available: <a href="/formats/1.1/">format 1.1</a> · <a href="/formats/1.0/">format 1.0</a>.
+      {is12 && " New releases are authored in 1.2; older published files keep their original format and bytes."}
+    </p>
   </section>
 
   <section id="section-validator" aria-labelledby="heading-validator">
     <h2 id="heading-validator" class="section-heading">Validator and data exports</h2>
-    <p>The standalone Node.js validator owns TOML parsing, edition checks, editorial resolution and path generation. Contributors need a specs checkout, Node.js and the locked dependencies:</p>
+    <p>The standalone Node.js validator owns TOML parsing, edition checks, editorial resolution, taxonomy/capability admission, graph checks and path generation. Contributors need a specs checkout, Node.js and the locked dependencies:</p>
     <pre tabindex="0" aria-label="Validator command"><code>pnpm install --frozen-lockfile
 node validator/cli.js validate .</code></pre>
     <p>
-      The website build runs the same CLI before Astro, loads the typed snapshot, renders pages and copies original TOML bytes into the <code>/specs/</code> namespace. Machine exports are versioned independently of the format:
-      <a href="/data/v1/catalog.json"><code>/data/v1/catalog.json</code></a> and <code>/data/v1/&lt;id&gt;/&lt;version&gt;.json</code>.
+      The website build runs the same CLI before Astro, loads typed snapshot schema 2, renders pages and copies original TOML bytes into the <code>/specs/</code> namespace. Machine exports are versioned independently of the format:
+      <a href="/data/v1/catalog.json"><code>/data/v1/catalog.json</code></a>, <code>/data/v1/&lt;id&gt;/&lt;version&gt;.json</code>, and the four root discovery indexes
+      <a href="/catalog.json"><code>/catalog.json</code></a>, <a href="/relationships.json"><code>/relationships.json</code></a>, <a href="/tasks.json"><code>/tasks.json</code></a> and <a href="/taxonomy.json"><code>/taxonomy.json</code></a>.
       TOML integers appear there as decimal strings, with JSON Pointer paths in <code>integerPointers</code>, so signed 64-bit values survive without precision loss.
       Fixture JSON strings remain unchanged. Always verify a digest against the original versioned TOML, not derived data.
     </p>
-    <p class="small muted">Format edition 1.1 · Catalog API v1 · Snapshot schema 1. A layout change does not require a new TOML release and does not change any public release URL.</p>
+    <p class="small muted">
+      Format edition {edition} · Catalog API v1 · Snapshot schema 2 · Capability registry {snapshot.taxonomy.capabilitiesVersion ?? "unavailable"} ·
+      Snapshot <code>{snapshot.snapshot.slice(0, 12)}</code>. {is12 && <>Authoring guidance and the starter file are on the <a href="/contribute/#authoring">Contribute page</a>.</>}
+      A layout change does not require a new TOML release and does not change any public release URL.
+    </p>
   </section>
 </ReferenceLayout>

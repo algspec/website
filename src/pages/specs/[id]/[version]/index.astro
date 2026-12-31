@@ -12,6 +12,7 @@ import PerformanceScenario from "@/components/PerformanceScenario.astro";
 import CaseBlock from "@/components/CaseBlock.astro";
 import CorrectionLink from "@/components/CorrectionLink.astro";
 import StatusBadge from "@/components/StatusBadge.astro";
+import RelatedMethods from "@/components/RelatedMethods.astro";
 import { snapshot, getCatalog, getRelease, releasesFor, sourceRepositoryUrl, historyUrl } from "@/lib/snapshot.ts";
 import type { SnapshotRelease } from "@/lib/types.ts";
 
@@ -47,6 +48,7 @@ const supersessionLabels: Record<string, string> = {
 const toc = [
   { id: "agent-copy-heading", label: "Copy for an AI coding agent" },
   { id: "assessment", label: "Suitability and decision" },
+  { id: "related-methods", label: "Related methods" },
   { id: "practical-performance", label: "Practical performance" },
   { id: "contract", label: "Contract and parameters" },
   { id: "method", label: "Method and invariants" },
@@ -62,6 +64,14 @@ const relationHref = (entry?: string, version?: string): string | null => {
   return null;
 };
 const formatNumber = (value: string | number | undefined): string => (value === undefined ? "" : String(value));
+const formatRef = (anchor: string): string =>
+  release.format === "1.0"
+    ? "/formats/1.0/standard.md"
+    : `/formats/${release.format}/#${anchor}`;
+const primaryRelation =
+  relations.find((relation) => relation.kind === "alternative" || relation.kind === "superseded-by" || relation.kind === "variant-of" || relation.kind === "complements") ??
+  relations[0] ??
+  null;
 ---
 
 <ReferenceLayout
@@ -82,6 +92,20 @@ const formatNumber = (value: string | number | undefined): string => (value === 
       )
     }
     <ReleaseIdentity release={release} />
+    {primaryRelation && (
+      <aside class="notice" role="note" aria-label="Related alternative">
+        <h2>Related method</h2>
+        <p>
+          <strong>{primaryRelation.kind}:</strong>{" "}
+          {relationHref(primaryRelation.entry, primaryRelation.version) ? (
+            <a href={relationHref(primaryRelation.entry, primaryRelation.version) ?? "#related-methods"}>{primaryRelation.target}</a>
+          ) : primaryRelation.target}
+          . {primaryRelation.reason}
+          {primaryRelation.conditions ? ` Conditions: ${primaryRelation.conditions}` : ""}{" "}
+          <a href="#related-methods">All related methods</a>
+        </p>
+      </aside>
+    )}
     {
       successors.length > 0 && (
         <aside class="notice" aria-label="Successor conditions">
@@ -133,25 +157,37 @@ const formatNumber = (value: string | number | undefined): string => (value === 
     {doc.assessment.selection_advice && <p><strong>Selection advice:</strong> {doc.assessment.selection_advice}</p>}
     {doc.assessment.maintenance && <p><strong>Maintenance:</strong> {doc.assessment.maintenance}</p>}
     {doc.assessment.portability && <p><strong>Portability:</strong> {doc.assessment.portability}</p>}
-    {
-      relations.length > 0 && (
-        <>
-          <h3 class="subsection-heading">Related methods</h3>
-          <ul>
-            {relations.map((relation) => {
-              const href = relationHref(relation.entry, relation.version);
-              return (
-                <li>
-                  <strong>{relation.kind}:</strong> {href ? <a href={href}>{relation.target}</a> : relation.target}. {relation.reason}
-                  {relation.conditions ? ` Conditions: ${relation.conditions}` : ""}
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )
-    }
   </section>
+
+  <section id="discovery-capabilities" aria-labelledby="discovery-capabilities-heading">
+    <h2 id="discovery-capabilities-heading" class="section-heading">Discovery metadata and capabilities</h2>
+    <p class="small muted">These fields help problem-first discovery. Registered capability questions link to their definitions; an omitted key is unknown, never false.</p>
+    <h3 class="subsection-heading">Discovery phrases</h3>
+    {(doc.discovery?.problems?.length || doc.discovery?.search_terms?.length || doc.discovery?.common_applications?.length) ? (
+      <dl class="definition-list">
+        {doc.discovery?.problems?.length ? (<><dt>Problems</dt><dd><ul>{doc.discovery.problems.map((item) => <li>{item}</li>)}</ul></dd></>) : null}
+        {doc.discovery?.search_terms?.length ? (<><dt>Search terms</dt><dd><ul>{doc.discovery.search_terms.map((item) => <li>{item}</li>)}</ul></dd></>) : null}
+        {doc.discovery?.common_applications?.length ? (<><dt>Common applications</dt><dd><ul>{doc.discovery.common_applications.map((item) => <li>{item}</li>)}</ul></dd></>) : null}
+      </dl>
+    ) : <p class="small muted">No discovery table is present in this release (older formats may omit it; absence makes no claim).</p>}
+    <h3 class="subsection-heading">Task placement</h3>
+    <p class="small">Resolved tasks: {release.resolvedTasks.length === 0 ? "none" : release.resolvedTasks.map((task, index) => (<>{index > 0 ? ", " : ""}<a href={`/tasks/${task}/`}><code>{task}</code></a></>))}.</p>
+    <h3 class="subsection-heading">Declared capabilities</h3>
+    {doc.capabilities && Object.keys(doc.capabilities).length > 0 ? (
+      <div class="code-scroll" tabindex="0" role="region" aria-label="Declared capability values">
+        <table class="field-table">
+          <thead><tr><th scope="col">Capability</th><th scope="col">Declared value</th></tr></thead>
+          <tbody>
+            {Object.entries(doc.capabilities).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([key, value]) => (
+              <tr><td><a href={`/formats/1.2/#capability-${key}`}><code>{key}</code></a></td><td><strong>{value ? "Yes" : "No"}</strong></td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <p class="small muted">This release makes no explicit capability claims.</p>}
+  </section>
+
+  <RelatedMethods release={release} mode="release" />
 
   <section id="practical-performance" aria-labelledby="performance-heading">
     <div class="section-heading-row">
@@ -197,17 +233,17 @@ const formatNumber = (value: string | number | undefined): string => (value === 
       <CorrectionLink release={release} section="contract" />
     </div>
     <dl class="definition-list">
-      <dt><a href="/formats/1.1/#field-contract-inputs">Inputs</a></dt><dd class="preserve-lines">{doc.contract.inputs}</dd>
-      <dt><a href="/formats/1.1/#field-contract-outputs">Outputs</a></dt><dd class="preserve-lines">{doc.contract.outputs}</dd>
-      <dt><a href="/formats/1.1/#field-contract-preconditions">Preconditions</a></dt><dd><ul>{doc.contract.preconditions.map((item) => <li>{item}</li>)}</ul></dd>
-      <dt><a href="/formats/1.1/#field-contract-postconditions">Postconditions</a></dt><dd><ul>{doc.contract.postconditions.map((item) => <li>{item}</li>)}</ul></dd>
-      <dt><a href="/formats/1.1/#field-contract-errors">Errors</a></dt><dd><ul>{doc.contract.errors.map((item) => <li>{item}</li>)}</ul></dd>
-      <dt><a href="/formats/1.1/#field-contract-edge-cases">Edge cases</a></dt><dd><ul>{doc.contract.edge_cases.map((item) => <li>{item}</li>)}</ul></dd>
-      <dt><a href="/formats/1.1/#field-contract-freedom">Freedom</a></dt><dd><ul>{doc.contract.freedom.map((item) => <li>{item}</li>)}</ul></dd>
-      {doc.contract.randomness && <><dt><a href="/formats/1.1/#field-contract-randomness">Randomness</a></dt><dd class="preserve-lines">{doc.contract.randomness}</dd></>}
-      {doc.contract.accuracy && <><dt><a href="/formats/1.1/#field-contract-accuracy">Accuracy</a></dt><dd class="preserve-lines">{doc.contract.accuracy}</dd></>}
-      {doc.contract.concurrency && <><dt><a href="/formats/1.1/#field-contract-concurrency">Concurrency</a></dt><dd class="preserve-lines">{doc.contract.concurrency}</dd></>}
-      {doc.contract.persistence && <><dt><a href="/formats/1.1/#field-contract-persistence">Persistence</a></dt><dd class="preserve-lines">{doc.contract.persistence}</dd></>}
+      <dt><a href={formatRef("field-contract-inputs")}>Inputs</a></dt><dd class="preserve-lines">{doc.contract.inputs}</dd>
+      <dt><a href={formatRef("field-contract-outputs")}>Outputs</a></dt><dd class="preserve-lines">{doc.contract.outputs}</dd>
+      <dt><a href={formatRef("field-contract-preconditions")}>Preconditions</a></dt><dd><ul>{doc.contract.preconditions.map((item) => <li>{item}</li>)}</ul></dd>
+      <dt><a href={formatRef("field-contract-postconditions")}>Postconditions</a></dt><dd><ul>{doc.contract.postconditions.map((item) => <li>{item}</li>)}</ul></dd>
+      <dt><a href={formatRef("field-contract-errors")}>Errors</a></dt><dd><ul>{doc.contract.errors.map((item) => <li>{item}</li>)}</ul></dd>
+      <dt><a href={formatRef("field-contract-edge-cases")}>Edge cases</a></dt><dd><ul>{doc.contract.edge_cases.map((item) => <li>{item}</li>)}</ul></dd>
+      <dt><a href={formatRef("field-contract-freedom")}>Freedom</a></dt><dd><ul>{doc.contract.freedom.map((item) => <li>{item}</li>)}</ul></dd>
+      {doc.contract.randomness && <><dt><a href={formatRef("field-contract-randomness")}>Randomness</a></dt><dd class="preserve-lines">{doc.contract.randomness}</dd></>}
+      {doc.contract.accuracy && <><dt><a href={formatRef("field-contract-accuracy")}>Accuracy</a></dt><dd class="preserve-lines">{doc.contract.accuracy}</dd></>}
+      {doc.contract.concurrency && <><dt><a href={formatRef("field-contract-concurrency")}>Concurrency</a></dt><dd class="preserve-lines">{doc.contract.concurrency}</dd></>}
+      {doc.contract.persistence && <><dt><a href={formatRef("field-contract-persistence")}>Persistence</a></dt><dd class="preserve-lines">{doc.contract.persistence}</dd></>}
     </dl>
 
     <h3 class="subsection-heading">Parameters</h3>
@@ -230,7 +266,7 @@ const formatNumber = (value: string | number | undefined): string => (value === 
         ))
       )
     }
-    <p class="small"><a href="/formats/1.1/#section-parameters">Field rules for parameters</a></p>
+    <p class="small"><a href={formatRef("section-parameters")}>Field rules for parameters</a></p>
   </section>
 
   <section id="method" aria-labelledby="method-heading">
@@ -238,11 +274,11 @@ const formatNumber = (value: string | number | undefined): string => (value === 
       <h2 id="method-heading" class="section-heading">Method and invariants</h2>
       <CorrectionLink release={release} section="method" />
     </div>
-    <h3 class="subsection-heading"><a href="/formats/1.1/#field-method-state">State</a></h3>
+    <h3 class="subsection-heading"><a href={formatRef("field-method-state")}>State</a></h3>
     <p class="preserve-lines">{doc.method.state}</p>
-    <h3 class="subsection-heading"><a href="/formats/1.1/#field-method-steps">Steps</a></h3>
+    <h3 class="subsection-heading"><a href={formatRef("field-method-steps")}>Steps</a></h3>
     <p class="preserve-lines">{doc.method.steps}</p>
-    <h3 class="subsection-heading"><a href="/formats/1.1/#field-method-correctness">Correctness argument</a></h3>
+    <h3 class="subsection-heading"><a href={formatRef("field-method-correctness")}>Correctness argument</a></h3>
     <p class="preserve-lines">{doc.method.correctness}</p>
     <h3 class="subsection-heading">Pitfalls</h3>
     <ul>{doc.method.pitfalls.map((item) => <li>{item}</li>)}</ul>
@@ -359,6 +395,7 @@ const formatNumber = (value: string | number | undefined): string => (value === 
       </ul>
     )}
     <p class="small"><strong>Release change:</strong> {doc.spec.change ?? "No separate change note is recorded for this first release."}</p>
+    <p class="small"><strong>Open questions and corrections:</strong> <a href={`/contribute/?${new URLSearchParams({ intent: "counterexample", id: release.id, version: release.version }).toString()}#report-form`}>report a counterexample</a> · <a href="/needs/">open editorial needs</a> · <a href={`https://github.com/algspec/specs/issues/new/choose`}>specs issue tracker</a>.</p>
   </section>
 
   <section id="history" aria-labelledby="history-heading">

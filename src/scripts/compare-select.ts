@@ -2,7 +2,7 @@
 // Not responsible for rendering the comparison page or resolving query parameters into fetches.
 // Loaded on the browse page beside the progressive search script.
 const STORAGE_KEY = "algspec:compare-selection";
-const MAX_RELEASES = 3;
+const MAX_RELEASES = 4;
 
 let selected: string[] = readSelection();
 const labels = new Map<string, string>();
@@ -36,7 +36,7 @@ function persist(): void {
 
 function compareHref(): string {
   const params = new URLSearchParams();
-  const names = ["a", "b", "c"];
+  const names = ["a", "b", "c", "d"];
   selected.forEach((key, index) => params.set(names[index] ?? `x${index}`, key));
   return `/compare/?${params.toString()}`;
 }
@@ -58,7 +58,7 @@ function updateBar(): void {
   }
   if (selected.length === MAX_RELEASES && feedback && feedback.textContent === "") {
     feedback.textContent =
-      "Three releases is the maximum for one comparison. Remove one to add another.";
+      "Four releases is the maximum for one comparison. Remove one to add another.";
   }
 }
 
@@ -91,7 +91,7 @@ document.addEventListener("change", (event) => {
     if (selected.length >= MAX_RELEASES) {
       target.checked = false;
       if (feedback)
-        feedback.textContent = `A comparison can hold at most ${MAX_RELEASES} releases. Remove one before adding ${label}.`;
+        feedback.textContent = `A comparison can hold at most ${MAX_RELEASES} distinct releases. Remove one before adding ${label}.`;
       return;
     }
     if (!selected.includes(key)) {

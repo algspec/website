@@ -2,7 +2,15 @@
 // Not responsible for validation decisions, HTML rendering or deployment credentials.
 // Called by scripts/build.ts before verify-build.ts promotes the output.
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import type { Snapshot } from "../../src/lib/types.ts";
 
@@ -47,9 +55,23 @@ export function assembleOutput(input: {
     (path) => !EXCLUDED_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix)),
   );
   let copiedGenerated = 0;
+  const cssAssets = existsSync(join(staging, "_astro"))
+    ? readdirSync(join(staging, "_astro"))
+        .filter((name) => name.endsWith(".css"))
+        .sort()
+    : [];
+  const cssHref = cssAssets.length > 0 ? `/_astro/${cssAssets[0]}` : "/_astro/site.css";
   for (const path of generatedFiles) {
     const target = ensureTarget(staging, path);
-    copyFileSync(join(generated, path), target);
+    if (path === "_worker.js") {
+      const content = readFileSync(join(generated, path), "utf8").replaceAll(
+        "__COMPARE_CSS_HREF__",
+        cssHref,
+      );
+      writeFileSync(target, content);
+    } else {
+      copyFileSync(join(generated, path), target);
+    }
     copiedGenerated += 1;
   }
 

@@ -17,9 +17,11 @@
 
 ## Invariants an agent will break
 
-- Original TOML bytes are copied after Astro builds. `/specs/<id>.toml` is a 302 alias only when a recommendation exists, otherwise 404 with `no-store`. With no recommendation the build emits static `_headers` rules; any recommendation (or >100 static rules) switches the build to a generated exact-lookup `_worker.js`. Do not add competing redirects/header rules or hand-edit generated hosting files.
+- Original TOML bytes are copied after Astro builds. `/specs/<id>.toml` is a 302 alias only when a recommendation exists, otherwise 404 with `no-store`. One generated Pages advanced-mode `_worker.js` owns all TOML aliases/pinned headers, task synonym redirects and canonical current comparison paths; `_headers` contains only the shared security rule. Do not add competing redirects/header rules or hand-edit generated hosting files.
+- Snapshot schema 2 is the boundary from the Node validator. The website must reject unknown schemas and keep one opaque snapshot id across HTML meta tags, search index, comparison records, discovery indexes and `/data/v1/` outputs. Never join records from different snapshots; retry once with revalidation and keep static content available.
 - Release page canonical links are self-referential; `spec.canonical_url` always identifies the original TOML. Never substitute one for the other.
-- Search ranking/filtering is pure code in `src/lib/search.ts`, shared by the browser and build-time homepage query checks. Render contributor text via DOM text nodes, never `innerHTML`.
+- Search ranking/filtering is pure code in `src/lib/search.ts`, shared by the browser and build-time homepage query checks; capability state/filter parsing is pure code in `src/lib/compare-data.ts`. Render contributor text via DOM text nodes, never `innerHTML`.
+- Format navigation points to `/formats/1.2/`; 1.1 and 1.0 references remain under their own paths. Legacy published releases are never rewritten.
 - Design tokens live once in `src/styles/theme.css`; widths and layout in `src/styles/global.css`. Hard-coded brand palette values drift from contrast checks.
-- Generated paths (`/specs/`, `/data/`, files under `build/generated/`) are build-owned. `public/` is only site-owned static files; never put snapshots, release TOML, generated data or credentials there.
+- Generated paths (`/specs/`, `/data/`, `/tasks/`, `/formats/`, root `catalog.json`/`relationships.json`/`tasks.json`/`taxonomy.json`, files under `build/generated/`) are build-owned. `public/` is only site-owned static files; never put snapshots, release TOML, generated data or credentials there. Editorial reports stay under `build/reports/` and are never uploaded.
 - The contact email is intentionally optional via `PUBLIC_CORRECTION_EMAIL`; do not invent or announce an address before a monitored inbox exists.

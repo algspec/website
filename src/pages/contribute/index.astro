@@ -4,6 +4,7 @@
 // Reached from navigation, release return paths, editorial needs and corrections links.
 import ProseLayout from "@/layouts/ProseLayout.astro";
 import { snapshot } from "@/lib/snapshot.ts";
+import { reverseLabel, relationKindLabel } from "@/lib/compare-data.ts";
 
 const correctionEmail = (import.meta.env.PUBLIC_CORRECTION_EMAIL ?? "").trim();
 const releaseContext = Object.fromEntries(
@@ -40,7 +41,65 @@ const formActions: Array<[string, string, string]> = [
   ["reproduce", "Report a reproduction", "evidence.yml"],
   ["proposal", "Propose an algorithm", "proposal.yml"],
   ["full-entry", "Submit a full entry", "proposal.yml"],
+  ["suggestion", "Suggest a connection", "connection.yml"],
 ];
+const relationKinds = [
+  "alternative",
+  "variant-of",
+  "supersedes",
+  "superseded-by",
+  "component-of",
+  "uses",
+  "complements",
+  "derived-from",
+  "specialization-of",
+  "generalization-of",
+  "compared-with",
+  "inspired-by",
+];
+const discoveryContext = {
+  snapshot: snapshot.snapshot,
+  taskSynonyms: snapshot.taskSynonyms,
+  tasks: snapshot.tasks.map((task) => ({
+    id: task.id,
+    label: task.label,
+    definition: task.definition,
+    provisional: task.provisional,
+    capabilities: task.capabilities,
+  })),
+  capabilities: snapshot.taxonomy.capabilities.map((capability) => ({
+    key: capability.key,
+    label: capability.label,
+    definition: capability.definition,
+    tasks: capability.tasks ?? [],
+  })),
+  methods: snapshot.catalog.map((record) => {
+    const release =
+      record.selectedVersion !== null
+        ? snapshot.releases.find(
+            (item) => item.id === record.id && item.version === record.selectedVersion,
+          ) ?? null
+        : null;
+    return {
+      id: record.id,
+      title: release?.title ?? record.id,
+      summary: release?.document.spec.summary ?? "",
+      aliases: release?.document.classification.aliases ?? [],
+      tasks: release?.resolvedTasks ?? [],
+      recommendedVersion: record.recommendedVersion,
+      previewVersion: record.previewVersion,
+      versions: snapshot.releases
+        .filter((item) => item.id === record.id)
+        .map((item) => item.version)
+        .sort(),
+    };
+  }),
+  kinds: relationKinds.map((kind) => ({ kind, reverse: reverseLabel(kind), label: relationKindLabel(kind) })),
+};
+const discoveryJson = JSON.stringify(discoveryContext)
+  .replaceAll("<", "\\u003c")
+  .replaceAll(">", "\\u003e")
+  .replaceAll("&", "\\u0026");
 ---
 
 <ProseLayout
@@ -48,7 +107,7 @@ const formActions: Array<[string, string, string]> = [
   description="Report a counterexample, correct a claim, report reuse, supply measurements, reproduce an entry or author a self-identifying AlgSpec TOML release."
   canonicalPath="/contribute/"
 >
-  <p class="small"><a href="/needs/">Open editorial needs</a> · <a href="/specs/">Browse specifications</a> · <a href="/formats/1.1/">Format 1.1 reference</a></p>
+  <p class="small"><a href="/needs/">Open editorial needs</a> · <a href="/specs/">Browse specifications</a> · <a href="/formats/1.2/">Format 1.2 reference</a></p>
   <h1>Contribute a correction or specification</h1>
   <p>
     Reading and reuse require no registration. Correcting one sentence does not require understanding the complete schema.
@@ -75,7 +134,7 @@ const formActions: Array<[string, string, string]> = [
     </p>
     <p class="small">
       Smallest next step: <a href="#report-form" data-set-intent="counterexample">report a counterexample</a>,
-      <a href="#report-form" data-set-intent="reproduce">report a reproduction</a>, or <a href="#authoring">author a TOML file</a>.
+      <a href="#report-form" data-set-intent="reproduce">report a reproduction</a>, or <a href="#authoring">author a TOML file</a>, or <a href="#connection">suggest a connection</a>.
     </p>
   </section>
 
@@ -89,7 +148,7 @@ const formActions: Array<[string, string, string]> = [
     <noscript>
       <div class="notice notice--warning">
         <h3>Scripts are disabled</h3>
-        <p>The local report preview and authoring diff need JavaScript. You can still use the <a href="https://github.com/algspec/specs/issues/new/choose">GitHub issue forms</a> directly, paste the relevant release ID, version, link and reproduction steps there, and use the <a href="#paths">contribution guidance</a> on this page.</p>
+        <p>The local report preview and authoring diff need JavaScript. You can still use the <a href="https://github.com/algspec/specs/issues/new/choose">GitHub issue forms</a> directly, paste the relevant release ID, version, link and reproduction steps there, and use the <a href="#paths">contribution guidance</a> on this page. Rendering, layout, accessibility or deployment defects belong in the <a href="https://github.com/algspec/website/issues/new/choose">website issue tracker</a> with the affected page and build identifier.</p>
       </div>
     </noscript>
     <aside class="notice notice--warning" role="note">
@@ -127,7 +186,7 @@ const formActions: Array<[string, string, string]> = [
         </div>
         <div class="field">
           <label for="report-format">Format edition (from selected release)</label>
-          <input id="report-format" name="format" type="text" readonly placeholder="1.1" />
+          <input id="report-format" name="format" type="text" readonly placeholder="1.2" />
         </div>
         <div class="field">
           <label for="report-page">Release page URL (from selected release)</label>
@@ -217,7 +276,7 @@ const formActions: Array<[string, string, string]> = [
       <a href="/templates/starter.toml">Starter file (intentionally incomplete)</a> ·
       <a href="/templates/example.toml">Complete sliding argmax example</a> ·
       <a href="/templates/README.md">Annotated authoring walkthrough</a> ·
-      <a href="/formats/1.1/">Field rules</a>
+      <a href="/formats/1.2/">Field rules</a>
     </p>
 
     <div class="form-grid form-grid--two">
@@ -232,26 +291,28 @@ const formActions: Array<[string, string, string]> = [
     </div>
     <dl class="definition-list">
       <dt>Derived filename</dt><dd><code id="author-filename">—</code></dd>
-      <dt>Format URL</dt><dd><code>https://algspec.org/formats/1.1/</code></dd>
+      <dt>Format URL</dt><dd><code>https://algspec.org/formats/1.2/</code></dd>
       <dt>Canonical URL (required before catalog publication)</dt><dd><code id="author-canonical">—</code></dd>
     </dl>
     <p class="small">
       Field rules and valid examples:
-      <a href="/formats/1.1/#field-spec-id"><code>id</code></a>,
-      <a href="/formats/1.1/#field-spec-version"><code>version</code></a>,
-      <a href="/formats/1.1/#field-spec-format"><code>format</code></a>,
-      <a href="/formats/1.1/#field-spec-format-url"><code>format_url</code></a>,
-      <a href="/formats/1.1/#field-spec-canonical-url"><code>canonical_url</code></a>,
-      <a href="/formats/1.1/#field-spec-title"><code>title</code></a>,
-      <a href="/formats/1.1/#field-spec-summary"><code>summary</code></a>,
-      <a href="/formats/1.1/#field-spec-license"><code>license</code></a>.
+      <a href="/formats/1.2/#field-spec-id"><code>id</code></a>,
+      <a href="/formats/1.2/#field-spec-version"><code>version</code></a>,
+      <a href="/formats/1.2/#field-spec-format"><code>format</code></a>,
+      <a href="/formats/1.2/#field-spec-format-url"><code>format_url</code></a>,
+      <a href="/formats/1.2/#field-spec-canonical-url"><code>canonical_url</code></a>,
+      <a href="/formats/1.2/#field-spec-title"><code>title</code></a>,
+      <a href="/formats/1.2/#field-spec-summary"><code>summary</code></a>,
+      <a href="/formats/1.2/#field-spec-license"><code>license</code></a>,
+      <a href="/formats/1.2/#field-discovery-problems"><code>discovery.problems</code></a>,
+      <a href="/formats/1.2/#field-capabilities-key"><code>capabilities</code></a>.
     </p>
     <p id="author-derive-warning" class="notice notice--warning" role="alert" hidden></p>
 
     <h3>Copyable identity header</h3>
     <pre id="author-header" tabindex="0" aria-label="Copyable AlgSpec identity header"><code>[spec]
-format = "1.1"
-format_url = "https://algspec.org/formats/1.1/"
+format = "1.2"
+format_url = "https://algspec.org/formats/1.2/"
 id = "your-algorithm-id"
 version = "0.1.0"
 canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code></pre>
@@ -302,6 +363,203 @@ canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code><
     </ul>
   </section>
 
+  <section id="discovery-editor" aria-labelledby="discovery-editor-heading">
+    <h2 id="discovery-editor-heading">Preview discovery metadata and capabilities</h2>
+    <p>
+      Describe the problem in a practitioner’s words, preview how the entry appears in search and task placement, and edit task-aware
+      capability claims with an explicit Unset state. Empty optional tables are omitted from generated TOML. This preview is local and
+      does not publish or validate cross-field semantics; CI and the Node.js validator remain authoritative.
+    </p>
+    <noscript>
+      <div class="notice notice--warning"><p>The interactive discovery preview, capability editor and relationship picker require JavaScript. You can still author TOML manually using the <a href="/formats/1.2/">format 1.2 reference</a>.</p></div>
+    </noscript>
+    <form id="discovery-form" novalidate>
+      <div class="form-grid form-grid--two">
+        <div class="field">
+          <label for="discovery-title">Draft title</label>
+          <input id="discovery-title" type="text" placeholder="Blocked Bloom filter" />
+        </div>
+        <div class="field">
+          <label for="discovery-tasks">Tasks (comma-separated IDs)</label>
+          <input id="discovery-tasks" type="text" spellcheck="false" placeholder="approximate-membership, candidate-filtering" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="discovery-summary">Summary / problem statement</label>
+        <textarea id="discovery-summary" placeholder="Rule out absent keys before an expensive lookup."></textarea>
+      </div>
+      <div class="field">
+        <label for="discovery-problems">Problem phrases (one per line; start with a verb)</label>
+        <textarea id="discovery-problems" placeholder="Avoid disk reads for absent keys&#10;Skip records that cannot contain a term"></textarea>
+      </div>
+      <div class="field">
+        <label for="discovery-search-terms">Search terms and common names (one per line)</label>
+        <textarea id="discovery-search-terms"></textarea>
+      </div>
+      <div class="field">
+        <label for="discovery-aliases">Method aliases (one per line)</label>
+        <textarea id="discovery-aliases"></textarea>
+      </div>
+      <div class="field">
+        <label for="discovery-applications">Common applications and technical uses (one per line)</label>
+        <textarea id="discovery-applications"></textarea>
+      </div>
+      <div class="form-grid form-grid--two">
+        <div class="field">
+          <label for="discovery-condition">Selection condition (favored when)</label>
+          <input id="discovery-condition" type="text" />
+        </div>
+        <div class="field">
+          <label for="discovery-drawback">Main drawback</label>
+          <input id="discovery-drawback" type="text" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="discovery-query">Try a problem query against this draft preview (local lexical check)</label>
+        <input id="discovery-query" type="search" placeholder="avoid disk reads for absent keys" />
+      </div>
+    </form>
+
+    <h3>Search result and task placement preview</h3>
+    <div id="discovery-search-preview" class="result-item" aria-live="polite"></div>
+    <div id="discovery-task-preview"></div>
+
+    <h3>Task-aware capability editor</h3>
+    <p class="small muted">
+      Only capabilities registered for the selected tasks are offered. Unset is not false and produces no TOML entry.
+      <a href="/formats/1.2/#section-capability-registry">Capability registry definitions</a>.
+    </p>
+    <div id="capability-editor"></div>
+    <div class="form-actions no-print">
+      <button id="capability-copy" class="button-secondary" type="button">Copy capability TOML</button>
+      <button id="capability-clear" class="button-quiet" type="button">Reset capability values to Unset</button>
+    </div>
+    <pre id="capability-snippet" tabindex="0" aria-label="Generated capability TOML snippet"><code></code></pre>
+    <div class="form-grid form-grid--two">
+      <div class="field">
+        <label for="capability-request-key">Unfamiliar capability key (for a registration request)</label>
+        <input id="capability-request-key" type="text" spellcheck="false" placeholder="supports_future_mode" />
+      </div>
+      <div class="field">
+        <span class="label">Registration request</span>
+        <p class="small"><a id="capability-request-link" href="/contribute/#report-form">Build a registration request with the selected tasks</a></p>
+      </div>
+    </div>
+    <p id="capability-feedback" class="copy-feedback" aria-live="polite"></p>
+
+    <h3>Relationship picker and reverse-link preview</h3>
+    <p class="small muted">Search by title or alias, confirm the permanent target ID, and choose an unpinned or pinned link. Prose matches are suggestions only and never become links automatically.</p>
+    <form id="relationship-form" novalidate>
+      <div class="form-grid form-grid--two">
+        <div class="field">
+          <label for="relationship-search">Search catalog titles or aliases</label>
+          <input id="relationship-search" type="search" autocomplete="off" placeholder="Binary Fuse" />
+        </div>
+        <div class="field">
+          <label for="relationship-kind">Relationship kind</label>
+          <select id="relationship-kind">
+            {relationKinds.map((kind) => <option value={kind}>{kind} (target label: {reverseLabel(kind)})</option>)}
+          </select>
+        </div>
+      </div>
+      <div id="relationship-results" aria-live="polite"></div>
+      <div class="form-grid form-grid--two">
+        <div class="field">
+          <label for="relationship-target-external">Or name an external target without a catalog pin</label>
+          <input id="relationship-target-external" type="text" placeholder="External method name" />
+        </div>
+        <div class="field">
+          <label for="relationship-version">Pinned target version (optional; leave empty for unpinned)</label>
+          <input id="relationship-version" type="text" spellcheck="false" placeholder="1.0.0" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="relationship-reason">Reason and technical tradeoff</label>
+        <textarea id="relationship-reason"></textarea>
+      </div>
+      <div class="field">
+        <label for="relationship-conditions">Applicable conditions (required for supersession)</label>
+        <textarea id="relationship-conditions"></textarea>
+      </div>
+      <div class="field">
+        <label for="relationship-sources">Comparison source IDs (required for compared-with; comma-separated local sources.id values)</label>
+        <input id="relationship-sources" type="text" spellcheck="false" />
+      </div>
+      <label class="compare-check">
+        <input id="relationship-confirm" type="checkbox" />
+        <span id="relationship-confirm-label">I confirm the permanent target ID shown above before inserting a catalog link.</span>
+      </label>
+      <div class="form-actions no-print">
+        <button id="relationship-add" class="button-secondary" type="button">Add relationship to proposal</button>
+        <button id="relationship-preview" class="button-secondary" type="button">Preview reverse label and affected incoming view</button>
+      </div>
+    </form>
+    <div id="relationship-preview-output" aria-live="polite"></div>
+    <pre id="relationship-snippet" tabindex="0" aria-label="Generated relationship TOML snippet"><code></code></pre>
+    <ul id="relationship-proposal-list" class="task-list"></ul>
+    <div class="form-actions no-print">
+      <button id="discovery-diff-button" class="button-secondary" type="button">Preview discovery diff against draft</button>
+      <button id="discovery-copy-toml" class="button-quiet" type="button">Copy discovery and relation TOML</button>
+    </div>
+    <div id="discovery-diff-output" hidden>
+      <h4>Discovery diff against the current draft</h4>
+      <p class="small muted">Lines marked <code>-</code> would be removed and <code>+</code> added for relationships, task membership and capability values. Affected incoming views are listed below. The draft is unchanged until you apply or copy it.</p>
+      <pre id="discovery-diff" tabindex="0" aria-label="Discovery diff against current draft"></pre>
+      <div id="discovery-affected-views"></div>
+    </div>
+    <p id="discovery-feedback" class="copy-feedback" aria-live="polite"></p>
+  </section>
+
+  <section id="connection" aria-labelledby="connection-heading">
+    <h2 id="connection-heading">Suggest a connection</h2>
+    <p>
+      Declaring method and source version are prefilled from a method page. Complete the proposed target, kind, reason and conditions;
+      the request is routed to the specs repository as a short issue form. Nothing is submitted automatically and no private material should be included.
+    </p>
+    <form id="connection-form" novalidate>
+      <div class="form-grid form-grid--two">
+        <div class="field">
+          <label for="connection-source-id">Declaring algorithm ID</label>
+          <input id="connection-source-id" type="text" spellcheck="false" placeholder="bloom-filter" />
+        </div>
+        <div class="field">
+          <label for="connection-source-version">Exact source version</label>
+          <input id="connection-source-version" type="text" spellcheck="false" placeholder="1.0.1" />
+        </div>
+        <div class="field">
+          <label for="connection-kind">Relationship kind</label>
+          <select id="connection-kind">
+            {relationKinds.map((kind) => <option value={kind}>{kind} → {reverseLabel(kind)}</option>)}
+          </select>
+        </div>
+        <div class="field">
+          <label for="connection-target">Proposed target name or permanent ID</label>
+          <input id="connection-target" type="text" placeholder="Binary Fuse Filter (binary-fuse-filter)" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="connection-reason">Reason and tradeoff</label>
+        <textarea id="connection-reason"></textarea>
+      </div>
+      <div class="field">
+        <label for="connection-conditions">Applicable conditions</label>
+        <textarea id="connection-conditions"></textarea>
+      </div>
+      <div class="form-actions no-print">
+        <button id="connection-refresh" class="button-secondary" type="button">Refresh request preview</button>
+        <button id="connection-copy" class="button-secondary" type="button">Copy request</button>
+        <a id="connection-issue" class="button-primary" href="https://github.com/algspec/specs/issues/new/choose" target="_blank" rel="noopener">Open the connection issue template</a>
+      </div>
+      <p id="connection-feedback" class="copy-feedback" aria-live="polite"></p>
+      <div class="field">
+        <label for="connection-preview">Connection request preview</label>
+        <textarea id="connection-preview" class="report-preview" readonly></textarea>
+      </div>
+    </form>
+  </section>
+
+  <script type="application/json" id="discovery-context" set:html={discoveryJson} />
+
   <section id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">What happens after you send a report</h2>
     <p>
@@ -318,4 +576,5 @@ canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code><
 
 <script>
   import "@/scripts/contribute.ts";
+  import "@/scripts/discovery-editor.ts";
 </script>

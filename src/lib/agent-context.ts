@@ -37,7 +37,9 @@ function identityLines(snapshot: Snapshot, release: SnapshotRelease): string[] {
     `SHA-256 of original TOML: ${release.sha256}`,
     `Original TOML byte count: ${release.bytes}`,
     "Digest scope: the SHA-256 above covers the original TOML bytes only. Catalog notices and this context are site metadata, not part of the TOML.",
-    "Link provenance: every URL in this context is embedded in the original TOML or is the site’s named release page; no undisclosed catalog-supplied download link is used.",
+    release.format === "1.0"
+      ? "Link provenance: this legacy 1.0 release omits format_url and canonical_url; the format URL and exact download path are catalog-supplied site metadata and are not part of the original TOML bytes."
+      : "Link provenance: every URL in this context is embedded in the original TOML or is the site’s named release page; no undisclosed catalog-supplied download link is used.",
   ];
   if (release.notices.length === 0) {
     lines.push("Effective notices: none.");
@@ -125,6 +127,24 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
       ? [`- Aliases: ${doc.classification.aliases.join("; ")}`]
       : []),
     "",
+    ...(doc.discovery
+      ? [
+          "## Discovery",
+          `- Problems: ${(doc.discovery.problems ?? []).join("; ") || "None specified."}`,
+          `- Search terms: ${(doc.discovery.search_terms ?? []).join("; ") || "None specified."}`,
+          `- Common applications: ${(doc.discovery.common_applications ?? []).join("; ") || "None specified."}`,
+          "",
+        ]
+      : []),
+    ...(doc.capabilities && Object.keys(doc.capabilities).length > 0
+      ? [
+          "## Capabilities",
+          ...Object.entries(doc.capabilities)
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            .map(([key, value]) => `- ${key}: ${value ? "Yes" : "No"}`),
+          "",
+        ]
+      : []),
     "## Assessment and practical caveats",
     "### Applications",
     bulletList(doc.assessment.applications),
@@ -148,6 +168,16 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
     "### Failure modes",
     bulletList(doc.assessment.failure_modes),
     "",
+    ...(doc.relations && doc.relations.length > 0
+      ? [
+          "## Relations declared in this release",
+          ...doc.relations.map(
+            (relation) =>
+              `- ${relation.kind}: ${relation.target}${relation.entry ? ` (${relation.entry})` : ""}${relation.version ? `@${relation.version}` : ""}. ${relation.reason}${relation.conditions ? ` Conditions: ${relation.conditions}` : ""}`,
+          ),
+          "",
+        ]
+      : []),
     "## Contract",
     `### Inputs\n${doc.contract.inputs}`,
     "",

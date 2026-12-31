@@ -43,11 +43,13 @@ const facetLabels: Record<FacetKey, string> = {
   domain: "Domain",
   technique: "Technique",
   execution: "Execution",
-  property: "Property",
-  implementation: "Implementation",
+  property: "Properties",
+  implementation: "Implementation difficulty",
   status: "Review status",
   evidence: "Evidence basis",
 };
+const pageSnapshot =
+  document.querySelector<HTMLMetaElement>('meta[name="algspec-snapshot"]')?.content ?? "";
 
 function readQuery(): string {
   const hash = window.location.hash.replace(/^#/, "");
@@ -67,6 +69,7 @@ function readFilters(): SearchFilters {
   const filters = emptyFilters();
   for (const key of FACET_KEYS) {
     const raw = params.getAll(key);
+    if (key === "property") raw.push(...params.getAll("properties"));
     filters[key] = [...new Set(raw.filter((value) => value.length > 0))];
   }
   return filters;
@@ -140,7 +143,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function renderResult(record: SearchRecord, aliasReason: string | null): HTMLLIElement {
+function renderResult(record: SearchRecord, matchReason: string | null): HTMLLIElement {
   const item = element("li", "result-item");
   item.dataset.resultId = record.id;
   const title = element("h3", "result-title");
@@ -172,11 +175,20 @@ function renderResult(record: SearchRecord, aliasReason: string | null): HTMLLIE
     meta.append(element("span", undefined, "Draft preview — not recommended"));
   item.append(meta);
 
-  if (aliasReason) {
+  if (matchReason) {
     const reason = element("p", "small");
     reason.append(element("strong", undefined, "Match reason: "));
-    reason.append(document.createTextNode(aliasReason));
+    reason.append(document.createTextNode(matchReason));
     item.append(reason);
+  }
+  if (record.supersession === "partial" || record.supersession === "general") {
+    item.append(
+      element(
+        "p",
+        "small muted",
+        `Supersession caveat: ${record.supersession === "partial" ? "a newer method is preferred for named workloads" : "a newer method is preferred across ordinary target workloads"}.`,
+      ),
+    );
   }
 
   if (record.effectiveStatus === "withdrawn") {
@@ -253,7 +265,7 @@ function renderOutcome(
     if (!list || !group) continue;
     list.replaceChildren();
     const matches = outcome.results.filter((match) => groupOf(match.record) === key);
-    for (const match of matches) list.append(renderResult(match.record, match.aliasReason));
+    for (const match of matches) list.append(renderResult(match.record, match.matchReason));
     const note = group.querySelector<HTMLElement>("[data-empty-note]");
     const hasAny = matches.length > 0;
     if (note) note.hidden = hasAny;
@@ -273,6 +285,13 @@ function renderOutcome(
     }
   }
   if (noResults) noResults.hidden = outcome.results.length > 0;
+  const proposeLink = document.querySelector<HTMLAnchorElement>("#propose-query-link");
+  if (proposeLink) {
+    const trimmed = outcome.query.trim();
+    proposeLink.href = trimmed
+      ? `/contribute/?intent=proposal&problem=${encodeURIComponent(trimmed)}#report-form`
+      : "/contribute/?intent=proposal#report-form";
+  }
   if (resultCount) {
     resultCount.replaceChildren();
     resultCount.append(element("strong", undefined, String(outcome.results.length)));
@@ -294,28 +313,57 @@ function renderOutcome(
   document.dispatchEvent(new CustomEvent("algspec:results-rendered"));
 }
 
-function showLoadFailure(): void {
+function showLoadFailure(mismatch = false): void {
   loadFailed = true;
   if (feedback)
-    feedback.textContent =
-      "Search index failed to load. The complete alphabetical index remains available.";
+    feedback.textContent = mismatch
+      ? "The search index snapshot did not match this page after a revalidation retry. Reload to recover; the static alphabetical index remains available and no mixed selections were applied."
+      : "Search index failed to load. The complete alphabetical index remains available.";
   if (retryButton) retryButton.hidden = false;
+  if (mismatch) {
+    const notice = document.querySelector<HTMLElement>("#partial-notice");
+    if (notice) {
+      notice.hidden = false;
+      notice.replaceChildren();
+      notice.append(element("strong", undefined, "Snapshot mismatch. "));
+      notice.append(
+        document.createTextNode(
+          "The page and local search index come from different builds. Reload the page before searching; the server-rendered alphabetical index is still usable.",
+        ),
+      );
+    }
+  }
+}
+
+async function fetchSearchIndex(noStore: boolean): Promise<SearchIndex> {
+  const response = await fetch("/data/v1/search-index.json", {
+    headers: { Accept: "application/json" },
+    ...(noStore ? { cache: "no-store" as const } : {}),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const value = (await response.json()) as SearchIndex;
+  if (!Array.isArray(value.records)) throw new Error("Malformed search index");
+  if (pageSnapshot && value.snapshot !== pageSnapshot) throw new Error("snapshot-mismatch");
+  return value;
 }
 
 async function loadIndex(): Promise<boolean> {
   if (index) return true;
   if (!loading) {
-    loading = fetch("/data/v1/search-index.json", { headers: { Accept: "application/json" } })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const value = (await response.json()) as SearchIndex;
-        if (!Array.isArray(value.records)) throw new Error("Malformed search index");
+    loading = fetchSearchIndex(false)
+      .catch(async (error) => {
+        if (error instanceof Error && error.message === "snapshot-mismatch") {
+          return await fetchSearchIndex(true);
+        }
+        throw error;
+      })
+      .then((value) => {
         index = value;
         loadFailed = false;
         if (retryButton) retryButton.hidden = true;
       })
-      .catch(() => {
-        showLoadFailure();
+      .catch((error) => {
+        showLoadFailure(error instanceof Error && error.message === "snapshot-mismatch");
       })
       .finally(() => {
         loading = null;
@@ -360,6 +408,7 @@ function renderAlphabeticalFromIndex(records: SearchRecord[]): void {
         totalWeight: 0,
         aliasReason: null,
         matchReason: null,
+        matchDetails: [],
       }))
       .sort(
         (left, right) =>
@@ -386,10 +435,10 @@ function readStaticRecords(): SearchRecord[] {
     aliases: [],
     version: null,
     selected: false,
-    recommendation: "none",
+    recommendation: "none" as const,
     status: "unavailable",
     effectiveStatus: "unavailable",
-    evidenceBasis: "unreviewed",
+    evidenceBasis: "unreviewed" as const,
     kind: "unknown",
     summary: "",
     problem: "Search index unavailable; use the alphabetical list.",
@@ -397,6 +446,9 @@ function readStaticRecords(): SearchRecord[] {
     drawback: "",
     domains: [],
     tasks: [],
+    resolvedTasks: [],
+    taskLabels: [],
+    taskPhrases: [],
     techniques: [],
     execution: [],
     properties: [],
@@ -408,14 +460,26 @@ function readStaticRecords(): SearchRecord[] {
     tomlPath: null,
     aliasPath: `/specs/${id}.toml`,
     license: "",
+    supersession: "unknown",
+    discoveryProblems: [],
+    searchTerms: [],
+    commonApplications: [],
+    selectionAdvice: "",
+    assessmentText: "",
+    capabilities: {},
     searchFields: {
       title: id,
       aliases: [],
       tasks: [],
+      taskPhrases: [],
+      problems: [],
+      searchTerms: [],
       techniques: [],
       domains: [],
       summary: "",
       applications: [],
+      selectionAdvice: "",
+      assessmentText: "",
     },
   }));
 }
@@ -433,7 +497,7 @@ form?.addEventListener("submit", (event) => {
 searchInput?.addEventListener("input", () => {
   window.clearTimeout(debounceTimer);
   debounceTimer = window.setTimeout(() => {
-    const query = searchInput.value;
+    const query = searchInput?.value ?? "";
     writeLocation(query, readFilters());
     void applyCurrentLocation(staticRecords);
   }, 160);
@@ -460,6 +524,7 @@ document.querySelector("#clear-filters")?.addEventListener("click", resetFilters
 document.querySelector("#clear-filters-inline")?.addEventListener("click", resetFilters);
 retryButton?.addEventListener("click", () => {
   loadFailed = false;
+  index = null;
   if (retryButton) retryButton.hidden = true;
   void applyCurrentLocation(staticRecords);
 });

@@ -2,3 +2,5 @@ dist/
 build/
 node_modules/
 pnpm-lock.yaml
+
+AlgSpec-Website-Design-1.4.md

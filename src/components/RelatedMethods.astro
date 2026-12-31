@@ -1,0 +1,218 @@
+---
+// Renders explicit declared/editorial relationships, reverse navigation with attribution and additional suggestions.
+// Not responsible for selecting recommendations, validating links or rendering release contracts.
+// Used on current and exact release pages below the decision identity.
+import { snapshot } from "@/lib/snapshot.ts";
+import type { SnapshotRelease } from "@/lib/types.ts";
+import {
+  incomingForMethod,
+  incomingForRelease,
+  outgoingForRelease,
+  suggestionsFor,
+  type IncomingRow,
+  type RelationRow,
+} from "@/lib/relationships.ts";
+
+interface Props {
+  release: SnapshotRelease;
+  mode: "current" | "release";
+}
+const { release, mode } = Astro.props;
+const outgoing = outgoingForRelease(snapshot, release);
+const incoming =
+  mode === "release"
+    ? incomingForRelease(snapshot, release.id, release.version)
+    : { thisRelease: [], thisMethod: incomingForMethod(snapshot, release.id) };
+const suggestions = suggestionsFor(snapshot, release.id);
+
+function groupRelations(rows: RelationRow[]): Array<{ kind: string; label: string; rows: RelationRow[] }> {
+  const groups = new Map<string, { kind: string; label: string; rows: RelationRow[] }>();
+  for (const row of rows) {
+    if (!groups.has(row.kind))
+      groups.set(row.kind, { kind: row.kind, label: row.kindLabel, rows: [] });
+    groups.get(row.kind)?.rows.push(row);
+  }
+  return [...groups.values()];
+}
+
+function groupIncoming(rows: IncomingRow[]): Array<{ kind: string; label: string; rows: IncomingRow[] }> {
+  const groups = new Map<string, { kind: string; label: string; rows: IncomingRow[] }>();
+  for (const row of rows) {
+    if (!groups.has(row.kind))
+      groups.set(row.kind, { kind: row.kind, label: row.reverseLabel, rows: [] });
+    groups.get(row.kind)?.rows.push(row);
+  }
+  return [...groups.values()];
+}
+
+const outgoingGroups = groupRelations(outgoing);
+const incomingReleaseGroups = groupIncoming(incoming.thisRelease);
+const incomingMethodGroups = groupIncoming(incoming.thisMethod);
+---
+
+<section id="related-methods" aria-labelledby="related-methods-heading">
+  <h2 id="related-methods-heading" class="section-heading">Related methods</h2>
+  <p class="small muted">
+    Rows are read from the declaring release toward the target. Reverse labels cite the declaring release and preserve the author’s original wording.
+    Editorial links are labeled separately; suggestions based on shared features never imply superiority or a tested comparison.
+  </p>
+
+  <h3 class="subsection-heading">Outgoing links declared by this release</h3>
+  {outgoingGroups.length === 0 ? (
+    <p class="small muted">This release declares no resolved relationships. <a href={`/contribute/?intent=suggestion&id=${release.id}&version=${release.version}&kind=alternative#connection`}>Suggest a connection</a>.</p>
+  ) : (
+    outgoingGroups.map((group) => (
+      <div class="relation-group" data-relationship-kind={group.kind} data-relationship-direction="outgoing">
+        <h4>{group.label}</h4>
+        <ul class="link-list">
+          {group.rows.map((row) => (
+            <li>
+              {row.targetHref ? (
+                <a href={row.targetHref}>{row.targetLabel}</a>
+              ) : (
+                <span>{row.targetLabel}</span>
+              )}
+              {row.targetId && <> <code>{row.targetId}</code></>}
+              {row.pinned && <> <span class="small muted">(pinned to {row.targetVersion})</span></>}
+              {row.origin === "editorial" && <> · <strong>Editorial link</strong></>}
+              {": "}{row.reason}
+              {row.conditions && <> <span class="small"><strong>Conditions:</strong> {row.conditions}</span></>}
+              {row.sources.length > 0 && (
+                <span class="small">
+                  {" "}Sources:{" "}
+                  {row.sources.map((source, index) => (
+                    <>{index > 0 ? ", " : ""}<a href={`${row.declaringPagePath}#source-${source}`}><code>{source}</code></a></>
+                  ))}
+                </span>
+              )}
+              <span class="small muted">
+                {" "}· Declared in <a href={row.declaringPagePath}>{row.declaringId}@{row.declaringVersion}</a>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  )}
+
+  {mode === "release" ? (
+    <>
+      <h3 class="subsection-heading">References to this release</h3>
+      <p class="small muted">These links are pinned to release <code>{release.version}</code> by their declaring releases.</p>
+      {incomingReleaseGroups.length === 0 ? (
+        <p class="small muted">No current recommended method pins a relationship to this exact release.</p>
+      ) : (
+        incomingReleaseGroups.map((group) => (
+          <div class="relation-group" data-relationship-kind={group.kind} data-relationship-direction="incoming-pinned">
+            <h4>{group.label} — {group.kind}</h4>
+            <ul class="link-list">
+              {group.rows.map((row) => (
+                <li>
+                  <a href={row.fromPagePath}>{row.fromTitle} ({row.fromId}@{row.fromVersion})</a>
+                  {" "}{row.reverseLabel.toLowerCase()} this release
+                  {row.origin === "editorial" && <> · <strong>Editorial link</strong></>}
+                  {row.withdrawnSource && <> · <strong>Withdrawn declaring release</strong></>}
+                  {": "}{row.reason}
+                  {row.conditions && <> <span class="small"><strong>Conditions:</strong> {row.conditions}</span></>}
+                  {row.sources.length > 0 && (
+                    <span class="small">
+                      {" "}Sources:{" "}
+                      {row.sources.map((source, index) => (
+                        <>{index > 0 ? ", " : ""}<a href={`${row.fromPagePath}#source-${source}`}><code>{source}</code></a></>
+                      ))}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+
+      <h3 class="subsection-heading">References to this method</h3>
+      <p class="small muted">These unpinned links follow the current recommendation of the declaring method; they are not evidence about this historical release.</p>
+      {incomingMethodGroups.length === 0 ? (
+        <p class="small muted">No current recommended method links to this method ID.</p>
+      ) : (
+        incomingMethodGroups.map((group) => (
+          <div class="relation-group" data-relationship-kind={group.kind} data-relationship-direction="incoming">
+            <h4>{group.label} — {group.kind}</h4>
+            <ul class="link-list">
+              {group.rows.map((row) => (
+                <li>
+                  <a href={row.fromPagePath}>{row.fromTitle} ({row.fromId}@{row.fromVersion})</a>
+                  {row.origin === "editorial" && <> · <strong>Editorial link</strong></>}
+                  {row.withdrawnSource && <> · <strong>Withdrawn declaring release</strong></>}
+                  {": "}{row.reason}
+                  {row.conditions && <> <span class="small"><strong>Conditions:</strong> {row.conditions}</span></>}
+                  {row.sources.length > 0 && (
+                    <span class="small">
+                      {" "}Sources:{" "}
+                      {row.sources.map((source, index) => (
+                        <>{index > 0 ? ", " : ""}<a href={`${row.fromPagePath}#source-${source}`}><code>{source}</code></a></>
+                      ))}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </>
+  ) : (
+    <>
+      <h3 class="subsection-heading">References from the current recommendation graph</h3>
+      {incomingMethodGroups.length === 0 ? (
+        <p class="small muted">No current recommended method links to this method ID.</p>
+      ) : (
+        incomingMethodGroups.map((group) => (
+          <div class="relation-group" data-relationship-kind={group.kind} data-relationship-direction="incoming">
+            <h4>{group.label} — {group.kind}</h4>
+            <ul class="link-list">
+              {group.rows.map((row) => (
+                <li>
+                  <a href={row.fromPagePath}>{row.fromTitle} ({row.fromId}@{row.fromVersion})</a>
+                  {" "}{row.reverseLabel.toLowerCase()} this method
+                  {row.toVersion && <> · <span class="small muted">pinned to release {row.toVersion}</span></>}
+                  {row.origin === "editorial" && <> · <strong>Editorial link</strong></>}
+                  {row.withdrawnSource && <> · <strong>Withdrawn declaring release</strong></>}
+                  {": "}{row.reason}
+                  {row.conditions && <> <span class="small"><strong>Conditions:</strong> {row.conditions}</span></>}
+                  {row.sources.length > 0 && (
+                    <span class="small">
+                      {" "}Sources:{" "}
+                      {row.sources.map((source, index) => (
+                        <>{index > 0 ? ", " : ""}<a href={`${row.fromPagePath}#source-${source}`}><code>{source}</code></a></>
+                      ))}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+      <p class="small muted">Pinned references belong to their exact release page and method history; a general mention never implies testing against one historical version.</p>
+    </>
+  )}
+
+  {suggestions.length > 0 && (
+    <div id="suggested-alternatives">
+      <h3 class="subsection-heading">Additional suggestions</h3>
+      <p class="small muted">Up to three other current recommendations sharing a task, technique or application phrase. Similarity conveys no claim of superiority and these suggestions are excluded from the relationship export.</p>
+      <ul class="link-list">
+        {suggestions.map((suggestion) => (
+          <li>
+            <a href={suggestion.page}>{suggestion.title}</a> — <span class="small muted">{suggestion.reason}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <p class="small">
+    <a href={`/contribute/?${new URLSearchParams({ intent: "suggestion", id: release.id, version: release.version, kind: "alternative" }).toString()}#connection`}>Suggest a connection</a>
+    <span class="muted"> (declaring ID <code>{release.id}</code>, source version <code>{release.version}</code>, proposed target and kind can be prefilled in the contribution form)</span>.
+  </p>
+</section>

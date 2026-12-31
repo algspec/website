@@ -8,8 +8,10 @@ import ReleaseIdentity from "@/components/ReleaseIdentity.astro";
 import NoticeList from "@/components/NoticeList.astro";
 import CorrectionLink from "@/components/CorrectionLink.astro";
 import StatusBadge from "@/components/StatusBadge.astro";
+import RelatedMethods from "@/components/RelatedMethods.astro";
 import { snapshot, getCatalog, getRelease, releasesFor, historyUrl } from "@/lib/snapshot.ts";
 import type { CatalogRecord, SnapshotRelease } from "@/lib/types.ts";
+import { outgoingForRelease, supersessionRelations } from "@/lib/relationships.ts";
 
 export const getStaticPaths = (() => {
   const ids = new Set<string>([
@@ -40,6 +42,8 @@ const title = display?.title ?? id;
 const description = display?.document.spec.summary ?? `Current catalog page for ${id}.`;
 
 const correction = `/contribute/?${new URLSearchParams({ intent: "correction", id, section: "current-page" }).toString()}#report-form`;
+const supersession = display ? supersessionRelations(snapshot, display) : { outgoing: [], incoming: [] };
+const alternatives = display ? outgoingForRelease(snapshot, display).filter((row) => row.kind === "alternative" || row.kind === "superseded-by" || row.kind === "supersedes") : [];
 ---
 
 <BaseLayout title={`${title} — current — AlgSpec`} description={description} canonicalPath={`/specs/${id}/`} width="reading">
@@ -53,6 +57,37 @@ const correction = `/contribute/?${new URLSearchParams({ intent: "correction", i
     </p>
 
     <NoticeList notices={notices} id={id} />
+
+    {supersession.outgoing.length > 0 && (
+      <aside class="notice notice--warning" role="note" aria-label="Successor conditions">
+        <h2>Successor conditions</h2>
+        <ul>
+          {supersession.outgoing.map((row) => (
+            <li><strong>{row.kindLabel}:</strong> {row.targetHref ? <a href={row.targetHref}>{row.targetLabel}</a> : row.targetLabel}. {row.conditions ?? row.reason} <span class="small muted">Declared in <a href={row.declaringPagePath}>{row.declaringId}@{row.declaringVersion}</a>.</span></li>
+          ))}
+        </ul>
+      </aside>
+    )}
+    {supersession.incoming.length > 0 && (
+      <aside class="notice" role="note" aria-label="Supersession references">
+        <h2>Superseded by or superseding another method</h2>
+        <ul>
+          {supersession.incoming.map((row) => (
+            <li><strong>{row.reverseLabel}:</strong> <a href={row.fromPagePath}>{row.fromId}@{row.fromVersion}</a> — {row.reason} {row.conditions && <>Conditions: {row.conditions}. </>}<span class="small muted">Declared in <a href={row.fromPagePath}>{row.fromId}@{row.fromVersion}</a>.</span></li>
+          ))}
+        </ul>
+      </aside>
+    )}
+    {alternatives.length > 0 && (
+      <aside class="notice" role="note" aria-label="Alternatives and selection conditions">
+        <h2>Consider an alternative</h2>
+        <ul>
+          {alternatives.slice(0, 2).map((row) => (
+            <li><strong>{row.kindLabel}:</strong> {row.targetHref ? <a href={row.targetHref}>{row.targetLabel}</a> : row.targetLabel}. {row.reason}{row.conditions ? ` Conditions: ${row.conditions}` : ""} <a href="#related-methods">Full related methods</a></li>
+          ))}
+        </ul>
+      </aside>
+    )}
 
     {state === "recommended" && selected && (
       <>
@@ -143,6 +178,10 @@ const correction = `/contribute/?${new URLSearchParams({ intent: "correction", i
           {(catalog?.notices.length ?? 0) === 0 ? <p>No catalog notices apply to this algorithm.</p> : <NoticeList notices={catalog?.notices ?? []} id={id} />}
         </section>
       </>
+    )}
+
+    {display && (
+      <RelatedMethods release={display} mode="current" />
     )}
 
     <section id="history" aria-labelledby="history-heading">
