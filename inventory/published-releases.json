@@ -1,6 +1,24 @@
 {
   "schemaVersion": 1,
   "releases": {
+    "adaptive-radix-tree@1.0.0": {
+      "id": "adaptive-radix-tree",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 30957,
+      "sha256": "010727a41a978dc65e0406dc4e6b3c08d80261d55c7b9dac29feae57c3046efb",
+      "publicPath": "/specs/adaptive-radix-tree-1.0.0.toml",
+      "sourcePath": "entries/adaptive-radix-tree/adaptive-radix-tree-1.0.0.toml"
+    },
+    "adaptive-radix-tree@1.0.1": {
+      "id": "adaptive-radix-tree",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 32894,
+      "sha256": "53f407676040d92dbb07b7e5716988a7b0d4bd44d5faa9173008a4b5976072d9",
+      "publicPath": "/specs/adaptive-radix-tree-1.0.1.toml",
+      "sourcePath": "entries/adaptive-radix-tree/adaptive-radix-tree-1.0.1.toml"
+    },
     "binary-fuse-filter@1.0.0": {
       "id": "binary-fuse-filter",
       "version": "1.0.0",
@@ -9,6 +27,33 @@
       "sha256": "ce3d308841b4abe02f932537a79600555d7a52df6f6c6cdc510fb129f0800f8c",
       "publicPath": "/specs/binary-fuse-filter-1.0.0.toml",
       "sourcePath": "entries/binary-fuse-filter/binary-fuse-filter-1.0.0.toml"
+    },
+    "binary-fuse-filter@1.0.1": {
+      "id": "binary-fuse-filter",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 20291,
+      "sha256": "209dd59c940bbf9fa8fe7a18c2d918cf1e02a9d8823ca64c3ea2fd4aa4350845",
+      "publicPath": "/specs/binary-fuse-filter-1.0.1.toml",
+      "sourcePath": "entries/binary-fuse-filter/binary-fuse-filter-1.0.1.toml"
+    },
+    "block-max-weak-and@1.0.0": {
+      "id": "block-max-weak-and",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 39308,
+      "sha256": "f83d1c740a5aaa5c05483b4ad62b8e92e29eba0c7da53aaac8e3f0e48a0184f5",
+      "publicPath": "/specs/block-max-weak-and-1.0.0.toml",
+      "sourcePath": "entries/block-max-weak-and/block-max-weak-and-1.0.0.toml"
+    },
+    "block-max-weak-and@1.0.1": {
+      "id": "block-max-weak-and",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 39999,
+      "sha256": "a495af99952d2880eeb059a25ccb033379d5cd391a3eb62bdbdd54ba52ed2108",
+      "publicPath": "/specs/block-max-weak-and-1.0.1.toml",
+      "sourcePath": "entries/block-max-weak-and/block-max-weak-and-1.0.1.toml"
     },
     "bloom-filter@1.0.0": {
       "id": "bloom-filter",
@@ -19,6 +64,51 @@
       "publicPath": "/specs/bloom-filter-1.0.0.toml",
       "sourcePath": "entries/bloom-filter/bloom-filter-1.0.0.toml"
     },
+    "bloom-filter@1.0.1": {
+      "id": "bloom-filter",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 19883,
+      "sha256": "5828e42754d5f412fa8d6330a983bf683d8dac079155656b38e24ebba940652d",
+      "publicPath": "/specs/bloom-filter-1.0.1.toml",
+      "sourcePath": "entries/bloom-filter/bloom-filter-1.0.1.toml"
+    },
+    "ddsketch@1.0.0": {
+      "id": "ddsketch",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 38105,
+      "sha256": "edba6cc40c1699232be9fe66e6395b0b7de4a056f5db73071d5b76ee39492454",
+      "publicPath": "/specs/ddsketch-1.0.0.toml",
+      "sourcePath": "entries/ddsketch/ddsketch-1.0.0.toml"
+    },
+    "ddsketch@1.0.1": {
+      "id": "ddsketch",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 39779,
+      "sha256": "5a9d6d7944bca7cd070d299d1317196353f14c01875de34fa794fd74fb75026e",
+      "publicPath": "/specs/ddsketch-1.0.1.toml",
+      "sourcePath": "entries/ddsketch/ddsketch-1.0.1.toml"
+    },
+    "eytzinger-layout-search@1.0.0": {
+      "id": "eytzinger-layout-search",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 30871,
+      "sha256": "4b5b56a00ab27c789caf57f934aa42ed1c04efbe9f6ff2a8a9529dfee10b25bd",
+      "publicPath": "/specs/eytzinger-layout-search-1.0.0.toml",
+      "sourcePath": "entries/eytzinger-layout-search/eytzinger-layout-search-1.0.0.toml"
+    },
+    "eytzinger-layout-search@1.0.1": {
+      "id": "eytzinger-layout-search",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 31890,
+      "sha256": "c5a29fb348cd61f828f522b18d63a9bad557fcdca02b99cab470a85caee00b0f",
+      "publicPath": "/specs/eytzinger-layout-search-1.0.1.toml",
+      "sourcePath": "entries/eytzinger-layout-search/eytzinger-layout-search-1.0.1.toml"
+    },
     "fast-content-defined-chunking@1.0.0": {
       "id": "fast-content-defined-chunking",
       "version": "1.0.0",
@@ -27,6 +117,33 @@
       "sha256": "7bba06920777e2f98ed91ca0d26c84bd36db42e25b7804342f6bd1326d04d9c5",
       "publicPath": "/specs/fast-content-defined-chunking-1.0.0.toml",
       "sourcePath": "entries/fast-content-defined-chunking/fast-content-defined-chunking-1.0.0.toml"
+    },
+    "fast-content-defined-chunking@1.0.1": {
+      "id": "fast-content-defined-chunking",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 21869,
+      "sha256": "b35b7ac2732eab8138a493fe7385a461a6511723868baf060220c1a3f6c70c4a",
+      "publicPath": "/specs/fast-content-defined-chunking-1.0.1.toml",
+      "sourcePath": "entries/fast-content-defined-chunking/fast-content-defined-chunking-1.0.1.toml"
+    },
+    "generic-cell-rate-algorithm@1.0.0": {
+      "id": "generic-cell-rate-algorithm",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 28036,
+      "sha256": "b3cf0b13ab2921519c786d8267718a470385cc75674bb8cf1169c6bdd2106e38",
+      "publicPath": "/specs/generic-cell-rate-algorithm-1.0.0.toml",
+      "sourcePath": "entries/generic-cell-rate-algorithm/generic-cell-rate-algorithm-1.0.0.toml"
+    },
+    "generic-cell-rate-algorithm@1.0.1": {
+      "id": "generic-cell-rate-algorithm",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 28720,
+      "sha256": "2eb09f13ebbfb2d5ba211ea4dc9dc9d6080d8703ebf7bc2738b7f18eef69ccea",
+      "publicPath": "/specs/generic-cell-rate-algorithm-1.0.1.toml",
+      "sourcePath": "entries/generic-cell-rate-algorithm/generic-cell-rate-algorithm-1.0.1.toml"
     },
     "hierarchical-navigable-small-world@1.0.0": {
       "id": "hierarchical-navigable-small-world",
@@ -37,6 +154,159 @@
       "publicPath": "/specs/hierarchical-navigable-small-world-1.0.0.toml",
       "sourcePath": "entries/hierarchical-navigable-small-world/hierarchical-navigable-small-world-1.0.0.toml"
     },
+    "hierarchical-navigable-small-world@1.0.1": {
+      "id": "hierarchical-navigable-small-world",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 26681,
+      "sha256": "1d7d9fec28f3219cca16415966d6f9db67f1b24e9eee7b5bdaf16945efa9a48b",
+      "publicPath": "/specs/hierarchical-navigable-small-world-1.0.1.toml",
+      "sourcePath": "entries/hierarchical-navigable-small-world/hierarchical-navigable-small-world-1.0.1.toml"
+    },
+    "hyperloglog-plus-plus@1.0.0": {
+      "id": "hyperloglog-plus-plus",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 33301,
+      "sha256": "95216f3e025bbd685638c0eab7e5673e784e801e047c2a70c35cbbeeba2c3938",
+      "publicPath": "/specs/hyperloglog-plus-plus-1.0.0.toml",
+      "sourcePath": "entries/hyperloglog-plus-plus/hyperloglog-plus-plus-1.0.0.toml"
+    },
+    "hyperloglog-plus-plus@1.0.1": {
+      "id": "hyperloglog-plus-plus",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 34970,
+      "sha256": "b7f29bf3c61bbf354696bdf3a82f2b7e2d0a640f74f1675a2e081551feafdc2b",
+      "publicPath": "/specs/hyperloglog-plus-plus-1.0.1.toml",
+      "sourcePath": "entries/hyperloglog-plus-plus/hyperloglog-plus-plus-1.0.1.toml"
+    },
+    "jump-consistent-hash@1.0.0": {
+      "id": "jump-consistent-hash",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 23771,
+      "sha256": "28089b58ba7da223a0e2ee190b91fc2d0959fd6fe76452135c6ca1d5f9b34e76",
+      "publicPath": "/specs/jump-consistent-hash-1.0.0.toml",
+      "sourcePath": "entries/jump-consistent-hash/jump-consistent-hash-1.0.0.toml"
+    },
+    "jump-consistent-hash@1.0.1": {
+      "id": "jump-consistent-hash",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 24493,
+      "sha256": "999d55a523e5be2702aa18b439b885a58c66662c3a7a09cc0390963b402df738",
+      "publicPath": "/specs/jump-consistent-hash-1.0.1.toml",
+      "sourcePath": "entries/jump-consistent-hash/jump-consistent-hash-1.0.1.toml"
+    },
+    "minhash-with-locality-sensitive-hashing@1.0.0": {
+      "id": "minhash-with-locality-sensitive-hashing",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 27797,
+      "sha256": "e28e41d06578bc9c36a970472a3796a32febeb1fd9c0354ba4df1ad018094baa",
+      "publicPath": "/specs/minhash-with-locality-sensitive-hashing-1.0.0.toml",
+      "sourcePath": "entries/minhash-with-locality-sensitive-hashing/minhash-with-locality-sensitive-hashing-1.0.0.toml"
+    },
+    "minhash-with-locality-sensitive-hashing@1.0.1": {
+      "id": "minhash-with-locality-sensitive-hashing",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 28533,
+      "sha256": "2366a56c063d9aab7d80895f2c2b194196adb4953c6902cdb7432fa10950acdf",
+      "publicPath": "/specs/minhash-with-locality-sensitive-hashing-1.0.1.toml",
+      "sourcePath": "entries/minhash-with-locality-sensitive-hashing/minhash-with-locality-sensitive-hashing-1.0.1.toml"
+    },
+    "monotonic-deque@1.0.0": {
+      "id": "monotonic-deque",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 25422,
+      "sha256": "64f23c496b6572e87cf23fd0038b31bed2d86a00a1d925e38191ec34488dec0d",
+      "publicPath": "/specs/monotonic-deque-1.0.0.toml",
+      "sourcePath": "entries/monotonic-deque/monotonic-deque-1.0.0.toml"
+    },
+    "monotonic-deque@1.0.1": {
+      "id": "monotonic-deque",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 26888,
+      "sha256": "fa3bf876e17ff4718c28346989ad850226f4c01d995ddc55bd10bdbb27405e50",
+      "publicPath": "/specs/monotonic-deque-1.0.1.toml",
+      "sourcePath": "entries/monotonic-deque/monotonic-deque-1.0.1.toml"
+    },
+    "myers-bit-vector@1.0.0": {
+      "id": "myers-bit-vector",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 25830,
+      "sha256": "8487d7e1e560d0fc8d5a14c46e0d975f7941eec21d1091ec38c9d6eb704393f0",
+      "publicPath": "/specs/myers-bit-vector-1.0.0.toml",
+      "sourcePath": "entries/myers-bit-vector/myers-bit-vector-1.0.0.toml"
+    },
+    "myers-bit-vector@1.0.1": {
+      "id": "myers-bit-vector",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 27482,
+      "sha256": "8fa1ff201437db361134f50e698e918ffae86c371f9d7feee900fa36fc02d1a2",
+      "publicPath": "/specs/myers-bit-vector-1.0.1.toml",
+      "sourcePath": "entries/myers-bit-vector/myers-bit-vector-1.0.1.toml"
+    },
+    "pattern-defeating-quicksort@1.0.0": {
+      "id": "pattern-defeating-quicksort",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 29068,
+      "sha256": "b57ae6cdb3a52a7f96ffc04550d90d8e66c862c82f15fa72071c52424db69057",
+      "publicPath": "/specs/pattern-defeating-quicksort-1.0.0.toml",
+      "sourcePath": "entries/pattern-defeating-quicksort/pattern-defeating-quicksort-1.0.0.toml"
+    },
+    "pattern-defeating-quicksort@1.0.1": {
+      "id": "pattern-defeating-quicksort",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 30053,
+      "sha256": "af9fe1ddf529168d9afebd82bdbad59ed00694ea96812df1d58412a683b5bdaf",
+      "publicPath": "/specs/pattern-defeating-quicksort-1.0.1.toml",
+      "sourcePath": "entries/pattern-defeating-quicksort/pattern-defeating-quicksort-1.0.1.toml"
+    },
+    "ramer-douglas-peucker@1.0.0": {
+      "id": "ramer-douglas-peucker",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 17348,
+      "sha256": "86e700261f998a99513c8a5c6a68494913dfb53c0670d77f95a43a6aceb51498",
+      "publicPath": "/specs/ramer-douglas-peucker-1.0.0.toml",
+      "sourcePath": "entries/ramer-douglas-peucker/ramer-douglas-peucker-1.0.0.toml"
+    },
+    "ramer-douglas-peucker@1.0.1": {
+      "id": "ramer-douglas-peucker",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 18681,
+      "sha256": "e5aa660e40472da5ee583f22b46bbf8d9250a862eb314a9e52e109d015ac6015",
+      "publicPath": "/specs/ramer-douglas-peucker-1.0.1.toml",
+      "sourcePath": "entries/ramer-douglas-peucker/ramer-douglas-peucker-1.0.1.toml"
+    },
+    "reciprocal-rank-fusion@1.0.0": {
+      "id": "reciprocal-rank-fusion",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 19124,
+      "sha256": "a08c84c90e573d68e38ac2d304900979c57f2ee53df31670eb16eb150f6120e8",
+      "publicPath": "/specs/reciprocal-rank-fusion-1.0.0.toml",
+      "sourcePath": "entries/reciprocal-rank-fusion/reciprocal-rank-fusion-1.0.0.toml"
+    },
+    "reciprocal-rank-fusion@1.0.1": {
+      "id": "reciprocal-rank-fusion",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 20656,
+      "sha256": "43dda7de047127183448c1b80818e4350fbaf062d346986ce8efce6185931fbe",
+      "publicPath": "/specs/reciprocal-rank-fusion-1.0.1.toml",
+      "sourcePath": "entries/reciprocal-rank-fusion/reciprocal-rank-fusion-1.0.1.toml"
+    },
     "roaring-bitmaps@1.0.0": {
       "id": "roaring-bitmaps",
       "version": "1.0.0",
@@ -46,6 +316,15 @@
       "publicPath": "/specs/roaring-bitmaps-1.0.0.toml",
       "sourcePath": "entries/roaring-bitmaps/roaring-bitmaps-1.0.0.toml"
     },
+    "roaring-bitmaps@1.0.1": {
+      "id": "roaring-bitmaps",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 43978,
+      "sha256": "7258ce0cb371cfd970dd4324151102f0030f5df688b6f1e9fe10f9ea8a3b7e8b",
+      "publicPath": "/specs/roaring-bitmaps-1.0.1.toml",
+      "sourcePath": "entries/roaring-bitmaps/roaring-bitmaps-1.0.1.toml"
+    },
     "simple-scalable-fifo@1.0.0": {
       "id": "simple-scalable-fifo",
       "version": "1.0.0",
@@ -54,6 +333,33 @@
       "sha256": "0bcd828775717673963128ad7ccb099e705eae9bb0191baa695fe05b8cb6b2fa",
       "publicPath": "/specs/simple-scalable-fifo-1.0.0.toml",
       "sourcePath": "entries/simple-scalable-fifo/simple-scalable-fifo-1.0.0.toml"
+    },
+    "simple-scalable-fifo@1.0.1": {
+      "id": "simple-scalable-fifo",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 29324,
+      "sha256": "5727cc846508c39e352b94806b0b5109726345a7b77a679a3b7a9b12222b9855",
+      "publicPath": "/specs/simple-scalable-fifo-1.0.1.toml",
+      "sourcePath": "entries/simple-scalable-fifo/simple-scalable-fifo-1.0.1.toml"
+    },
+    "single-instruction-multiple-data-galloping-intersection@1.0.0": {
+      "id": "single-instruction-multiple-data-galloping-intersection",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 30085,
+      "sha256": "a8b8aeeac45f3940d5a9e791157824414e945ce3b24a21bdf78f4c45c4860d2f",
+      "publicPath": "/specs/single-instruction-multiple-data-galloping-intersection-1.0.0.toml",
+      "sourcePath": "entries/single-instruction-multiple-data-galloping-intersection/single-instruction-multiple-data-galloping-intersection-1.0.0.toml"
+    },
+    "single-instruction-multiple-data-galloping-intersection@1.0.1": {
+      "id": "single-instruction-multiple-data-galloping-intersection",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 32670,
+      "sha256": "89615bf7662e21219936e2bd46d8adb29396f650c3fb023d81874a8fcc9b4f10",
+      "publicPath": "/specs/single-instruction-multiple-data-galloping-intersection-1.0.1.toml",
+      "sourcePath": "entries/single-instruction-multiple-data-galloping-intersection/single-instruction-multiple-data-galloping-intersection-1.0.1.toml"
     },
     "sliding-argmax-deque@1.0.0": {
       "id": "sliding-argmax-deque",
@@ -73,6 +379,33 @@
       "publicPath": "/specs/sliding-argmax-deque-1.0.1.toml",
       "sourcePath": "entries/sliding-argmax-deque/sliding-argmax-deque-1.0.1.toml"
     },
+    "sliding-argmax-deque@1.0.2": {
+      "id": "sliding-argmax-deque",
+      "version": "1.0.2",
+      "format": "1.2",
+      "bytes": 14023,
+      "sha256": "948014442488de5547ed3579a952bb1e7da6449edfcee1d01fdd6caae51e92aa",
+      "publicPath": "/specs/sliding-argmax-deque-1.0.2.toml",
+      "sourcePath": "entries/sliding-argmax-deque/sliding-argmax-deque-1.0.2.toml"
+    },
+    "space-saving@1.0.0": {
+      "id": "space-saving",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 25306,
+      "sha256": "c4a1c2f41da7997a080fa75b027b32d342ff8c158f4ef97788d229383f1b09f7",
+      "publicPath": "/specs/space-saving-1.0.0.toml",
+      "sourcePath": "entries/space-saving/space-saving-1.0.0.toml"
+    },
+    "space-saving@1.0.1": {
+      "id": "space-saving",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 27639,
+      "sha256": "f28ac01c1b3592d654f901a0938fbe17c11f2f1baa4054dcda5bd227ffc56c64",
+      "publicPath": "/specs/space-saving-1.0.1.toml",
+      "sourcePath": "entries/space-saving/space-saving-1.0.1.toml"
+    },
     "split-block-bloom-filter@1.0.0": {
       "id": "split-block-bloom-filter",
       "version": "1.0.0",
@@ -81,6 +414,15 @@
       "sha256": "cc62438bb988cd2af60bd7ab93b0ee248372f6b6ffe6117c1ed88ea63e9dde8c",
       "publicPath": "/specs/split-block-bloom-filter-1.0.0.toml",
       "sourcePath": "entries/split-block-bloom-filter/split-block-bloom-filter-1.0.0.toml"
+    },
+    "split-block-bloom-filter@1.0.1": {
+      "id": "split-block-bloom-filter",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 19611,
+      "sha256": "a30110887b46064499b786754081f721a1f67ca103be7be23cf7d16405b01b3d",
+      "publicPath": "/specs/split-block-bloom-filter-1.0.1.toml",
+      "sourcePath": "entries/split-block-bloom-filter/split-block-bloom-filter-1.0.1.toml"
     },
     "standard-ribbon-filter@1.0.0": {
       "id": "standard-ribbon-filter",
@@ -91,6 +433,69 @@
       "publicPath": "/specs/standard-ribbon-filter-1.0.0.toml",
       "sourcePath": "entries/standard-ribbon-filter/standard-ribbon-filter-1.0.0.toml"
     },
+    "standard-ribbon-filter@1.0.1": {
+      "id": "standard-ribbon-filter",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 22344,
+      "sha256": "ea57b3c3afe2bd8c9fa9599cddc261d395d10833c063f6a1a33109a6e73320fa",
+      "publicPath": "/specs/standard-ribbon-filter-1.0.1.toml",
+      "sourcePath": "entries/standard-ribbon-filter/standard-ribbon-filter-1.0.1.toml"
+    },
+    "stream-vbyte@1.0.0": {
+      "id": "stream-vbyte",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 22920,
+      "sha256": "f4361cd39ff738d0f8cba9530c43fadf4cb8adb7c7cddadca8184d0a006112ba",
+      "publicPath": "/specs/stream-vbyte-1.0.0.toml",
+      "sourcePath": "entries/stream-vbyte/stream-vbyte-1.0.0.toml"
+    },
+    "stream-vbyte@1.0.1": {
+      "id": "stream-vbyte",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 23962,
+      "sha256": "95c8898881cb9c8fb40a2cc85dc1b785f289722280407ba687bd7ac6d13ceba6",
+      "publicPath": "/specs/stream-vbyte-1.0.1.toml",
+      "sourcePath": "entries/stream-vbyte/stream-vbyte-1.0.1.toml"
+    },
+    "swiss-table@1.0.0": {
+      "id": "swiss-table",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 26124,
+      "sha256": "d6bc8fe985284367cb9977eb42c66b5169fd9accb5b17e9f403b0e302e070267",
+      "publicPath": "/specs/swiss-table-1.0.0.toml",
+      "sourcePath": "entries/swiss-table/swiss-table-1.0.0.toml"
+    },
+    "swiss-table@1.0.1": {
+      "id": "swiss-table",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 27715,
+      "sha256": "941b7ecd3d7f464e2d91b254b9f7b37cb1d512c19914b122c987467a9c37db71",
+      "publicPath": "/specs/swiss-table-1.0.1.toml",
+      "sourcePath": "entries/swiss-table/swiss-table-1.0.1.toml"
+    },
+    "trigram-inverted-index-with-exact-verification@1.0.0": {
+      "id": "trigram-inverted-index-with-exact-verification",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 30420,
+      "sha256": "e869aa1ad35a69d11d726e8ee3a7ed07fc18089177b4f5e19b69589a6e535f59",
+      "publicPath": "/specs/trigram-inverted-index-with-exact-verification-1.0.0.toml",
+      "sourcePath": "entries/trigram-inverted-index-with-exact-verification/trigram-inverted-index-with-exact-verification-1.0.0.toml"
+    },
+    "trigram-inverted-index-with-exact-verification@1.0.1": {
+      "id": "trigram-inverted-index-with-exact-verification",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 32068,
+      "sha256": "aac827bf1e4af04e594964a2288f873bb7f61065d85217dec0d136a1d9d13a34",
+      "publicPath": "/specs/trigram-inverted-index-with-exact-verification-1.0.1.toml",
+      "sourcePath": "entries/trigram-inverted-index-with-exact-verification/trigram-inverted-index-with-exact-verification-1.0.1.toml"
+    },
     "vector-quotient-filter@1.0.0": {
       "id": "vector-quotient-filter",
       "version": "1.0.0",
@@ -99,6 +504,42 @@
       "sha256": "aadce4b7293a88c7c770adbb40dc0e6c366eeb32dff1b49350c8f4cb7e79a4e0",
       "publicPath": "/specs/vector-quotient-filter-1.0.0.toml",
       "sourcePath": "entries/vector-quotient-filter/vector-quotient-filter-1.0.0.toml"
+    },
+    "vector-quotient-filter@1.0.1": {
+      "id": "vector-quotient-filter",
+      "version": "1.0.1",
+      "format": "1.1",
+      "bytes": 30419,
+      "sha256": "b42cc7b9e25262e71fabf677b7876c86ff9bfa4e889a2d98fa82b170838d9025",
+      "publicPath": "/specs/vector-quotient-filter-1.0.1.toml",
+      "sourcePath": "entries/vector-quotient-filter/vector-quotient-filter-1.0.1.toml"
+    },
+    "vector-quotient-filter@1.0.2": {
+      "id": "vector-quotient-filter",
+      "version": "1.0.2",
+      "format": "1.2",
+      "bytes": 31807,
+      "sha256": "4bf8ebd4bd13e1353edfd9086db6686ef3d88e0760f8c63ef368591e1bb6a81b",
+      "publicPath": "/specs/vector-quotient-filter-1.0.2.toml",
+      "sourcePath": "entries/vector-quotient-filter/vector-quotient-filter-1.0.2.toml"
+    },
+    "window-tiny-least-frequently-used@1.0.0": {
+      "id": "window-tiny-least-frequently-used",
+      "version": "1.0.0",
+      "format": "1.1",
+      "bytes": 31366,
+      "sha256": "440e4840f656db5855df5814c2bc060644b1376ea1fb5e8d86b5fd90b0f8c3ca",
+      "publicPath": "/specs/window-tiny-least-frequently-used-1.0.0.toml",
+      "sourcePath": "entries/window-tiny-least-frequently-used/window-tiny-least-frequently-used-1.0.0.toml"
+    },
+    "window-tiny-least-frequently-used@1.0.1": {
+      "id": "window-tiny-least-frequently-used",
+      "version": "1.0.1",
+      "format": "1.2",
+      "bytes": 33088,
+      "sha256": "214cc0ebf4f966f160bb1fb9a92f741eddf8e44fb158582a028d54c26e7cc1b7",
+      "publicPath": "/specs/window-tiny-least-frequently-used-1.0.1.toml",
+      "sourcePath": "entries/window-tiny-least-frequently-used/window-tiny-least-frequently-used-1.0.1.toml"
     }
   }
 }
