@@ -21,6 +21,14 @@ test.describe("homepage", () => {
     await expect(
       page.getByText("Describe the problem you’re solving. Find an algorithm that fits"),
     ).toBeVisible();
+    await expect(page.getByText("For more details, read my blog article.")).toBeVisible();
+    const blogLink = page.getByRole("link", { name: "blog article" });
+    await expect(blogLink).toHaveAttribute(
+      "href",
+      "https://fastcodeguru.org/posts/introducing-algspec/",
+    );
+    await expect(blogLink).toHaveAttribute("target", "_blank");
+    await expect(blogLink).toHaveAttribute("rel", /noopener/);
     await expect(
       page.getByAltText("An open book with a marble run flowing across its pages"),
     ).toBeVisible();
