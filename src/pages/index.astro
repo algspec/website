@@ -66,10 +66,11 @@ const guideLinks = loadGuideLinks();
       <p>
         Saying &ldquo;use a sliding window maximum&rdquo; can produce plausible code in seconds &mdash; and still leave
         you and your agent disagreeing on ties. AlgSpec pins down the choices a name leaves open, so you, your agent
-        and your reviewer share the same definition of done.
+        and your reviewer share the same definition of done. For more details, read my{" "}
+        <a href="https://fastcodeguru.org/posts/introducing-algspec/" target="_blank" rel="noopener noreferrer">blog article</a>.
       </p>
 
-      <form id="home-search-form" class="search-form" action="/specs/" method="get" role="search">
+      <form id="home-search-form" class="search-form home-search-form" action="/specs/" method="get" role="search">
         <label class="sr-only" for="home-search">What are you trying to do?</label>
         <input id="home-search" name="q" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
         <button class="button-primary" type="submit">Find an algorithm</button>

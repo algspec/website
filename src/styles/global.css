@@ -669,6 +669,10 @@ a.tag:hover {
   align-items: stretch;
 }
 
+.home-search-form {
+  margin-top: 1.25rem;
+}
+
 .search-form input[type="search"] {
   flex: 1 1 16rem;
   min-width: 0;
