@@ -10,7 +10,7 @@ permissions:
 jobs:
   build-and-test:
     name: Build, unit tests and browser tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: Check out website
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -55,13 +55,9 @@ jobs:
         working-directory: website
         run: pnpm exec vitest run tests/unit --retry=0
 
-      - name: Install Playwright Chromium
-        working-directory: website
-        run: pnpm exec playwright install --with-deps chromium
-
       - name: Run Playwright journeys
         working-directory: website
-        run: pnpm exec playwright test
+        run: pnpm test:e2e
 
       - name: Upload read-only pull request preview artifact
         if: github.event_name == 'pull_request'

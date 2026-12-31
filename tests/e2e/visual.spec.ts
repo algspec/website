@@ -1,6 +1,6 @@
 // Captures approved local visual baselines for key pages at 360, 768 and 1440 px in both themes.
 // Not responsible for functional assertions or for comparing against the external reference site during CI.
-// Run with --update-snapshots after an approved visual change.
+// Run pnpm visual:update after an approved visual change.
 import { expect, test, type Page } from "@playwright/test";
 
 const VIEWPORTS = [

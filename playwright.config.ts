@@ -16,7 +16,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "pnpm preview",
+    command: "node_modules/.bin/tsx scripts/preview.ts",
     url: "http://127.0.0.1:4321/",
     reuseExistingServer: true,
     timeout: 20_000,

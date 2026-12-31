@@ -11,6 +11,7 @@ This repository implements Website Design 1.4 with the Algorithm Specification 1
 - Node `26.7.0` (`.node-version`; `package.json` requires `>=22.23.4`)
 - pnpm `12.29.0` (pinned in `packageManager` and the lockfile)
 - Node dependencies for the specs checkout (`pnpm install --frozen-lockfile` in `../specs`)
+- Docker or Podman for the digest-pinned Playwright container used by browser tests
 
 ```bash
 mkdir -p ~/projects/algspec
@@ -33,7 +34,8 @@ The collection resolves from `ALGSPEC_SPECS_DIR` or, by default, `../specs` rela
 | `pnpm preview`                                 | Serves verified `dist/` with a small local server that mirrors alias 302s, missing-alias 404s with `no-store`, pinned attachment headers, HEAD and real 404 pages. Cloudflare Pages previews remain authoritative for edge/host behaviour.                                                                |
 | `pnpm check`                                   | Runs `astro check` (Astro and TypeScript diagnostics).                                                                                                                                                                                                                                                    |
 | `pnpm test`                                    | Runs `prepare:specs` and Vitest unit tests for search, discovery indexes, capability states, tasks, relationships, comparison data, the generated Worker, fixtures, agent context and format anchors.                                                                                                     |
-| `pnpm test:e2e`                                | Runs Playwright Chromium journeys against the preview server after `pnpm build`.                                                                                                                                                                                                                          |
+| `pnpm test:e2e`                                | Runs Playwright Chromium journeys in the digest-pinned container against its preview server after `pnpm build`. Pass paths or `-g "pattern"` to focus.                                                                                                                                                    |
+| `pnpm visual:update`                           | Regenerates the 30 visual baselines in the same pinned container; use only after an approved visual change.                                                                                                                                                                                               |
 | `pnpm verify` / `node scripts/verify-build.ts` | Re-verifies an existing staging build and promotes it to `dist/` without rebuilding.                                                                                                                                                                                                                      |
 
 Build-time data flow:
@@ -99,12 +101,12 @@ Shared layouts/components: `BaseLayout` (single main landmark, metadata, snapsho
 
 ## CI/CD and Cloudflare Pages setup
 
-`.github/workflows/ci.yml` runs on pull requests and manual dispatch with `contents: read`, no deployment secrets: it checks out the website PR and approved specs `main`, builds, runs Vitest and Playwright, and uploads a read-only preview artifact that is never used as production input.
+`.github/workflows/ci.yml` runs on pull requests and manual dispatch with `contents: read`, no deployment secrets: it checks out the website PR and approved specs `main`, builds, runs Vitest and containerized Playwright, and uploads a read-only preview artifact that is never used as production input.
 
 `.github/workflows/production.yml` runs on pushes to `website/main`, `repository_dispatch` (`specs-published`), manual dispatch and an hourly reconciliation schedule (`17 * * * *`), serialized by `concurrency: algspec-production` with `cancel-in-progress: false`.
 
 1. **resolve** checks out trusted `main`, resolves protected heads independently from the GitHub API, verifies any notified specs commit belongs to the protected specs branch history and ignores the payload as a source of arbitrary checkout URLs/commands/targets. `website_sha` may be explicitly overridden only by an audited manual recovery input (logged as a warning and treated as a forced rebuild). An already deployed `website:specs` pair is skipped unless a rebuild is forced. The last pair is stored in the website repository Actions variable `LAST_DEPLOYED_PAIR`.
-2. **build** checks out both repositories side by side at the resolved full commit IDs with `persist-credentials: false`, verifies actual `git rev-parse HEAD` values, installs locked dependencies, runs the full build, unit tests and Playwright, and uploads a `production-bundle` artifact.
+2. **build** checks out both repositories side by side at the resolved full commit IDs with `persist-credentials: false`, verifies actual `git rev-parse HEAD` values, installs locked dependencies, runs the full build, unit tests and containerized Playwright, and uploads a `production-bundle` artifact.
 3. **deploy** runs in the `production` GitHub environment. Only its Wrangler steps receive `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. It verifies the artifact digest, installs the pinned Wrangler `4.177.0` in a separate step without credentials, uploads to `staging`, tests the unique preview URL with `scripts/smoke.mjs`, rechecks both protected heads, queues a fresh run and aborts if the candidate became stale, then uploads the same verified artifact to `main`. It checks `https://algspec.org` independently, records the staging URL, production URL, commit pair, artifact digest, smoke results and Wrangler log excerpt, and updates `LAST_DEPLOYED_PAIR`. A staging failure leaves the existing production deployment untouched.
 
 Repository/account configuration required once:
