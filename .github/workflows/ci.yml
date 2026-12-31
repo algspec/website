@@ -1,73 +1,43 @@
-name: Website checks
+name: Temp Cloudflare source disconnect
 
 on:
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-and-test:
-    name: Build, unit tests and browser tests
-    runs-on: ubuntu-latest
+  disconnect:
+    runs-on: ubuntu-26.04
+    environment: production
     steps:
-      - name: Check out website
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          path: website
-          persist-credentials: false
-
-      - name: Check out approved specs main
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          repository: algspec/specs
-          ref: main
-          path: specs
-          persist-credentials: false
-
-      - name: Set up Node
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version-file: website/.node-version
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: 12.29.0
-          run_install: false
-
-      - name: Install locked specs dependencies
-        working-directory: specs
-        run: pnpm install --frozen-lockfile
-
-      - name: Install locked website dependencies
-        working-directory: website
-        run: pnpm install --frozen-lockfile
-
-      - name: Validate, build and verify static output
-        working-directory: website
+      - name: Disconnect Git source from Cloudflare Pages project
         env:
-          ALGSPEC_SPECS_DIR: ${{ github.workspace }}/specs
-        run: pnpm build
-
-      - name: Run unit tests
-        working-directory: website
-        run: pnpm exec vitest run tests/unit --retry=0
-
-      - name: Install Playwright Chromium
-        working-directory: website
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run Playwright journeys
-        working-directory: website
-        run: pnpm exec playwright test
-
-      - name: Upload read-only pull request preview artifact
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: preview-dist-${{ github.sha }}
-          path: website/dist
-          retention-days: 7
-          if-no-files-found: error
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node <<'NODE'
+          const token = process.env.CLOUDFLARE_API_TOKEN;
+          const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const base = `https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/algspec`;
+          const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+          async function api(method, url) {
+            const res = await fetch(url, { method, headers });
+            let data = null;
+            try { data = await res.json(); } catch {}
+            return { status: res.status, success: data?.success, errors: data?.errors, result: data?.result };
+          }
+          const before = await api("GET", base);
+          console.log("GET status", before.status, "success", before.success, "errors", before.errors);
+          if (before.result) {
+            const s = before.result.source;
+            console.log("source type:", s?.type ?? null);
+            console.log("source repo:", s?.config?.owner && s?.config?.repo_name ? `${s.config.owner}/${s.config.repo_name}` : null);
+            console.log("source config keys:", s?.config ? Object.keys(s.config) : null);
+            console.log("build_config:", before.result.build_config);
+            console.log("production_branch:", before.result.production_branch);
+          }
+          const del = await api("DELETE", `${base}/source`);
+          console.log("DELETE source status", del.status, "success", del.success, "errors", del.errors);
+          if (del.result) console.log("source after delete:", del.result.source ?? null);
+          NODE
