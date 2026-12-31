@@ -64,9 +64,15 @@ function prepareAfterChange(changed: string): void {
 }
 
 const watchers: FSWatcher[] = [];
-const directories = ["entries", "catalog", "formats", "guides", "needs", "templates"].map((name) =>
-  join(specsDir, name),
-);
+const directories = [
+  "entries",
+  "catalog",
+  "taxonomy",
+  "formats",
+  "guides",
+  "needs",
+  "templates",
+].map((name) => join(specsDir, name));
 for (const directory of directories) {
   if (!existsSync(directory)) continue;
   try {
