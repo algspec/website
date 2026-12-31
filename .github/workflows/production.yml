@@ -28,7 +28,7 @@ concurrency:
 jobs:
   resolve:
     name: Resolve protected pair
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       actions: read
@@ -68,7 +68,7 @@ jobs:
     name: Validate, build and test candidate
     needs: resolve
     if: needs.resolve.outputs.skip != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - name: Check out website at resolved commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -124,13 +124,9 @@ jobs:
         working-directory: website
         run: pnpm exec vitest run tests/unit --retry=0
 
-      - name: Install Playwright Chromium
-        working-directory: website
-        run: pnpm exec playwright install --with-deps chromium
-
       - name: Run Playwright journeys
         working-directory: website
-        run: pnpm exec playwright test
+        run: pnpm test:e2e
 
       - name: Upload production bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -150,7 +146,7 @@ jobs:
     name: Preview, smoke test and deploy production
     needs: [resolve, build]
     if: needs.resolve.outputs.skip != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     environment: production
     permissions:
       contents: read
