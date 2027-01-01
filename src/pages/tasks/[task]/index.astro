@@ -193,7 +193,7 @@ const anchorHref = (id: string, version: string): string => `/specs/${id}/${vers
                       <label for={`cap-filter-${definition.key}`}>
                         {definition.label ?? definition.key} — <code>{definition.key}</code>
                       </label>
-                      <p class="small muted">{definition.definition} <a href={`/capabilities/#capability-${definition.key}`}>Registered definition</a>.</p>
+                      <p class="small muted">{definition.definition} <a href={`/capabilities/latest/#capability-${definition.key}`}>Registered definition</a>.</p>
                       <select id={`cap-filter-${definition.key}`} name={`cap.${definition.key}`} data-cap-filter={definition.key}>
                         <option value="">Any</option>
                         <option value="true">Yes — explicitly declared</option>
@@ -258,7 +258,7 @@ const anchorHref = (id: string, version: string): string => `/specs/${id}/${vers
                         <p class="small"><strong>Matching search terms:</strong> {(release.document.discovery?.search_terms ?? []).join("; ") || "None listed"}</p>
                         <ul class="small">
                           {capabilityItems.map((definition) => (
-                            <li><a href={`/capabilities/#capability-${definition.key}`}><code>{definition.key}</code></a>: {capabilityMap[definition.key] === "yes" ? "Yes" : capabilityMap[definition.key] === "no" ? "No" : capabilityMap[definition.key] === "inapplicable" ? "Inapplicable" : "Unknown"}</li>
+                            <li><a href={`/capabilities/latest/#capability-${definition.key}`}><code>{definition.key}</code></a>: {capabilityMap[definition.key] === "yes" ? "Yes" : capabilityMap[definition.key] === "no" ? "No" : capabilityMap[definition.key] === "inapplicable" ? "Inapplicable" : "Unknown"}</li>
                           ))}
                         </ul>
                       </details>
@@ -308,7 +308,7 @@ const anchorHref = (id: string, version: string): string => `/specs/${id}/${vers
                         <p class="small"><strong>Matching search terms:</strong> {(release.document.discovery?.search_terms ?? []).join("; ") || "None listed"}</p>
                         <ul class="small">
                           {capabilityItems.map((definition) => (
-                            <li><a href={`/capabilities/#capability-${definition.key}`}><code>{definition.key}</code></a>: {capabilityMap[definition.key] === "yes" ? "Yes" : capabilityMap[definition.key] === "no" ? "No" : capabilityMap[definition.key] === "inapplicable" ? "Inapplicable" : "Unknown"}</li>
+                            <li><a href={`/capabilities/latest/#capability-${definition.key}`}><code>{definition.key}</code></a>: {capabilityMap[definition.key] === "yes" ? "Yes" : capabilityMap[definition.key] === "no" ? "No" : capabilityMap[definition.key] === "inapplicable" ? "Inapplicable" : "Unknown"}</li>
                           ))}
                         </ul>
                       </details>
@@ -359,7 +359,7 @@ const anchorHref = (id: string, version: string): string => `/specs/${id}/${vers
           <p class="small muted">
             <a href={`/contribute/?intent=correction&id=${taskId}#report-form`}>Suggest a task or capability registration</a> ·
             <a href={`https://github.com/algspec/specs/issues/new/choose`}>Open the specs issue tracker</a> ·
-            <a href="/formats/1.3/#section-discovery">Task definitions</a>
+            <a href="/formats/latest/#section-discovery">Task definitions</a>
           </p>
         </section>
       </div>

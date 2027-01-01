@@ -124,7 +124,7 @@ The build reads the direct relative symlinks in `specs/formats/latest/` and `spe
 - `/formats/latest/` and `/formats/latest/Algorithm-Specification.md` select the format page and its `standard.md`.
 - `/capabilities/latest/`, `/capabilities/latest/AlgSpec-Capabilities.md` and `/capabilities/latest/capabilities.json` select one registry edition.
 
-Use versioned paths to reproduce a result. The build rejects broken links, mismatched registry editions and missing published destinations.
+Use versioned paths to reproduce a result. The build rejects broken links, mismatched registry editions and missing published destinations. It resolves HTML fragments on latest links against the selected pages, including links in the specs README, contribution guide, template walkthrough, website README and `llms.txt`.
 
 ### Hosting rules and scale
 

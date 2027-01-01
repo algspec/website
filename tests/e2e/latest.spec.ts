@@ -29,3 +29,25 @@ for (const [alias, destination] of aliases) {
     expect((await request.get(location, { maxRedirects: 0 })).status()).toBe(200);
   });
 }
+
+test("authoring — latest field and capability links — scroll to the selected edition without scripts", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto("/contribute/");
+  const field = page.locator('a[href="/formats/latest/#field-spec-id"]');
+  await expect(field).toHaveCount(1);
+  await field.click();
+  await expect(page).toHaveURL(/\/formats\/\d+\.\d+\/#field-spec-id$/);
+  await expect(page.locator("#field-spec-id")).toBeInViewport();
+  await page.goto("/tasks/approximate-membership/");
+  const details = page
+    .locator("details")
+    .filter({ hasText: "Aliases, matching phrases and task capabilities" })
+    .first();
+  await details.locator("summary").click();
+  await details.locator('a[href="/capabilities/latest/#capability-supports_deletion"]').click();
+  await expect(page).toHaveURL(/\/capabilities\/\d+\.\d+\.\d+\/#capability-supports_deletion$/);
+  await expect(page.locator("#capability-supports_deletion")).toBeInViewport();
+  await page.close();
+});

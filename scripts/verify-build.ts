@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fragmentProblems, type FragmentLink } from "./lib/fragment-links.ts";
 import type { Snapshot } from "../src/lib/types.ts";
 
 interface GeneratedGuide {
@@ -218,6 +219,7 @@ export function verifyBuild(input: {
     headerRuleLimit: number;
     usesWorker: boolean;
     editionRedirects: Record<string, string>;
+    documentationLinks: FragmentLink[];
     hasRecommendation: boolean;
     comparisonRecordCount: number;
   };
@@ -345,7 +347,7 @@ export function verifyBuild(input: {
 
   // Check links against rendered IDs, including cross-page download and format anchors.
   const pageIds = new Map<string, Set<string>>();
-  const fragmentLinks: Array<{ source: string; target: string; fragment: string }> = [];
+  const fragmentLinks = [...manifest.documentationLinks];
   // Check that generated relative artifact references resolve inside the staged output.
   for (const fileName of walk(staging).filter((path) => path.endsWith(".html"))) {
     const html = readFileSync(join(staging, fileName), "utf8");
@@ -358,7 +360,7 @@ export function verifyBuild(input: {
     }
     pageIds.set(pagePath, ids);
     for (const [, path, fragment] of html.matchAll(
-      /\shref="(\/[^"#?]*)?(?:\?[^"#]*)?#([a-zA-Z0-9_.:-]+)"/g,
+      /\shref="(?:https:\/\/algspec\.org(?=\/))?(\/[^"#?]*)?(?:\?[^"#]*)?#([a-zA-Z0-9_.:-]+)"/g,
     )) {
       if (fragment) fragmentLinks.push({ source: fileName, target: path || pagePath, fragment });
     }
@@ -423,11 +425,7 @@ export function verifyBuild(input: {
     }
   }
 
-  for (const { source, target, fragment } of fragmentLinks) {
-    const ids = pageIds.get(target);
-    if (ids && !ids.has(fragment))
-      problems.push(`Broken anchor in ${source}: ${target}#${fragment}`);
-  }
+  problems.push(...fragmentProblems(fragmentLinks, pageIds, manifest.editionRedirects));
 
   if (problems.length > 0) {
     const unique = [...new Set(problems)];
