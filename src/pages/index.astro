@@ -37,7 +37,7 @@ const fixture: Case | null = slidingRelease?.document.cases?.find((item) => item
 const rotated = rotatedNeed(Math.floor(Date.now() / 86_400_000));
 const exampleHref = (query: string): string => `/specs/#q=${encodeURIComponent(query)}`;
 const recommendedCount = snapshot.catalog.filter((record) => record.recommendedVersion !== null).length;
-const recordCount = snapshot.catalog.length;
+const previewCount = snapshot.catalog.filter((record) => record.recommendation === "preview").length;
 const testCaseText =
   fixture && demo.valid && demo.input
     ? JSON.stringify({ id: fixture.id, input: demo.input, expected: demo.expected })
@@ -46,82 +46,52 @@ const guideLinks = loadGuideLinks();
 ---
 
 <BaseLayout
-  title="Find an algorithm — AlgSpec · Design Patterns for the AI Age"
-  description="Compare methods, download a specification and test your implementation. Find an algorithm that fits your problem, give implementation steps to your coding agent or use them yourself, and check the result against the same examples and rules."
+  title="Algorithm Specifications and Test Cases | AlgSpec"
+  description="Compare algorithms by task and tradeoffs. Download a versioned specification with implementation steps and test cases for you or your coding agent."
   canonicalPath="/"
   width="browse"
 >
   <section class="hero" aria-labelledby="hero-heading">
     <div>
       <p class="hero-eyebrow">Design Patterns for the AI Age</p>
-      <h1 id="hero-heading" class="hero-title">Find an algorithm</h1>
+      <h1 id="hero-heading" class="hero-title">Find an algorithm and test your implementation</h1>
       <p class="hero-lede">
-        <strong>Give your coding agent an algorithm you can check.</strong>
-        Compare methods, download a specification and test your implementation.
+        Compare tradeoffs, then take the implementation steps and test cases into your project.
+        Use them yourself or give them to your coding agent.
       </p>
-      <p>
-        Describe the problem you&rsquo;re solving. Find an algorithm that fits, see where it can fail, and take the
-        implementation steps and test cases into your project. Free, in any language, with or without AI.
-      </p>
-      <p>
-        Saying &ldquo;use a sliding window maximum&rdquo; can produce plausible code in seconds &mdash; and still leave
-        you and your agent disagreeing on ties. AlgSpec pins down the choices a name leaves open, so you, your agent
-        and your reviewer share the same definition of done. For more details, read my{" "}
-        <a href="https://fastcodeguru.org/posts/introducing-algspec/" target="_blank" rel="noopener noreferrer">blog article</a>.
-      </p>
-
       <form id="home-search-form" class="search-form home-search-form" action="/specs/" method="get" role="search">
         <label class="sr-only" for="home-search">What are you trying to do?</label>
-        <input id="home-search" name="q" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
-        <button class="button-primary" type="submit">Find an algorithm</button>
+        <input id="home-search" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
+        <button class="button-primary" type="submit">Search algorithms</button>
       </form>
-      <p class="small muted">
-        Search is local lexical ranking in your browser from a local index; it is not semantic retrieval. Without scripts, the form opens the
-        complete alphabetical <a href="/specs/">Browse index</a>.
-      </p>
-      <p class="hero-integration">
-        <strong>Using an AI coding agent?</strong>{" "}
-        <a href="/agents/">Integrate AlgSpec into your AI coding workflow</a>.
-      </p>
-
-      <h2 id="examples-heading" class="subsection-heading">Try a problem</h2>
-      <ul class="task-list">
-        {HOME_EXAMPLES.map((example) => (
-          <li><a href={exampleHref(example.query)}>{example.query}</a></li>
-        ))}
-      </ul>
-      <p class="small muted">Each suggestion is checked against the generated search index during the build.</p>
-
+      <p class="small muted search-hint">Search by name, task or keyword. Try <a href={exampleHref("Bloom filter")}>Bloom filter</a> or <a href={exampleHref("moving window")}>moving window</a>.</p>
+      <noscript><p>Search needs JavaScript. <a href="/specs/">Browse the alphabetical list</a>.</p></noscript>
       <div class="release-action-row">
+        <a class="button-secondary" href="#worked-example">See a tie-breaking bug</a>
         <a class="button-secondary" href="/tasks/">Browse by problem</a>
-        <a class="button-secondary" href="#worked-example">Compare implementations</a>
-        <a class="button-quiet" href="/specs/">Browse all specifications</a>
       </div>
+      <p class="small muted catalog-status">
+        <a href="/specs/">Explore the catalog</a>{" · "}
+        {previewCount} draft{previewCount === 1 ? "" : "s"} awaiting independent review
+        {recommendedCount > 0 && <> · {recommendedCount} recommendation{recommendedCount === 1 ? "" : "s"}</>}.
+      </p>
     </div>
     <div class="hero-media">
       <Image src={heroImage} alt="An open book with a marble run flowing across its pages" width={1228} fetchpriority="high" />
     </div>
   </section>
 
-  <ul class="hero-proof">
-    <li><strong>Choose the right algorithm</strong> Understand each algorithm’s strengths, limitations, performance, and when to use it.</li>
-    <li><strong>Guide your AI coding agent</strong> Give your coding agent a detailed, machine-readable specification to implement in your project.</li>
-    <li><strong>Verify the implementation</strong> Use carefully selected test cases and expected results to uncover subtle implementation errors.</li>
-  </ul>
-
   <div class="reading-column">
     <hr class="rule" />
-
     <section id="worked-example" aria-labelledby="demo-heading">
-      <p class="hero-eyebrow">First demonstration</p>
-      <h2 id="demo-heading" class="section-heading">Same input. Same maximums. Different positions.</h2>
+      <h2 id="demo-heading" class="section-heading">Which 5 wins?</h2>
       <p>
-        Two implementations scan pairs of adjacent numbers in <code>[5, 5, 1]</code> with window width 2. Both find the maximum values
-        <code>[5, 5]</code>. Which positions should they return? The specification keeps the earlier position on a tie, counting from zero.
+        Scan <code>[5, 5, 1]</code> two numbers at a time. Both windows have a maximum of 5.
+        If you need the first position of each maximum, which indices should your code return?
       </p>
-      <div class="window-demo" aria-label="Highlighted first window semantics">
-        <p class="small"><strong>Input sequence:</strong> <span class="window-value window-value--highlight">5</span> <span class="window-value window-value--highlight">5</span> <span class="window-value">1</span></p>
-        <p class="small muted">The first window is the highlighted pair <code>[5, 5]</code> at indices 0 and 1. Comparing equal values with <code>&lt;=</code> instead of <code>&lt;</code> discards index 0 too early.</p>
+      <div class="window-demo">
+        <p><span class="window-value window-value--highlight">5</span> <span class="window-value window-value--highlight">5</span> <span class="window-value">1</span></p>
+        <p class="small">The first window is <code>[5, 5]</code>. Counting from zero, the first 5 is at index 0. The next window starts at index 1.</p>
       </div>
       {demo.valid && demo.expected && demo.buggy ? (
         <>
@@ -137,8 +107,7 @@ const guideLinks = loadGuideLinks();
             </table>
           </div>
           <p>
-            The correct indices are <code>[0,1]</code>. Popping equal values too early leaves only the later index and produces
-            <code>[1,1]</code>. A test that checks only the values misses the bug.
+            The correct indices are <code>[0, 1]</code>. Using <code>&lt;=</code> instead of <code>&lt;</code> to remove smaller values also drops the first 5, giving <code>[1, 1]</code>. <strong>A test that checks only the values misses the bug.</strong>
           </p>
         </>
       ) : (
@@ -147,10 +116,9 @@ const guideLinks = loadGuideLinks();
           <p>{demo.message}</p>
         </aside>
       )}
-      <p class="small muted">These outputs illustrate two known choices for this fixture. They say nothing about model performance.</p>
       {slidingRelease && (
         <p class="small">
-          From <a href={`${slidingRelease.releasePagePath}#case-tie`}>{slidingRelease.id}@{slidingRelease.version}, fixture <code>tie</code></a>
+          From <a href={`${slidingRelease.releasePagePath}#case-tie`}>{slidingRelease.id}@{slidingRelease.version}, test case <code>tie</code></a>
           {" · "}<StatusBadge status={slidingRelease.status} effectiveStatus={slidingRelease.effectiveStatus} />
         </p>
       )}
@@ -163,17 +131,33 @@ const guideLinks = loadGuideLinks();
               type="button"
               data-copy-value={testCaseText}
               data-copy-label="test case"
-              data-copy-feedback-target="worked-example-copy-feedback">Copy this test case</button>
+              data-copy-feedback-target="worked-example-copy-feedback">Copy the test case</button>
           </div>
           <p id="worked-example-copy-feedback" class="copy-feedback" aria-live="polite" data-copy-feedback="worked-example-copy-feedback"></p>
-          <CaseBlock fixture={fixture} headingLevel="h3" compact />
+          <details class="disclosure">
+            <summary>Show the test input and expected result</summary>
+            <CaseBlock fixture={fixture} headingLevel="h3" compact />
+          </details>
         </>
       )}
     </section>
 
     <hr class="rule" />
 
-    <section aria-labelledby="guides-heading">
+    <section aria-labelledby="examples-heading">
+      <h2 id="examples-heading" class="section-heading">Try a problem</h2>
+      <ul class="task-list">
+        {HOME_EXAMPLES.map((example) => (
+          <li><a href={exampleHref(example.query)}>{example.query}</a></li>
+        ))}
+      </ul>
+      <p class="hero-integration">
+        <strong>Using a coding agent?</strong>{" "}
+        <a href="/agents/">Add AlgSpec to your agent instructions</a> so your agent can look up specifications and run the test cases.
+      </p>
+    </section>
+
+    <section id="problem-guides" aria-labelledby="guides-heading">
       <h2 id="guides-heading" class="subsection-heading">Problem guides</h2>
       {guideLinks.length === 0 ? (
         <p class="small muted">No problem guides are published yet. <a href="/specs/">Browse the catalog</a>.</p>
@@ -184,31 +168,27 @@ const guideLinks = loadGuideLinks();
           ))}
         </ul>
       )}
-      <p class="small muted">
-        The collection currently contains {recordCount} catalog record{recordCount === 1 ? "" : "s"} and {recommendedCount} current recommendation{recommendedCount === 1 ? "" : "s"}.
-        Draft previews are explicitly labeled and remain separate from recommendations.
-      </p>
+      <p class="small">Read <a href="https://fastcodeguru.org/posts/introducing-algspec/" target="_blank" rel="noopener noreferrer">Introducing AlgSpec</a> for the story behind the sliding window example.</p>
     </section>
 
     <hr class="rule" />
 
     <section aria-labelledby="contribute-heading">
-      <h2 id="contribute-heading" class="section-heading">Have a smaller failing case?</h2>
+      <h2 id="contribute-heading" class="section-heading">Help test a specification</h2>
       {rotated ? (
         <>
           <p><strong>{rotated.title}.</strong> {rotated.detail}</p>
-          <p class="small muted">Current editorial request: {rotated.needs}</p>
+          <p class="small muted">What to include — {rotated.needs}</p>
           <div class="release-action-row">
-            <a class="button-primary" href={needHref(rotated)}>Open a report with this release selected</a>
-            <a class="button-secondary" href="/needs/">See all open needs</a>
+            <a class="button-primary" href={needHref(rotated)}>Start a report</a>
+            <a class="button-secondary" href="/needs/">See all requests ({editorNeeds.length})</a>
           </div>
-          <p class="small muted">Prompts rotate from the editor-maintained list of genuine needs ({editorNeeds.length} open).</p>
         </>
       ) : (
         <>
           <p>No specific need is listed right now. A reproduction report still helps: tell the editors what you implemented, what you ran and what differed.</p>
           <div class="release-action-row">
-            <a class="button-primary" href="/contribute/?intent=reproduce#report-form">Request a reproduction report</a>
+            <a class="button-primary" href="/contribute/?intent=reproduce#report-form">Submit a reproduction report</a>
           </div>
         </>
       )}

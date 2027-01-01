@@ -3,6 +3,7 @@
 // Not responsible for exact-release downloads, full contract rendering or changing catalog selection.
 // Generated for every catalog ID and every release-only ID by getStaticPaths.
 import type { GetStaticPaths } from "astro";
+import CaseBlock from "@/components/CaseBlock.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ReleaseIdentity from "@/components/ReleaseIdentity.astro";
 import NoticeList from "@/components/NoticeList.astro";
@@ -36,6 +37,7 @@ const preview = catalog?.previewVersion ? getRelease(id, catalog.previewVersion)
 const selected = recommended ?? null;
 const previewSelected = selected === null ? preview : null;
 const display = selected ?? previewSelected ?? releases[0] ?? null;
+const example = display?.document.cases?.find(item => item.id === "tie") ?? display?.document.cases?.[0];
 const state = recommended ? "recommended" : previewSelected ? "pending" : "unavailable";
 const notices = display?.notices ?? [];
 const otherNotices = (catalog?.notices ?? []).filter((notice) => notice.version !== display?.version);
@@ -47,16 +49,11 @@ const supersession = display ? supersessionRelations(snapshot, display) : { outg
 const alternatives = display ? outgoingForRelease(snapshot, display).filter((row) => row.kind === "alternative" || row.kind === "superseded-by" || row.kind === "supersedes") : [];
 ---
 
-<BaseLayout title={`${title} — current — AlgSpec`} description={description} canonicalPath={`/specs/${id}/`} width="reading">
+<BaseLayout title={`${title} — Specification and Test Cases | AlgSpec`} description={description} canonicalPath={`/specs/${id}/`} width="reading">
   <div class="reading-column">
     <p class="small"><a href="/specs/">← Browse all specifications</a></p>
     <h1 class="page-heading">{title}</h1>
     <p class="page-intro">{description}</p>
-    <p class="meta-line">
-      <span>Algorithm ID: <code>{id}</code></span>
-      {catalog && <span>Catalog decision: <strong>{state === "recommended" ? "recommendation present" : state === "pending" ? "review pending" : "no selection"}</strong></span>}
-    </p>
-
     <NoticeList notices={notices} id={id} />
 
     {supersession.outgoing.length > 0 && (
@@ -79,17 +76,6 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
         </ul>
       </aside>
     )}
-    {alternatives.length > 0 && (
-      <aside class="notice" role="note" aria-label="Alternatives and selection conditions">
-        <h2>Consider an alternative</h2>
-        <ul>
-          {alternatives.slice(0, 2).map((row) => (
-            <li><strong>{row.kindLabel}:</strong> {row.targetHref ? <a href={row.targetHref}>{row.targetLabel}</a> : row.targetLabel}. {row.reason}{row.conditions ? ` Conditions: ${row.conditions}` : ""} <a href="#related-methods">Full related methods</a></li>
-          ))}
-        </ul>
-      </aside>
-    )}
-
     {state === "recommended" && selected && (
       <>
         <section id="decision" aria-labelledby="decision-heading">
@@ -99,7 +85,7 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
             The editors currently select <strong>{selected.id}@{selected.version}</strong> as the current release.
             The primary button downloads that exact file. A separate link follows future recommendations without changing this release’s immutable URL.
           </p>
-          <ReleaseIdentity release={selected} />
+          <ReleaseIdentity release={selected} showIntro={false} />
           <div class="release-action-row">
             <a class="button-primary break-anywhere" href={selected.tomlPath} download={selected.fileName}>Download {selected.fileName}</a>
             <a class="button-secondary" href={`/specs/${id}.toml`}>Follow future recommendations</a>
@@ -127,24 +113,18 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
 
     {state === "pending" && previewSelected && (
       <>
-        <aside class="notice" role="note" aria-label="No current recommendation">
-          <h2>No current recommendation — review is pending</h2>
-          <p>
-            This ID has published draft content but no release is currently recommended. An editorial recommendation requires a <code>reviewed</code> or <code>reproduced</code> release with no withdrawal notice, plus an explicit catalog selection.
-            Draft previews are labeled and remain separate from any recommendation.
-          </p>
-          <p>
-            The unversioned download path <code>/specs/{id}.toml</code> returns HTTP 404 while no recommendation exists.
-            You may open the labeled draft release page to inspect its evidence and explicitly download its exact versioned file there.
-          </p>
-        </aside>
         <section id="decision" aria-labelledby="decision-heading">
-          <h2 id="decision-heading" class="section-heading">Draft preview</h2>
-          <p class="small"><StatusBadge status={previewSelected.status} effectiveStatus={previewSelected.effectiveStatus} /></p>
-          <ReleaseIdentity release={previewSelected} />
+          <h2 id="decision-heading" class="subsection-heading">No current recommendation — review is pending</h2>
           <div class="release-action-row">
-            <a class="button-secondary" href={previewSelected.releasePagePath}>Open draft release {previewSelected.version}</a>
+            <a class="button-primary" href={previewSelected.releasePagePath}>Open draft release {previewSelected.version}</a>
+            <a class="button-secondary" href={`${previewSelected.releasePagePath}#verification`}>See the checks</a>
           </div>
+          <p>This draft is available for testing. Check its assumptions and run the examples against your own implementation.</p>
+          <details class="disclosure">
+            <summary>Release details and download policy</summary>
+            <ReleaseIdentity release={previewSelected} showIntro={false} />
+            <p class="small">Use the versioned download. The unversioned address <code>/specs/{id}.toml</code> returns HTTP 404 until the editors recommend a release.</p>
+          </details>
           <AgentIntegrationNote />
         </section>
         <section id="notices" aria-labelledby="notices-heading">
@@ -182,6 +162,31 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
           {(catalog?.notices.length ?? 0) === 0 ? <p>No catalog notices apply to this algorithm.</p> : <NoticeList notices={catalog?.notices ?? []} id={id} />}
         </section>
       </>
+    )}
+
+    {display && state !== "unavailable" && (
+      <section aria-labelledby="selection-heading">
+        <h2 class="section-heading" id="selection-heading">When to use it</h2>
+        <ul class="task-list">{display.document.assessment.applications.map(item => <li>{item}</li>)}</ul>
+        {display.document.assessment.drawbacks[0] && <p><strong>Main drawback</strong>{" "}{display.document.assessment.drawbacks[0]}</p>}
+        {example && (
+          <>
+            <CaseBlock fixture={example} compact />
+            <a href={`${display.releasePagePath}#case-${example.id}`}>View this case in version {display.version}</a>
+          </>
+        )}
+      </section>
+    )}
+
+    {alternatives.length > 0 && (
+      <aside class="notice" role="note" aria-label="Alternatives and selection conditions">
+        <h2>Consider an alternative</h2>
+        <ul>
+          {alternatives.slice(0, 2).map((row) => (
+            <li><strong>{row.kindLabel}:</strong> {row.targetHref ? <a href={row.targetHref}>{row.targetLabel}</a> : row.targetLabel}. {row.reason}{row.conditions ? ` Conditions: ${row.conditions}` : ""} <a href="#related-methods">Full related methods</a></li>
+          ))}
+        </ul>
+      </aside>
     )}
 
     {display && (
