@@ -46,12 +46,12 @@ test.describe("homepage", () => {
     await expect(page.locator("#worked-example")).toContainText("Published · AI tested");
     await expect(page.getByRole("link", { name: "View the specification" })).toHaveAttribute(
       "href",
-      "/specs/sliding-argmax-deque/1.0.3/",
+      "/specs/sliding-argmax-deque/1.0.4/",
     );
     await expect(page.getByRole("button", { name: "Copy the test case" })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /sliding-argmax-deque@1\.0\.3, test case tie/ }),
-    ).toHaveAttribute("href", "/specs/sliding-argmax-deque/1.0.3/#case-tie");
+      page.getByRole("link", { name: /sliding-argmax-deque@1\.0\.4, test case tie/ }),
+    ).toHaveAttribute("href", "/specs/sliding-argmax-deque/1.0.4/#case-tie");
     await expect(page.locator("#case-tie")).toContainText('{"x": [5, 5, 1], "k": 2}');
     await expect(page.locator("#case-tie")).toContainText("[0, 1]");
   });
@@ -135,15 +135,15 @@ test.describe("compare", () => {
     page,
   }) => {
     await page.goto("/specs/");
-    const first = page.locator('input[data-compare-key="sliding-argmax-deque@1.0.3"]');
-    const second = page.locator('input[data-compare-key="binary-fuse-filter@1.0.2"]');
+    const first = page.locator('input[data-compare-key="sliding-argmax-deque@1.0.4"]');
+    const second = page.locator('input[data-compare-key="binary-fuse-filter@1.0.3"]');
     await first.check();
     await second.check();
     await expect(page.locator("#compare-bar")).toBeVisible();
     await expect(page.locator("#compare-count")).toHaveText("2");
     const link = page.locator("#compare-link");
     const href = await link.getAttribute("href");
-    expect(href).toBe("/compare/?a=sliding-argmax-deque%401.0.3&b=binary-fuse-filter%401.0.2");
+    expect(href).toBe("/compare/?a=sliding-argmax-deque%401.0.4&b=binary-fuse-filter%401.0.3");
     await page.goto(href ?? "/compare/");
     await expect(page.locator("#compare-status")).toContainText("Comparing 2 exact releases");
     const table = page.locator(".compare-table");
@@ -273,7 +273,7 @@ test.describe("exact release and current pages", () => {
     await expect(page.getByText("Published · AI tested").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Read the full release page" })).toHaveAttribute(
       "href",
-      "/specs/sliding-argmax-deque/1.0.3/",
+      "/specs/sliding-argmax-deque/1.0.4/",
     );
     await expect(page.locator('a[href="/specs/sliding-argmax-deque.toml"]')).toHaveCount(1);
     await expect(
@@ -572,7 +572,7 @@ test.describe("HTTP delivery", () => {
     ).toBe("fc98ee4b60199a143316bf02bcef389941d3e1b0396235a3e5bc5c21d21e239d");
     const alias = await request.get("/specs/sliding-argmax-deque.toml", { maxRedirects: 0 });
     expect(alias.status()).toBe(302);
-    expect(alias.headers()["location"]).toBe("/specs/sliding-argmax-deque-1.0.3.toml");
+    expect(alias.headers()["location"]).toBe("/specs/sliding-argmax-deque-1.0.4.toml");
     expect(alias.headers()["cache-control"]).toBe("no-store");
     const missingAlias = await request.get("/specs/not-a-real-method.toml", {
       maxRedirects: 0,
@@ -859,7 +859,7 @@ test.describe("discovery 1.4: comparisons", () => {
     expect(html).toContain("https://algspec.org/compare/binary-fuse-filter/sliding-argmax-deque/");
     expect(html).toContain("Published · AI tested");
     expect(html).toContain("/specs/binary-fuse-filter/");
-    expect(html).toContain("/specs/sliding-argmax-deque/1.0.3/");
+    expect(html).toContain("/specs/sliding-argmax-deque/1.0.4/");
     const permutation = await request.get("/compare/sliding-argmax-deque/binary-fuse-filter/", {
       maxRedirects: 0,
     });
@@ -1262,6 +1262,6 @@ test("keeps empty tasks out of search and links to populated alternatives", asyn
   await expect(page.locator(".compare-table")).toContainText("Earliest sliding maximum");
   await expect(page.getByRole("link", { name: "Compare these exact releases" })).toHaveAttribute(
     "href",
-    "/compare/?a=monotonic-deque%401.0.2&b=sliding-argmax-deque%401.0.3",
+    "/compare/?a=monotonic-deque%401.0.3&b=sliding-argmax-deque%401.0.4",
   );
 });
