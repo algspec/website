@@ -217,6 +217,7 @@ export function verifyBuild(input: {
     staticHeaderRuleCount: number;
     headerRuleLimit: number;
     usesWorker: boolean;
+    editionRedirects: Record<string, string>;
     hasRecommendation: boolean;
     comparisonRecordCount: number;
   };
@@ -231,8 +232,14 @@ export function verifyBuild(input: {
   const worker = existsSync(workerPath) ? readFileSync(workerPath, "utf8") : "";
   if (existsSync(join(staging, "_redirects"))) {
     problems.push(
-      "Unexpected _redirects file: one Worker owns TOML aliases, task synonym redirects and comparison routes.",
+      "Unexpected _redirects file: one Worker owns TOML aliases, task and edition redirects and comparison routes.",
     );
+  }
+  for (const [alias, target] of Object.entries(manifest.editionRedirects)) {
+    const file = target.endsWith("/") ? target + "index.html" : target;
+    requireFile(staging, file.slice(1), problems);
+    if (!worker.includes(`"${alias}":"${target}"`))
+      problems.push(`Missing edition redirect from ${alias} to ${target}.`);
   }
   if (worker.includes("__COMPARE_CSS_HREF__"))
     problems.push("Worker stylesheet placeholder was not replaced during assembly.");
@@ -359,7 +366,7 @@ export function verifyBuild(input: {
       (match) => match[1] ?? "",
     );
     for (const reference of new Set(references)) {
-      if (reference.length === 0) continue;
+      if (reference.length === 0 || Object.hasOwn(manifest.editionRedirects, reference)) continue;
       const compareMatch = /^\/compare\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\/.*\/$/.exec(reference);
       if (compareMatch) {
         const ids = reference

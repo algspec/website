@@ -117,6 +117,15 @@ Repository/account configuration required once:
 - Website repository environment `production` secrets: `CLOUDFLARE_API_TOKEN` (narrow Pages deployment scope) and `CLOUDFLARE_ACCOUNT_ID`. Website Actions variable `LAST_DEPLOYED_PAIR` (optional initial empty value).
 - Specs repository variable `ALGSPEC_APP_ID` and secret `ALGSPEC_APP_PRIVATE_KEY` for a GitHub App installed only on `algspec/website` with Contents write (required for repository dispatch). The specs notification job only runs after trusted merges and receives no Cloudflare access. If the App is not configured, the specs workflow skips notification and the website hourly reconciliation still converges.
 
+### Latest editions
+
+The build reads the direct relative symlinks in `specs/formats/latest/` and `specs/capabilities/latest/`. Keep symlink support enabled in the specs checkout. The Pages Worker and dev server use the same mapping for HTTP 302 redirects with `Cache-Control: no-store`.
+
+- `/formats/latest/` and `/formats/latest/Algorithm-Specification.md` select the format page and its `standard.md`.
+- `/capabilities/latest/`, `/capabilities/latest/AlgSpec-Capabilities.md` and `/capabilities/latest/capabilities.json` select one registry edition.
+
+Use versioned paths to reproduce a result. The build rejects broken links, mismatched registry editions and missing published destinations.
+
 ### Hosting rules and scale
 
 `scripts/prepare-specs.ts` generates one Pages advanced-mode `_worker.js` from the validated snapshot and emits `_headers` with only the shared security rule. The Worker owns all TOML routes, task synonym redirects and canonical current comparison paths; no `_redirects` file or competing static TOML header rules are generated. Aliases return 302 with `no-store`, or 404 with `no-store` when no recommendation exists; pinned files use `env.ASSETS.fetch(request)`, preserve HEAD and failure statuses, and only successful responses receive the attachment/MIME/immutable headers. Current comparisons validate two to four distinct known IDs, redirect permutations and trailing slashes in one no-store 302, fetch same-snapshot build-owned `/data/v1/compare/<id>.json` records, render escaped HTML (including capability rows grouped by task) and return retryable 503 with `no-store`/`Retry-After` when records are missing or from another snapshot. Unknown/duplicate/invalid selections return real 404s. `pnpm preview` executes the generated Worker against local `dist/` assets; Cloudflare Pages previews remain authoritative. The production workflow smoke-tests the deployed staging URL before any production upload.
