@@ -80,7 +80,7 @@ const titles = new Map(snapshot.catalog.map(record => [record.id, selectedReleas
   {curated.length > 0 && (
     <section aria-labelledby="curated-heading">
       <h2 id="curated-heading" class="section-heading">Compare by problem</h2>
-      <p class="small muted">Drafts are awaiting independent review. Exact comparisons need JavaScript.</p>
+      <p class="small muted">Draft previews are not recommendations. Exact comparisons need JavaScript.</p>
       <ul class="task-list">
         {curated.map((item) => (
           <li>

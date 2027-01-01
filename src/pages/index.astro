@@ -72,8 +72,8 @@ const guideLinks = loadGuideLinks();
       </div>
       <p class="small muted catalog-status">
         <a href="/specs/">Explore the catalog</a>{" · "}
-        {previewCount} draft{previewCount === 1 ? "" : "s"} awaiting independent review
-        {recommendedCount > 0 && <> · {recommendedCount} recommendation{recommendedCount === 1 ? "" : "s"}</>}.
+        {recommendedCount} recommendation{recommendedCount === 1 ? "" : "s"}
+        {previewCount > 0 && <> · {previewCount} draft preview{previewCount === 1 ? "" : "s"}</>}.
       </p>
     </div>
     <div class="hero-media">
@@ -119,7 +119,7 @@ const guideLinks = loadGuideLinks();
       {slidingRelease && (
         <p class="small">
           From <a href={`${slidingRelease.releasePagePath}#case-tie`}>{slidingRelease.id}@{slidingRelease.version}, test case <code>tie</code></a>
-          {" · "}<StatusBadge status={slidingRelease.status} effectiveStatus={slidingRelease.effectiveStatus} />
+          {" · "}<StatusBadge status={slidingRelease.status} effectiveStatus={slidingRelease.effectiveStatus} format={slidingRelease.format} />
         </p>
       )}
       {slidingRelease && fixture && demo.valid && (

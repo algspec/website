@@ -17,15 +17,26 @@ import ProseLayout from "@/layouts/ProseLayout.astro";
   </p>
 
   <h2>Workflow</h2>
-  <p><strong>proposal → accepted scope → draft → independent review → release.</strong></p>
+  <p><strong>proposal → accepted scope → draft → AI testing for published status → release.</strong></p>
   <ul>
     <li>A submission must include an accountable author, clear reuse terms and inspectable sources or derivation. The same criteria apply to AI-assisted entries; authors identify what they independently checked.</li>
     <li>Bulk submissions without reviewable evidence are declined. A closed proposal retains the reason and links to an existing solution when possible.</li>
-    <li>Reproduction is optional and evidence-based. A solo editor may publish clearly labeled drafts while awaiting independent review.</li>
+    <li>Independent AI review, including reproduction, and human review are optional and evidence-based. The authoring AI may complete all feasible testing for a format 1.3 <code>published</code> release without additional review; record validation dates only when the corresponding independent review actually occurred.</li>
     <li>A draft entering the public catalog includes a canonical URL. An editor never injects fields into an approved artifact at deployment.</li>
   </ul>
 
   <h2>Release status and eligibility</h2>
+  <p><strong>Format 1.3 releases:</strong></p>
+  <dl>
+    <dt>draft</dt><dd>Ready to use by exact version while the author completes AI testing. It can be a preview, never a default recommendation.</dd>
+    <dt>published</dt><dd>The author confirms that an AI agent completed all feasible testing across schema validation, reference implementation, functional, boundary, differential and performance categories. Both validation dates may be blank; show dates when present.</dd>
+    <dt>withdrawn</dt><dd>Uses are no longer recommended. Read the withdrawal reason and next action; historical bytes remain available.</dd>
+  </dl>
+  <p>
+    For format 1.3 only <code>published</code> releases without a withdrawal notice are eligible for recommendation. The catalog must
+    explicitly select one; recommendations are never inferred from date, version ordering or status alone.
+  </p>
+  <p><strong>Legacy 1.0–1.2 releases:</strong></p>
   <dl>
     <dt>draft</dt><dd>Published for discovery and testing without an accepted independent review. It can be a preview, never a recommendation.</dd>
     <dt>reviewed</dt><dd>Requires at least one passing independent editorial review and no failed current-release review. Not reproduced evidence.</dd>
@@ -33,15 +44,14 @@ import ProseLayout from "@/layouts/ProseLayout.astro";
     <dt>withdrawn</dt><dd>Withdrawal notice explaining the defect and recommended action. A withdrawal overrides the stored status for selection while the historical status stays visible. It cannot be recommended or selected as a preview.</dd>
   </dl>
   <p>
-    Only <code>reviewed</code> or <code>reproduced</code> releases without a withdrawal notice are eligible for recommendation, and the
-    catalog must explicitly select one. Recommendations are never inferred from date, version ordering or status alone. A newer draft
-    cannot displace an older recommendation. Withdrawing a release or changing a recommendation modifies catalog metadata only; it never
-    alters historical release bytes.
+    Legacy <code>reviewed</code> or <code>reproduced</code> releases without a withdrawal notice remain eligible under their historical
+    rules. Withdrawing a release or changing a recommendation modifies catalog metadata only; it never alters historical release bytes.
   </p>
 
   <h2>Evidence and reviews</h2>
   <ul>
-    <li>“Reproduced” means two passing reproduction records from distinct implementations covering every check of this release, with at least one independent of the authors. Independence of codebases and identities remains a human review question.</li>
+    <li>In format 1.3, <code>independent_ai_review</code> and <code>human_review</code> record independent successful validation dates without implying each other; a blank field carries no implication that review is scheduled.</li>
+    <li>Legacy “reproduced” means two passing reproduction records from distinct implementations covering every check of this release, with at least one independent of the authors. Independence of codebases and identities remains a human review question.</li>
     <li>Unknown supersession means the history was not established. “None known” means it was investigated and no successor was found. They are not interchangeable.</li>
     <li>A judgment scenario never displays numeric observations. An analytical capacity is never called measured. Published measurements are labeled as reported by the source.</li>
     <li>Raw throughput or speedups across unrelated workloads are not ranked. Comparative speedups require a reviewer to check equivalent workloads and baselines.</li>
@@ -51,7 +61,7 @@ import ProseLayout from "@/layouts/ProseLayout.astro";
   <p>
     A material defect is handled immediately through a catalog notice even before corrected TOML is ready. The notice names the affected
     version, severity, date, reason and any replacement. The minimized example and affected versions are linked from the release page.
-    A correction ships as a new release; a published draft gaining an embedded review also requires a new version. The catalog may change
+    A correction ships as a new release; adding or correcting an embedded validation date also requires a new version. The catalog may change
     its recommendation without altering historical bytes.
   </p>
 

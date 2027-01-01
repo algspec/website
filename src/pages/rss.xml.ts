@@ -17,6 +17,23 @@ function dateOf(value: string): Date {
   return new Date(`${value}T00:00:00Z`);
 }
 
+function statusLabel(release: SnapshotRelease): string {
+  if (release.format !== "1.3") {
+    return release.effectiveStatus !== release.status
+      ? `${release.effectiveStatus} (stored status: ${release.status})`
+      : release.effectiveStatus;
+  }
+  const base =
+    release.effectiveStatus === "published"
+      ? "Published · AI tested"
+      : release.effectiveStatus === "draft"
+        ? "Draft · Ready to use"
+        : "Withdrawn";
+  return release.effectiveStatus !== release.status
+    ? `${base} (stored status: ${release.status})`
+    : base;
+}
+
 export async function GET(context: APIContext) {
   const items: FeedItem[] = [];
   const seen = new Set<string>();
@@ -29,7 +46,7 @@ export async function GET(context: APIContext) {
         record.recommendation === "recommended" ? "Current recommendation" : "Draft preview";
       items.push({
         title: `${label}: ${release.title} ${release.version}`,
-        description: `${release.document.spec.summary} Status: ${release.effectiveStatus}. Exact release: https://algspec.org${release.releasePagePath}`,
+        description: `${release.document.spec.summary} Status: ${statusLabel(release)}. Exact release: https://algspec.org${release.releasePagePath}`,
         link: release.releasePagePath,
         pubDate: dateOf(release.updated),
       });
@@ -55,7 +72,7 @@ export async function GET(context: APIContext) {
     if (release.effectiveStatus === "withdrawn" || release.notices.length > 0) continue;
     if (seen.has(release.releasePagePath)) continue;
     items.push({
-      title: `${release.title} ${release.version} (${release.effectiveStatus})`,
+      title: `${release.title} ${release.version} (${statusLabel(release)})`,
       description: `${release.document.spec.summary} Exact release: https://algspec.org${release.releasePagePath}`,
       link: release.releasePagePath,
       pubDate: dateOf(release.updated),

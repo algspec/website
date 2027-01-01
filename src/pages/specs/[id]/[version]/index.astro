@@ -180,7 +180,7 @@ const primaryRelation =
           <thead><tr><th scope="col">Capability</th><th scope="col">Declared value</th></tr></thead>
           <tbody>
             {Object.entries(doc.capabilities).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([key, value]) => (
-              <tr><td><a href={`/formats/1.2/#capability-${key}`}><code>{key}</code></a></td><td><strong>{value ? "Yes" : "No"}</strong></td></tr>
+              <tr><td><a href={`/formats/1.3/#capability-${key}`}><code>{key}</code></a></td><td><strong>{value ? "Yes" : "No"}</strong></td></tr>
             ))}
           </tbody>
         </table>
@@ -361,15 +361,33 @@ const primaryRelation =
       <CorrectionLink release={release} section="evidence" intent="evidence" />
     </div>
     <p>
-      <strong>Status for this exact release:</strong> <StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} />.
+      <strong>Status for this exact release:</strong> <StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} format={release.format} />.
       A status applies to the specified release and is not a certification of every implementation.
     </p>
-    <p class="small">
-      <strong>What “reproduced” means here:</strong> two passing reproduction records from distinct implementations covering every check in this release, with at least one independent of the authors. A draft has no accepted independent review; “reproduced” is never inferred from parsing, publication or a single passing example.
-    </p>
+    {release.format === "1.3" ? (
+      <>
+        <p class="small">
+          <strong>What format 1.3 status means here:</strong> a draft is ready to use while the author completes AI testing;
+          published confirms that an AI agent completed all feasible testing across schema validation, reference implementation,
+          functional, boundary, differential and performance categories. Withdrawn advises against use. Published status alone
+          does not establish that execution occurred.
+        </p>
+        <dl class="definition-list">
+          <dt>Independent AI review</dt>
+          <dd>{doc.spec.independent_ai_review || "Not recorded"}</dd>
+          <dt>Human review</dt>
+          <dd>{doc.spec.human_review || "Not recorded"}</dd>
+        </dl>
+        <p class="small muted">A blank validation date means no successful review of that kind is recorded; it does not imply that review is scheduled.</p>
+      </>
+    ) : (
+      <p class="small">
+        <strong>What “reproduced” means here:</strong> two passing reproduction records from distinct implementations covering every check in this release, with at least one independent of the authors. A draft has no accepted independent review; “reproduced” is never inferred from parsing, publication or a single passing example.
+      </p>
+    )}
     <h3 class="subsection-heading">Reviews</h3>
     {reviews.length === 0 ? (
-      <p>No editorial or reproduction reviews are recorded for release {release.version}.</p>
+      <p>No {release.format === "1.3" ? "optional " : ""}editorial or reproduction reviews are recorded for release {release.version}.</p>
     ) : (
       reviews.map((review) => (
         <article class="check" id={`review-${review.id}`}>
@@ -417,7 +435,7 @@ const primaryRelation =
       {releasesFor(release.id).map((item) => (
         <li>
           <a href={item.releasePagePath}><code>{item.version}</code></a>{" "}
-          <StatusBadge status={item.status} effectiveStatus={item.effectiveStatus} />
+          <StatusBadge status={item.status} effectiveStatus={item.effectiveStatus} format={item.format} />
           {catalog?.recommendedVersion === item.version ? " · Recommended" : catalog?.previewVersion === item.version ? " · Draft preview" : ""}
           {item.version === release.version ? " · You are viewing this exact release" : ""}
         </li>

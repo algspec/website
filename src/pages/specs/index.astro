@@ -17,13 +17,13 @@ const labelFor: Record<string, string> = {
   execution: "Execution",
   property: "Property",
   implementation: "Implementation difficulty",
-  status: "Review status",
+  status: "Status",
   evidence: "Evidence basis",
 };
 const sorted = [...records].sort((a, b) => a.title.localeCompare(b.title, "en") || a.id.localeCompare(b.id, "en"));
-const reviewed = sorted.filter((record) => ["reviewed", "reproduced"].includes(record.effectiveStatus));
+const reviewed = sorted.filter((record) => ["reviewed", "reproduced", "published"].includes(record.effectiveStatus));
 const drafts = sorted.filter((record) => record.effectiveStatus === "draft");
-const other = sorted.filter((record) => !["reviewed", "reproduced", "draft"].includes(record.effectiveStatus));
+const other = sorted.filter((record) => !["reviewed", "reproduced", "published", "draft"].includes(record.effectiveStatus));
 const reviewedId = "results-reviewed";
 const draftsId = "results-drafts";
 const otherId = "results-other";
@@ -87,17 +87,17 @@ const otherId = "results-other";
       </div>
 
       <section id={reviewedId} aria-labelledby="reviewed-heading" data-result-group="reviewed" hidden={reviewed.length === 0}>
-        <h2 id="reviewed-heading" class="subsection-heading">Reviewed and reproduced</h2>
-        <p class="small muted" data-empty-note hidden>No matching reviewed or reproduced releases.</p>
+        <h2 id="reviewed-heading" class="subsection-heading">Published and reviewed</h2>
+        <p class="small muted" data-empty-note hidden>No matching published or reviewed releases.</p>
         <ol class="result-list" data-result-list="reviewed">
           {reviewed.map((record) => <ResultItem record={record} />)}
         </ol>
       </section>
 
       <section id={draftsId} aria-labelledby="drafts-heading" data-result-group="drafts" hidden={drafts.length === 0}>
-        <h2 id="drafts-heading" class="subsection-heading">Draft previews</h2>
-        <p class="small muted">Drafts are awaiting independent review. Test them against your requirements.</p>
-        <p class="small muted" data-empty-note hidden>No matching draft previews.</p>
+        <h2 id="drafts-heading" class="subsection-heading">Drafts</h2>
+        <p class="small muted">Drafts remain usable by exact version. Legacy drafts await independent review; format 1.3 drafts are ready to use while AI testing is pending.</p>
+        <p class="small muted" data-empty-note hidden>No matching drafts.</p>
         <ol class="result-list" data-result-list="drafts">
           {drafts.map((record) => <ResultItem record={record} />)}
         </ol>

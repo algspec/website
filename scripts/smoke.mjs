@@ -123,22 +123,24 @@ async function main() {
     "llms.txt lacks the AI Agent Integration link",
   );
 
-  const formatPage = await request("/formats/1.2/");
+  const formatPage = await request("/formats/1.3/");
   record(
     formatPage.response.status === 200,
-    `/formats/1.2/ returned ${formatPage.response.status}`,
+    `/formats/1.3/ returned ${formatPage.response.status}`,
   );
   record(
-    Buffer.from(formatPage.bytes).toString("utf8").includes("Algorithm Specification 1.2"),
-    "Format 1.2 reference content missing",
+    Buffer.from(formatPage.bytes).toString("utf8").includes("Algorithm Specification 1.3"),
+    "Format 1.3 reference content missing",
   );
-  for (const path of [
-    "/formats/1.2/standard.md",
-    "/formats/1.2/capabilities.md",
-    "/formats/1.2/capabilities.json",
-  ]) {
-    const response = await request(path);
-    record(response.response.status === 200, `${path} returned ${response.response.status}`);
+  for (const edition of ["1.2", "1.3"]) {
+    for (const path of [
+      `/formats/${edition}/standard.md`,
+      `/formats/${edition}/capabilities.md`,
+      `/formats/${edition}/capabilities.json`,
+    ]) {
+      const response = await request(path);
+      record(response.response.status === 200, `${path} returned ${response.response.status}`);
+    }
   }
 
   for (const fileName of ["catalog.json", "relationships.json", "tasks.json", "taxonomy.json"]) {
@@ -236,7 +238,7 @@ async function main() {
   record(
     Buffer.from(previousFormatPage.bytes)
       .toString("utf8")
-      .includes("Previous edition — superseded by 1.2"),
+      .includes("Previous edition — superseded by 1.3"),
     "Format 1.0 previous-edition label missing",
   );
   const previousStandard = await request("/formats/1.0/standard.md");

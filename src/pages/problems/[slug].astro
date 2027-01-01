@@ -81,9 +81,9 @@ const guideTaskIds = [
 
   <h2>Relevant entries</h2>
   <p class="small muted">
-    Order follows this guide’s editorial list. Draft previews are labeled and are not recommendations. Open an entry to inspect its selection criteria, conditions to avoid, evidence and fixtures.
+    Order follows this guide’s editorial list. Draft releases are labeled and are not recommendations. Open an entry to inspect its selection criteria, conditions to avoid, evidence and fixtures.
   </p>
-  {items.length === 0 && <p>No reviewed entries are currently linked to this guide.</p>}
+  {items.length === 0 && <p>No recommended entries are currently linked to this guide.</p>}
   {items.map(({ id, catalog, release }) => (
     <article class="result-item">
       {release ? (
@@ -91,7 +91,7 @@ const guideTaskIds = [
           <h3 class="result-title"><a href={release.releasePagePath}>{release.title}</a></h3>
           <p class="meta-line">
             <span><strong>v{release.version}</strong></span>
-            <span><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} /></span>
+            <span><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} format={release.format} /></span>
             {catalog?.recommendation === "preview" && <span>Draft preview — not recommended</span>}
             {catalog?.recommendation === "recommended" && <span>Current recommendation</span>}
           </p>

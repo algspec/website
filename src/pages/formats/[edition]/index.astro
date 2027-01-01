@@ -1,5 +1,5 @@
 ---
-// Renders stable Algorithm Specification field references for editions 1.1 and 1.2.
+// Renders stable Algorithm Specification field references for editions 1.1, 1.2 and 1.3.
 // Not responsible for validating submissions, executing pseudocode or serving as a second schema implementation.
 // Referenced from navigation, release identity, parameter links, capability definitions and authoring guidance.
 import type { GetStaticPaths } from "astro";
@@ -13,25 +13,40 @@ import {
 import {
   FORMAT_SECTIONS as SECTIONS_1_2,
   FORMAT_ROUTE_SECTIONS as ROUTES_1_2,
-  RELATIONSHIP_SEMANTICS,
-  DISCOVERY_FIELDS,
+  RELATIONSHIP_SEMANTICS as RELATIONSHIP_SEMANTICS_1_2,
+  DISCOVERY_FIELDS as DISCOVERY_FIELDS_1_2,
   fieldAnchor as fieldAnchor12,
 } from "@/data/format-1.2.ts";
+import {
+  FORMAT_SECTIONS as SECTIONS_1_3,
+  FORMAT_ROUTE_SECTIONS as ROUTES_1_3,
+  RELATIONSHIP_SEMANTICS as RELATIONSHIP_SEMANTICS_1_3,
+  DISCOVERY_FIELDS as DISCOVERY_FIELDS_1_3,
+  fieldAnchor as fieldAnchor13,
+} from "@/data/format-1.3.ts";
 import { snapshot } from "@/lib/snapshot.ts";
 
 export const getStaticPaths = (() => [
   { params: { edition: "1.1" }, props: { edition: "1.1" as const } },
   { params: { edition: "1.2" }, props: { edition: "1.2" as const } },
+  { params: { edition: "1.3" }, props: { edition: "1.3" as const } },
 ]) satisfies GetStaticPaths;
 
 interface Props {
-  edition: "1.1" | "1.2";
+  edition: "1.1" | "1.2" | "1.3";
 }
 const { edition } = Astro.props;
+const is11 = edition === "1.1";
 const is12 = edition === "1.2";
-const sections = is12 ? SECTIONS_1_2 : SECTIONS_1_1;
-const routeSections = is12 ? ROUTES_1_2 : ROUTES_1_1;
-const fieldAnchor = is12 ? fieldAnchor12 : fieldAnchor11;
+const is13 = edition === "1.3";
+const showsDiscovery = is12 || is13;
+const sections = is11 ? SECTIONS_1_1 : is13 ? SECTIONS_1_3 : SECTIONS_1_2;
+const routeSections = is11 ? ROUTES_1_1 : is13 ? ROUTES_1_3 : ROUTES_1_2;
+const relationshipSemantics = is13
+  ? RELATIONSHIP_SEMANTICS_1_3
+  : RELATIONSHIP_SEMANTICS_1_2;
+const discoveryFields = is13 ? DISCOVERY_FIELDS_1_3 : DISCOVERY_FIELDS_1_2;
+const fieldAnchor = is11 ? fieldAnchor11 : is13 ? fieldAnchor13 : fieldAnchor12;
 const capabilityItems = [...snapshot.taxonomy.capabilities].sort((a, b) =>
   a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
 );
@@ -40,12 +55,15 @@ const toc = [
     id: `section-${section.id}`,
     label: section.title.split(" — ")[0] ?? section.title,
   })),
-  ...(is12
+  ...(showsDiscovery
     ? [
         { id: "field-capabilities", label: "Capability registry" },
         { id: "section-relationship-semantics", label: "Relationship semantics" },
         { id: "section-discovery-profile", label: "Discovery profile and indexes" },
-        { id: "section-migration", label: is12 ? "Migrating to 1.2" : "Migrating from 1.0" },
+        {
+          id: "section-migration",
+          label: is13 ? "Migrating to 1.3" : "Migrating to 1.2",
+        },
         { id: "section-validator", label: "Validator and data exports" },
       ]
     : [
@@ -58,26 +76,29 @@ const toc = [
 
 <ReferenceLayout
   title={`AlgSpec format ${edition} — field reference`}
-  description={is12
-    ? "Stable field reference for Algorithm Specification 1.2: identity, discovery, capabilities, twelve relationships, contract, method, performance evidence, checks, cases, sources, reviews and machine-readable discovery."
-    : "Stable field reference for Algorithm Specification 1.1: identity, classification, assessment, contract, method, performance evidence, checks, cases, sources, reviews and publication routes."}
+  description={is13
+    ? "Stable field reference for Algorithm Specification 1.3: release status draft/published/withdrawn, independent AI review and human review dates, discovery, capabilities, twelve relationships, contract, method, performance evidence, checks, cases, sources, reviews and machine-readable discovery."
+    : is12
+      ? "Stable field reference for Algorithm Specification 1.2: identity, discovery, capabilities, twelve relationships, contract, method, performance evidence, checks, cases, sources, reviews and machine-readable discovery."
+      : "Stable field reference for Algorithm Specification 1.1: identity, classification, assessment, contract, method, performance evidence, checks, cases, sources, reviews and publication routes."}
   canonicalPath={`/formats/${edition}/`}
   toc={toc}
 >
   <Fragment slot="before-toc">
-    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a>{is12 && <> · <a href="/tasks/">Browse by problem</a></>}</p>
+    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a>{showsDiscovery && <> · <a href="/tasks/">Browse by problem</a></>}</p>
     <h1 class="page-heading">Algorithm Specification {edition}</h1>
     <p class="page-intro">
       The stable field reference for every release that declares <code>format = "{edition}"</code>. One UTF-8 TOML file defines one release;
       the same bytes are the catalog source, human reference and selectively retrievable coding-agent input.
+      {is13 && " Edition 1.3 replaces reviewed/reproduced with draft/published/withdrawn, defines AI testing for published status, and adds required independent AI review and human review dates. It retains the discovery, capability, relationship and publication rules of 1.2."}
       {is12 && " Edition 1.2 adds optional discovery and capability tables, twelve relationship kinds and the discovery profile for catalog publishers."}
     </p>
     <div class="release-action-row no-print">
       <label for="format-edition"><strong>Edition</strong></label>
       <FormatEditionSelect selected={edition} />
       <a class="button-secondary" href={`/formats/${edition}/standard.md`}>Complete {edition} standard (Markdown)</a>
-      {is12 && <a class="button-secondary" href="/formats/1.2/capabilities.md">Capabilities 1.0.0 reference</a>}
-      {is12 && <a class="button-secondary" href="/formats/1.2/capabilities.json">Capability registry JSON</a>}
+      {showsDiscovery && <a class="button-secondary" href={`/formats/${edition}/capabilities.md`}>Capabilities 1.0.0 reference</a>}
+      {showsDiscovery && <a class="button-secondary" href={`/formats/${edition}/capabilities.json`}>Capability registry JSON</a>}
       <a class="button-secondary" href={`https://github.com/algspec/specs/tree/main/formats/${edition}`}>Format files in specs</a>
     </div>
     <p class="small muted">
@@ -112,7 +133,7 @@ const toc = [
           <tbody>
             {section.fields.map((field) => (
               <tr id={fieldAnchor(section.id, field.name)}>
-                <th scope="row"><a href={`#${fieldAnchor(section.id, field.name)}`}><code>{is12 && section.id === "capabilities" ? "capabilities.<key>" : field.name}</code></a></th>
+                <th scope="row"><a href={`#${fieldAnchor(section.id, field.name)}`}><code>{showsDiscovery && section.id === "capabilities" ? "capabilities.<key>" : field.name}</code></a></th>
                 <td>{field.req}</td>
                 <td>{field.type}</td>
                 <td>{field.rule}</td>
@@ -121,7 +142,7 @@ const toc = [
           </tbody>
         </table>
       </div>
-      {is12 && section.id === "relations" && (
+      {showsDiscovery && section.id === "relations" && (
         <p class="small">
           The twelve relationship kinds and their generated reverse labels are listed in
           <a href="#section-relationship-semantics">relationship semantics</a>. Cite comparison evidence through <code>sources</code>.
@@ -130,7 +151,7 @@ const toc = [
     </section>
   ))}
 
-  {is12 && (
+  {showsDiscovery && (
     <section id="section-capability-registry" aria-labelledby="capability-registry-heading">
       <h2 id="capability-registry-heading" class="section-heading">Capability registry</h2>
       <p>
@@ -140,7 +161,7 @@ const toc = [
         A key that does not apply to a task is inapplicable and cannot satisfy a Yes or No filter.
       </p>
       <p class="small">
-        Machine-readable registrations live in <a href="/formats/1.2/capabilities.json"><code>capabilities.json</code></a> and in
+        Machine-readable registrations live in <a href={`/formats/${edition}/capabilities.json`}><code>capabilities.json</code></a> and in
         <a href="/taxonomy.json"><code>/taxonomy.json</code></a>. Vocabulary terms are maintained in <code>taxonomy/terms.json</code>;
         registered task definitions link to their task pages.
       </p>
@@ -161,7 +182,7 @@ const toc = [
     </section>
   )}
 
-  {is12 && (
+  {showsDiscovery && (
     <section id="section-relationship-semantics" aria-labelledby="relationship-semantics-heading">
       <h2 id="relationship-semantics-heading" class="section-heading">Relationship semantics and reverse navigation</h2>
       <p>
@@ -173,7 +194,7 @@ const toc = [
         <table class="field-table">
           <thead><tr><th scope="col">Kind</th><th scope="col">Author assertion</th><th scope="col">Reverse label on target</th></tr></thead>
           <tbody>
-            {RELATIONSHIP_SEMANTICS.map(([kind, assertion, reverse]) => (
+            {relationshipSemantics.map(([kind, assertion, reverse]) => (
               <tr id={`relation-${kind}`}>
                 <td><code>{kind}</code></td>
                 <td>{assertion}</td>
@@ -186,7 +207,7 @@ const toc = [
     </section>
   )}
 
-  {is12 && (
+  {showsDiscovery && (
     <section id="section-discovery-profile" aria-labelledby="discovery-profile-heading">
       <h2 id="discovery-profile-heading" class="section-heading">Discovery profile and machine-readable indexes</h2>
       <p>
@@ -200,12 +221,12 @@ const toc = [
         <li><a href="/tasks.json"><code>/tasks.json</code></a> — preferred or provisional tasks, recommended method IDs and registered capability keys.</li>
         <li><a href="/taxonomy.json"><code>/taxonomy.json</code></a> — vocabulary terms and capability definitions with synonyms, phrases, applicable tasks and provisional flags.</li>
       </ul>
-      <p>Every field in edition 1.2 has a rendering or a documented raw location:</p>
-      <div class="code-scroll" tabindex="0" role="region" aria-label="Edition 1.2 field coverage">
+      <p>Every field in edition {edition} has a rendering or a documented raw location:</p>
+      <div class="code-scroll" tabindex="0" role="region" aria-label={`Edition ${edition} field coverage`}>
         <table class="field-table">
           <thead><tr><th scope="col">Section</th><th scope="col">Rendered as</th><th scope="col">Coverage</th></tr></thead>
           <tbody>
-            {DISCOVERY_FIELDS.map(([id, title, coverage]) => (
+            {discoveryFields.map(([id, title, coverage]) => (
               <tr><td><a href={`#section-${id}`}><code>{id}</code></a></td><td>{title}</td><td>{coverage}</td></tr>
             ))}
           </tbody>
@@ -236,7 +257,7 @@ deletable = [
     </section>
   )}
 
-  {!is12 && routeSections.map((section) => (
+  {is11 && routeSections.map((section) => (
     <section id={`section-${section.id}`} aria-labelledby={`heading-${section.id}`}>
       <h2 id={`heading-${section.id}`} class="section-heading">{section.title}</h2>
       <p>{section.intro}</p>
@@ -257,7 +278,7 @@ deletable = [
     </section>
   ))}
 
-  {is12 && routeSections.map((section) => (
+  {showsDiscovery && routeSections.map((section) => (
     <section id={`section-${section.id}`} aria-labelledby={`heading-${section.id}`}>
       <h2 id={`heading-${section.id}`} class="section-heading">{section.title}</h2>
       <p>{section.intro}</p>
@@ -280,8 +301,17 @@ deletable = [
   ))}
 
   <section id="section-migration" aria-labelledby="heading-migration">
-    <h2 id="heading-migration" class="section-heading">{is12 ? "Migrating from 1.0 and 1.1 to 1.2" : "Migrating specification format 1.0"}</h2>
-    {is12 ? (
+    <h2 id="heading-migration" class="section-heading">{is13 ? "Migrating from 1.0 through 1.2 to 1.3" : is12 ? "Migrating from 1.0 and 1.1 to 1.2" : "Migrating specification format 1.0"}</h2>
+    {is13 ? (
+      <ol>
+        <li>Keep historical validators, URLs, statuses and bytes intact. Earlier readers report 1.3 as unsupported; legacy recommendation rules for 1.0–1.2 stay unchanged.</li>
+        <li>Target every current active specification for a published 1.3 release. Use prior AI work where it covers the same technical content, check the six testing categories, run missing feasible tests and document limitations. A legacy status alone establishes no test result. Preserve withdrawals.</li>
+        <li>Set <code>format = "1.3"</code> and <code>format_url = "https://algspec.org/formats/1.3/"</code>. Preserve the ID. For public entries issue a new PATCH for metadata changes and update version, filename, canonical URL, <code>updated</code> and <code>change</code> together. A staged file never distributed may retain its intended version.</li>
+        <li>Set both validation date fields to empty strings unless qualifying validation is documented. Never infer a date from the release date or a legacy status. Use <code>published</code> once AI testing is complete and <code>draft</code> for a usable entry awaiting completion.</li>
+        <li>Validate the new releases and select each published successor explicitly in the catalog. Remove obsolete preview selections. For 1.3 only <code>published</code> releases without a withdrawal notice qualify for recommendation; a later withdrawal notice overrides selection while the immutable file still says published. With no eligible selection, retain the history page and return 404 for the moving download.</li>
+        <li>Update templates, validators, snapshot consumers and site labels together. Display drafts as “Draft · Ready to use” and published entries as “Published · AI tested”. Show validation dates when present; a blank field carries no implication that review is scheduled.</li>
+      </ol>
+    ) : is12 ? (
       <ol>
         <li>Inventory every release by embedded ID and version, source path, status, URL and digest. Keep historical validators, format pages and download paths. Never rewrite an old file.</li>
         <li>For unpublished work retain the intended release number, set <code>format = "1.2"</code> and <code>format_url = "https://algspec.org/formats/1.2/"</code>, derive the filename and exact canonical download URL, and add useful discovery phrases, supported capabilities and confirmed relationship IDs.</li>
@@ -299,8 +329,17 @@ deletable = [
       </ol>
     )}
     <p class="small">
-      Previous editions remain available: <a href="/formats/1.1/">format 1.1</a> · <a href="/formats/1.0/">format 1.0</a>.
-      {is12 && " New releases are authored in 1.2; older published files keep their original format and bytes."}
+      {!is13 && <>Current edition: <a href="/formats/1.3/">format 1.3</a>. </>}
+      Previous editions remain available:
+      {is13 ? (
+        <><a href="/formats/1.2/">format 1.2</a> · <a href="/formats/1.1/">format 1.1</a> · <a href="/formats/1.0/">format 1.0</a>.</>
+      ) : is12 ? (
+        <><a href="/formats/1.1/">format 1.1</a> · <a href="/formats/1.0/">format 1.0</a>.</>
+      ) : (
+        <><a href="/formats/1.0/">format 1.0</a>.</>
+      )}
+      {is13 && " New releases are authored in 1.3; older published files keep their original format and bytes."}
+      {is12 && " Format 1.2 is retained for published 1.2 files; new releases are authored in 1.3."}
     </p>
   </section>
 
@@ -318,7 +357,7 @@ node validator/cli.js validate .</code></pre>
     </p>
     <p class="small muted">
       Format edition {edition} · Catalog API v1 · Snapshot schema 2 · Capability registry {snapshot.taxonomy.capabilitiesVersion ?? "unavailable"} ·
-      Snapshot <code>{snapshot.snapshot.slice(0, 12)}</code>. {is12 && <>Authoring guidance and the starter file are on the <a href="/contribute/#authoring">Contribute page</a>.</>}
+      Snapshot <code>{snapshot.snapshot.slice(0, 12)}</code>. {showsDiscovery && <>Authoring guidance and the starter file are on the <a href="/contribute/#authoring">Contribute page</a>.</>}
       A layout change does not require a new TOML release and does not change any public release URL.
     </p>
   </section>

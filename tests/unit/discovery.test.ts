@@ -6,11 +6,13 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import {
+  buildCatalogApi,
   buildCatalogChangeReport,
   buildDiscoveryIndexes,
   buildSearchRecords,
   buildWorkerScript,
   curatedComparisons,
+  evidenceBasis,
   selectedTaskCandidates,
 } from "../../src/lib/derive.ts";
 import {
@@ -35,6 +37,11 @@ import {
   FORMAT_SECTIONS as FORMAT_12_SECTIONS,
   fieldAnchor as fieldAnchor12,
 } from "../../src/data/format-1.2.ts";
+import {
+  DISCOVERY_FIELDS as DISCOVERY_FIELDS_13,
+  FORMAT_SECTIONS as FORMAT_13_SECTIONS,
+  fieldAnchor as fieldAnchor13,
+} from "../../src/data/format-1.3.ts";
 import type { RelationshipEdge, Snapshot } from "../../src/lib/types.ts";
 
 const snapshot = JSON.parse(
@@ -45,22 +52,25 @@ const searchRecordsBuilt = buildSearchRecords(snapshot);
 function recommendedSnapshot(ids: string[]): Snapshot {
   return {
     ...snapshot,
-    catalog: snapshot.catalog.map((record) =>
-      ids.includes(record.id) && record.selectedVersion
-        ? {
-            ...record,
-            recommendedVersion: record.selectedVersion,
-            previewVersion: null,
-            recommendation: "recommended",
-            aliasTarget: `/specs/${record.id}-${record.selectedVersion}.toml`,
-          }
-        : record,
-    ),
-    releases: snapshot.releases.map((release) =>
-      ids.includes(release.id) && release.status === "draft"
-        ? { ...release, status: "reviewed", effectiveStatus: "reviewed" }
-        : release,
-    ),
+    catalog: snapshot.catalog.map((record) => {
+      if (ids.includes(record.id) && record.selectedVersion) {
+        return {
+          ...record,
+          recommendedVersion: record.selectedVersion,
+          previewVersion: null,
+          recommendation: "recommended",
+          aliasTarget: `/specs/${record.id}-${record.selectedVersion}.toml`,
+        };
+      }
+      return {
+        ...record,
+        recommendedVersion: null,
+        previewVersion: null,
+        selectedVersion: null,
+        recommendation: "none",
+        aliasTarget: null,
+      };
+    }),
   };
 }
 
@@ -232,15 +242,38 @@ describe("problem-oriented search and match explanations", () => {
   });
 
   it("builds task candidates from selected exact releases without treating drafts as recommendations", () => {
-    const candidates = selectedTaskCandidates(snapshot, "approximate-membership");
-    expect(candidates.length).toBeGreaterThan(0);
-    expect(candidates.every((item) => item.recommendation === "preview")).toBe(true);
+    const original = snapshot.catalog.find((record) => record.id === "binary-fuse-filter")!;
+    const modified: Snapshot = {
+      ...recommendedSnapshot(["bloom-filter"]),
+      catalog: recommendedSnapshot(["bloom-filter"]).catalog.map((record) =>
+        record.id === "binary-fuse-filter" && original.selectedVersion
+          ? {
+              ...record,
+              recommendedVersion: null,
+              previewVersion: original.selectedVersion,
+              selectedVersion: original.selectedVersion,
+              recommendation: "preview",
+              aliasTarget: null,
+            }
+          : record,
+      ),
+    };
+    const candidates = selectedTaskCandidates(modified, "approximate-membership");
+    expect(candidates.length).toBeGreaterThan(1);
+    expect(candidates[0]?.recommendation).toBe("recommended");
+    expect(candidates.some((item) => item.recommendation === "preview")).toBe(true);
+    expect(
+      candidates.every(
+        (item) => item.recommendation === "recommended" || item.recommendation === "preview",
+      ),
+    ).toBe(true);
     expect(candidates.map((item) => item.release.id)).toContain("bloom-filter");
+    expect(candidates.map((item) => item.release.id)).toContain("binary-fuse-filter");
     expect(
       candidates.every((item) => item.release.resolvedTasks.includes("approximate-membership")),
     ).toBe(true);
     const estimated = buildCapabilityStates(
-      snapshot.taxonomy.capabilities,
+      modified.taxonomy.capabilities,
       candidates[0]!.release.resolvedTasks,
       candidates[0]!.release.document.capabilities,
     );
@@ -282,8 +315,20 @@ describe("machine-readable discovery indexes and change reports", () => {
           return 0;
         }),
       );
-      expect(item.recommended).toBeUndefined();
-      expect(item.summary).toBeUndefined();
+      const catalogRecord = snapshot.catalog.find((record) => record.id === item.id);
+      if (catalogRecord?.recommendedVersion) {
+        expect(item.recommended).toBe(catalogRecord.recommendedVersion);
+        expect(typeof item.summary).toBe("string");
+      } else {
+        expect(item.recommended).toBeUndefined();
+        expect(item.summary).toBeUndefined();
+      }
+      for (const release of releases) {
+        if (release.format === "1.3") {
+          expect("independent_ai_review" in release, String(item.id)).toBe(true);
+          expect("human_review" in release, String(item.id)).toBe(true);
+        }
+      }
     }
     const tasks = indexes.tasks as { items: Array<Record<string, unknown>> };
     const taxonomy = indexes.taxonomy as { items: Array<Record<string, unknown>> };
@@ -359,15 +404,16 @@ describe("machine-readable discovery indexes and change reports", () => {
   });
 
   it("reports recommendation changes, new edges, task changes and affected pages", () => {
-    const modified = recommendedSnapshot(["bloom-filter"]);
-    const report = buildCatalogChangeReport(snapshot, modified) as {
+    const before = recommendedSnapshot([]);
+    const after = recommendedSnapshot(["bloom-filter"]);
+    const report = buildCatalogChangeReport(before, after) as {
       recommendationChanges: Array<{ id: string; before: string | null; after: string | null }>;
       affectedPages: string[];
     };
     expect(report.recommendationChanges).toContainEqual({
       id: "bloom-filter",
       before: null,
-      after: modified.catalog.find((record) => record.id === "bloom-filter")?.recommendedVersion,
+      after: after.catalog.find((record) => record.id === "bloom-filter")?.recommendedVersion,
     });
     expect(report.affectedPages).toContain("/specs/bloom-filter/");
     expect(report.affectedPages).toContain("/specs/bloom-filter.toml");
@@ -445,6 +491,112 @@ describe("format 1.2 reference and generated Worker", () => {
         (field) => field.name === "kind",
       )?.rule,
     ).toContain("compared-with");
+  });
+
+  it("covers status, validation date and review anchors for edition 1.3", () => {
+    const anchors = new Set<string>();
+    for (const section of FORMAT_13_SECTIONS) {
+      for (const field of section.fields) {
+        const anchor = fieldAnchor13(section.id, field.name);
+        expect(anchors.has(anchor)).toBe(false);
+        anchors.add(anchor);
+      }
+    }
+    for (const anchor of [
+      "field-spec-format",
+      "field-spec-status",
+      "field-spec-independent-ai-review",
+      "field-spec-human-review",
+      "field-discovery-problems",
+      "field-capabilities-key",
+      "field-reviews-independent",
+    ]) {
+      expect(anchors.has(anchor), `missing anchor ${anchor}`).toBe(true);
+    }
+    const specFields = FORMAT_13_SECTIONS.find((section) => section.id === "spec")?.fields ?? [];
+    expect(specFields.find((field) => field.name === "status")?.rule).toContain("published");
+    expect(specFields.find((field) => field.name === "independent_ai_review")?.type).toBe(
+      "BlankDate",
+    );
+    expect(DISCOVERY_FIELDS_13.find(([id]) => id === "spec")?.[2]).toContain(
+      "independent_ai_review",
+    );
+  });
+
+  it("exports format 1.3 validation dates, status labels and AI-tested evidence", () => {
+    const targetId = "sliding-argmax-deque";
+    const targetVersion = "1.0.2";
+    const base = snapshot.releases.find(
+      (release) => release.id === targetId && release.version === targetVersion,
+    )!;
+    const modified: Snapshot = {
+      ...snapshot,
+      catalog: snapshot.catalog.map((record) =>
+        record.id === targetId
+          ? {
+              ...record,
+              recommendedVersion: targetVersion,
+              previewVersion: null,
+              selectedVersion: targetVersion,
+              recommendation: "recommended",
+              aliasTarget: `/specs/${targetId}-${targetVersion}.toml`,
+            }
+          : record,
+      ),
+      releases: snapshot.releases.map((release) =>
+        release.id === targetId && release.version === targetVersion
+          ? {
+              ...release,
+              format: "1.3",
+              status: "published",
+              effectiveStatus: "published",
+              formatUrl: "https://algspec.org/formats/1.3/",
+              independent_ai_review: "2026-12-30",
+              human_review: "",
+              document: {
+                ...release.document,
+                spec: {
+                  ...release.document.spec,
+                  format: "1.3",
+                  format_url: "https://algspec.org/formats/1.3/",
+                  status: "published",
+                  independent_ai_review: "2026-12-30",
+                  human_review: "",
+                },
+              },
+            }
+          : release,
+      ),
+    };
+    const release = modified.releases.find(
+      (item) => item.id === targetId && item.version === targetVersion,
+    )!;
+    expect(evidenceBasis(release)).toBe("ai-tested");
+    const indexes = buildDiscoveryIndexes(modified);
+    const catalog = indexes.catalog as {
+      items: Array<{ id: string; releases: Array<Record<string, unknown>> }>;
+    };
+    const item = catalog.items.find((entry) => entry.id === targetId)!;
+    const listed = item.releases.find((entry) => entry.version === targetVersion)!;
+    expect(listed.format).toBe("1.3");
+    expect(listed.independent_ai_review).toBe("2026-12-30");
+    expect(listed.human_review).toBe("");
+    const api = buildCatalogApi(modified, "test-sha") as {
+      entries: Array<{ id: string; releases: Array<Record<string, unknown>> }>;
+    };
+    const apiItem = api.entries.find((entry) => entry.id === targetId)!;
+    const apiRelease = apiItem.releases.find((entry) => entry.version === targetVersion)!;
+    expect(apiRelease.independent_ai_review).toBe("2026-12-30");
+    expect(apiRelease.human_review).toBe("");
+    const search = buildSearchRecords(modified).find((record) => record.id === targetId)!;
+    expect(search.format).toBe("1.3");
+    expect(search.effectiveStatus).toBe("published");
+    expect(search.evidenceBasis).toBe("ai-tested");
+    const worker = buildWorkerScript(modified);
+    expect(worker).toContain("Published · AI tested");
+    expect(worker).toContain("Independent AI review");
+    expect(worker).toContain("Draft · Ready to use");
+    expect(base.document.spec.format).toBe("1.2");
   });
 
   const tempDir = mkdtempSync(join(tmpdir(), "algspec-worker-"));

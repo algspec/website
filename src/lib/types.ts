@@ -29,7 +29,9 @@ export interface SpecInfo {
   canonical_url?: string;
   title: string;
   summary: string;
-  status: "draft" | "reviewed" | "reproduced" | "withdrawn";
+  status: "draft" | "reviewed" | "reproduced" | "published" | "withdrawn";
+  independent_ai_review?: string;
+  human_review?: string;
   language: string;
   updated: string;
   authors: string[];
@@ -257,7 +259,9 @@ export interface SnapshotRelease {
   format: string;
   title: string;
   status: SpecInfo["status"];
-  effectiveStatus: "draft" | "reviewed" | "reproduced" | "withdrawn";
+  effectiveStatus: "draft" | "reviewed" | "reproduced" | "published" | "withdrawn";
+  independent_ai_review?: string;
+  human_review?: string;
   updated: string;
   license: string;
   canonicalUrl: string;
@@ -410,11 +414,12 @@ export interface SearchRecord {
   title: string;
   aliases: string[];
   version: string | null;
+  format?: string;
   selected: boolean;
   recommendation: "recommended" | "preview" | "none";
   status: string;
   effectiveStatus: string;
-  evidenceBasis: "reproduced" | "editorial-review" | "unreviewed";
+  evidenceBasis: "reproduced" | "editorial-review" | "ai-tested" | "unreviewed";
   kind: string;
   summary: string;
   problem: string;
