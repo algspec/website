@@ -348,7 +348,7 @@ export function comparisonTaskGroups(
           key: item.key,
           label: item.label,
           definition: item.definition,
-          anchor: `/capabilities/#capability-${item.key}`,
+          anchor: `/capabilities/latest/#capability-${item.key}`,
           states: Object.fromEntries(
             columns.map((column) => {
               if (!column.release) return [column.id, "unavailable" as const];

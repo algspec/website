@@ -1082,7 +1082,7 @@ function page(title, description, canonicalPath, body, noindex = false) {
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="site-header"><div class="site-header__inner app-layout">
 <a class="brand" href="/" aria-label="AlgSpec"><span>AlgSpec</span></a>
-<nav aria-label="Primary"><ul class="nav-list"><li><a class="nav-link" href="/specs/">Browse</a></li><li><a class="nav-link" href="/compare/" aria-current="page">Compare</a></li><li><a class="nav-link" href="/contribute/">Contribute</a></li><li><a class="nav-link" href="/formats/1.3/">Format</a></li><li><a class="nav-link" href="/agents/">AI Agents</a></li><li><a class="nav-link" href="/specs/#search">Search</a></li></ul></nav>
+<nav aria-label="Primary"><ul class="nav-list"><li><a class="nav-link" href="/specs/">Browse</a></li><li><a class="nav-link" href="/compare/" aria-current="page">Compare</a></li><li><a class="nav-link" href="/contribute/">Contribute</a></li><li><a class="nav-link" href="/formats/latest/">Format</a></li><li><a class="nav-link" href="/agents/">AI Agents</a></li><li><a class="nav-link" href="/specs/#search">Search</a></li></ul></nav>
 <button id="theme-btn" class="focus-outline nav-link" type="button" aria-label="Switch theme">Theme</button>
 </div></header>
 <main id="main-content" tabindex="-1" class="app-layout-compare">
@@ -1299,7 +1299,7 @@ function capabilityCell(column, taskId) {
   let html = "";
   for (const key of keys) {
     const state = solved ? ((column.capabilityStates || {})[taskId] || {})[key] || "unknown" : "inapplicable";
-    html += \`<p class="small"><a href="/capabilities/#capability-\${esc(key)}"><code>\${esc(key)}</code></a>: <strong>\${esc(stateLabel(state))}</strong></p>\`;
+    html += \`<p class="small"><a href="/capabilities/latest/#capability-\${esc(key)}"><code>\${esc(key)}</code></a>: <strong>\${esc(stateLabel(state))}</strong></p>\`;
   }
   return html;
 }

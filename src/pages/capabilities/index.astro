@@ -44,7 +44,7 @@ const groups = Object.entries(Object.groupBy(keys, ({ key }) => key.charAt(0).to
         <dl class="definition-list">
           {entries?.map(({ key, definition }) => (
             <>
-              <dt id={`capability-${key}`}><a href={`/capabilities/${current}/#capability-${key}`}><code>{key}</code></a></dt>
+              <dt id={`capability-${key}`}><a href={`/capabilities/latest/#capability-${key}`}><code>{key}</code></a></dt>
               <dd>{definition}</dd>
             </>
           ))}

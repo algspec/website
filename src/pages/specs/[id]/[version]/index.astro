@@ -180,7 +180,7 @@ const primaryRelation =
           <thead><tr><th scope="col">Capability</th><th scope="col">Declared value</th></tr></thead>
           <tbody>
             {Object.entries(doc.capabilities).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([key, value]) => (
-              <tr><td><a href={`/capabilities/#capability-${key}`}><code>{key}</code></a></td><td><strong>{value ? "Yes" : "No"}</strong></td></tr>
+              <tr><td><a href={`/capabilities/latest/#capability-${key}`}><code>{key}</code></a></td><td><strong>{value ? "Yes" : "No"}</strong></td></tr>
             ))}
           </tbody>
         </table>

@@ -716,7 +716,9 @@ test.describe("discovery 1.4: homepage, search recovery and format 1.3", () => {
     await expect(page.locator('meta[name="algspec-snapshot"]')).toHaveAttribute("content", /.+/);
     await expect(
       page
-        .locator('.nav-desktop a[href="/formats/1.3/"], .nav-disclosure a[href="/formats/1.3/"]')
+        .locator(
+          '.nav-desktop a[href="/formats/latest/"], .nav-disclosure a[href="/formats/latest/"]',
+        )
         .first(),
     ).toHaveText("Format");
   });
@@ -844,9 +846,9 @@ test.describe("discovery 1.4: homepage, search recovery and format 1.3", () => {
       page.getByRole("heading", { level: 1, name: "Algorithm Specification 1.2" }),
     ).toBeVisible();
     await expect(page.locator("#format-edition")).toHaveValue("/formats/1.2/");
-    await expect(page.getByRole("link", { name: /format 1.3/i }).first()).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Current format reference" })).toHaveAttribute(
       "href",
-      "/formats/1.3/",
+      "/formats/latest/",
     );
   });
 });
@@ -1008,7 +1010,7 @@ appears in AlgSpec.`;
       ["Task registry", "/tasks.json"],
       ["Taxonomy", "/taxonomy.json"],
       ["Relationships", "/relationships.json"],
-      ["Specification format", "/formats/1.3/"],
+      ["Specification format", "/formats/latest/"],
     ] as const) {
       const row = page.locator(".resources-table tbody tr", { hasText: label });
       await expect(row).toHaveCount(1);
@@ -1051,7 +1053,11 @@ appears in AlgSpec.`;
       "https://algspec.org/tasks.json",
       "https://algspec.org/taxonomy.json",
       "https://algspec.org/relationships.json",
-      "https://algspec.org/formats/1.3/",
+      "https://algspec.org/formats/latest/",
+      "https://algspec.org/formats/latest/Algorithm-Specification.md",
+      "https://algspec.org/capabilities/latest/",
+      "https://algspec.org/capabilities/latest/AlgSpec-Capabilities.md",
+      "https://algspec.org/capabilities/latest/capabilities.json",
     ]) {
       expect(llmsText).toContain(endpoint);
     }
@@ -1076,7 +1082,10 @@ appears in AlgSpec.`;
       "/tasks.json",
       "/taxonomy.json",
       "/relationships.json",
-      "/formats/1.3/",
+      "/formats/latest/",
+      "/formats/latest/Algorithm-Specification.md",
+      "/capabilities/latest/",
+      "/capabilities/latest/capabilities.json",
     ]) {
       await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
     }
@@ -1137,6 +1146,11 @@ test.describe("discovery 1.4: authoring previews and connection requests", () =>
 
     const deletion = page.locator("#capability-value-supports_deletion");
     await expect(deletion).toBeVisible();
+    await expect(
+      page.locator(
+        '#capability-editor a[href="/capabilities/latest/#capability-supports_deletion"]',
+      ),
+    ).toBeVisible();
     await expect(deletion.locator("option")).toHaveText([
       "Unset (omit; unknown)",
       "True — affirm proposition",

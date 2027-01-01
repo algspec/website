@@ -107,7 +107,7 @@ const discoveryJson = JSON.stringify(discoveryContext)
   description="Report a counterexample, correct a claim, report reuse, supply measurements, reproduce an entry or author a self-identifying AlgSpec TOML release."
   canonicalPath="/contribute/"
 >
-  <p class="small"><a href="/needs/">Open editorial needs</a> · <a href="/specs/">Browse specifications</a> · <a href="/formats/1.3/">Format 1.3 reference</a></p>
+  <p class="small"><a href="/needs/">Open editorial needs</a> · <a href="/specs/">Browse specifications</a> · <a href="/formats/latest/">Format reference</a></p>
   <h1>Contribute a correction or specification</h1>
   <p>
     Reading and reuse require no registration. Correcting one sentence does not require understanding the complete schema.
@@ -276,7 +276,8 @@ const discoveryJson = JSON.stringify(discoveryContext)
       <a href="/templates/starter.toml">Starter file (intentionally incomplete)</a> ·
       <a href="/templates/example.toml">Complete sliding argmax example</a> ·
       <a href="/templates/README.md">Annotated authoring walkthrough</a> ·
-      <a href="/formats/1.3/">Field rules</a>
+      <a href="/formats/latest/">Field rules</a> ·
+      <a href="/formats/latest/Algorithm-Specification.md">Full standard (Markdown)</a>
     </p>
 
     <div class="form-grid form-grid--two">
@@ -296,19 +297,19 @@ const discoveryJson = JSON.stringify(discoveryContext)
     </dl>
     <p class="small">
       Field rules and valid examples:
-      <a href="/formats/1.3/#field-spec-id"><code>id</code></a>,
-      <a href="/formats/1.3/#field-spec-version"><code>version</code></a>,
-      <a href="/formats/1.3/#field-spec-format"><code>format</code></a>,
-      <a href="/formats/1.3/#field-spec-format-url"><code>format_url</code></a>,
-      <a href="/formats/1.3/#field-spec-canonical-url"><code>canonical_url</code></a>,
-      <a href="/formats/1.3/#field-spec-title"><code>title</code></a>,
-      <a href="/formats/1.3/#field-spec-summary"><code>summary</code></a>,
-      <a href="/formats/1.3/#field-spec-status"><code>status</code></a>,
-      <a href="/formats/1.3/#field-spec-independent-ai-review"><code>independent_ai_review</code></a>,
-      <a href="/formats/1.3/#field-spec-human-review"><code>human_review</code></a>,
-      <a href="/formats/1.3/#field-spec-license"><code>license</code></a>,
-      <a href="/formats/1.3/#field-discovery-problems"><code>discovery.problems</code></a>,
-      <a href="/formats/1.3/#field-capabilities-key"><code>capabilities</code></a>.
+      <a href="/formats/latest/#field-spec-id"><code>id</code></a>,
+      <a href="/formats/latest/#field-spec-version"><code>version</code></a>,
+      <a href="/formats/latest/#field-spec-format"><code>format</code></a>,
+      <a href="/formats/latest/#field-spec-format-url"><code>format_url</code></a>,
+      <a href="/formats/latest/#field-spec-canonical-url"><code>canonical_url</code></a>,
+      <a href="/formats/latest/#field-spec-title"><code>title</code></a>,
+      <a href="/formats/latest/#field-spec-summary"><code>summary</code></a>,
+      <a href="/formats/latest/#field-spec-status"><code>status</code></a>,
+      <a href="/formats/latest/#field-spec-independent-ai-review"><code>independent_ai_review</code></a>,
+      <a href="/formats/latest/#field-spec-human-review"><code>human_review</code></a>,
+      <a href="/formats/latest/#field-spec-license"><code>license</code></a>,
+      <a href="/formats/latest/#field-discovery-problems"><code>discovery.problems</code></a>,
+      <a href="/formats/latest/#field-capabilities-key"><code>capabilities</code></a>.
     </p>
     <p id="author-derive-warning" class="notice notice--warning" role="alert" hidden></p>
 
@@ -374,7 +375,7 @@ canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code><
       does not publish or validate cross-field semantics; CI and the Node.js validator remain authoritative.
     </p>
     <noscript>
-      <div class="notice notice--warning"><p>The interactive discovery preview, capability editor and relationship picker require JavaScript. You can still author TOML manually using the <a href="/formats/1.3/">format 1.3 reference</a>.</p></div>
+      <div class="notice notice--warning"><p>The interactive discovery preview, capability editor and relationship picker require JavaScript. You can still author TOML manually using the <a href="/formats/latest/">current format reference</a>.</p></div>
     </noscript>
     <form id="discovery-form" novalidate>
       <div class="form-grid form-grid--two">
@@ -430,7 +431,9 @@ canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code><
     <h3>Task-aware capability editor</h3>
     <p class="small muted">
       Only capabilities registered for the selected tasks are offered. Unset is not false and produces no TOML entry.
-      <a href="/capabilities/">Capability registry definitions</a>.
+      <a href="/capabilities/latest/">Capability definitions</a> ·
+      <a href="/capabilities/latest/AlgSpec-Capabilities.md">Reference (Markdown)</a> ·
+      <a href="/capabilities/latest/capabilities.json">Registry (JSON)</a>
     </p>
     <div id="capability-editor"></div>
     <div class="form-actions no-print">

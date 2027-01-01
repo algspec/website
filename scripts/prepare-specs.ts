@@ -1,6 +1,7 @@
 // Resolves the specs checkout, runs the authoritative Node.js validator and regenerates all derived website artifacts.
 // Not responsible for building HTML, copying validated downloads or promoting a deployment.
 // Invoked by scripts/dev.ts, scripts/build.ts and the package prepare:specs command.
+import { latestDocumentationLinks } from "./lib/fragment-links.ts";
 import { readEditionRedirects } from "./lib/edition-redirects.ts";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -121,6 +122,14 @@ try {
     error instanceof Error ? error.message : String(error),
   ]);
 }
+const documentationLinks = [
+  ...["README.md", "CONTRIBUTING.md", "templates/README.md"].flatMap((path) =>
+    latestDocumentationLinks(`specs/${path}`, readFileSync(join(specsDir, path), "utf8")),
+  ),
+  ...["README.md", "public/llms.txt"].flatMap((path) =>
+    latestDocumentationLinks(`website/${path}`, readFileSync(join(websiteRoot, path), "utf8")),
+  ),
+];
 const specsSha = gitRevision(specsDir, "ALGSPEC_SPECS_SHA");
 const websiteSha = gitRevision(websiteRoot, "ALGSPEC_WEBSITE_SHA");
 const validatorEntry = join(specsDir, "validator", "cli.js");
@@ -326,6 +335,7 @@ writeFileSync(
     {
       snapshot: snapshot.snapshot,
       editionRedirects,
+      documentationLinks,
       artifacts: manifest.sort((a, b) => a.path.localeCompare(b.path)),
       headerRuleCount: headers.ruleCount,
       staticHeaderRuleCount: headerRuleCount(snapshot),
