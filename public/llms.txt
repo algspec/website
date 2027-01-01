@@ -17,6 +17,7 @@
 
 ## Documentation
 
+- [AlgSpec Capabilities](https://algspec.org/capabilities/) lists registered questions, applicable tasks and versioned registry downloads.
 - [Browse specifications](https://algspec.org/specs/): Alphabetical catalog index with local search and filters.
 - [Browse by problem](https://algspec.org/tasks/): Task-oriented discovery across the catalog.
 - [About AlgSpec](https://algspec.org/about/): Purpose, review labels, and how to use an entry.

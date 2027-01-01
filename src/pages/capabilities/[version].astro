@@ -1,0 +1,79 @@
+---
+// Renders each frozen registry using the topic order of its companion Markdown reference.
+// The current catalog supplies navigation to available tasks, never historical definitions.
+import type { GetStaticPaths } from "astro";
+import ReferenceLayout from "@/layouts/ReferenceLayout.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+
+interface Registry {
+  version: string;
+  capabilities: { key: string; definition: string; tasks: string[] }[];
+}
+interface Props {
+  registry: Registry;
+  reference: string;
+}
+
+export const getStaticPaths = (() => {
+  const registries = import.meta.glob<Registry>("../../../build/generated/capabilities/*/capabilities.json", { eager: true, import: "default" });
+  const documents = import.meta.glob<string>("../../../build/generated/capabilities/*/*.md", { eager: true, query: "?raw", import: "default" });
+  return Object.entries(registries).map(([path, registry]) => {
+    const { version } = registry;
+    const reference = documents[path.replace("capabilities.json", `AlgSpec-Capabilities-${version}.md`)];
+    if (!reference) throw new Error(`Missing reference for capability edition ${version}`);
+    return { params: { version }, props: { registry, reference } };
+  });
+}) satisfies GetStaticPaths;
+
+const { registry: { version, capabilities }, reference } = Astro.props;
+const root = `/capabilities/${version}/`;
+const tasks = new Set(snapshot.tasks.map(({ id }) => id));
+const remaining = new Map(capabilities.map((item) => [item.key, item]));
+const groups = reference.split(/^### (?=\d+\. )/m).slice(1).map((section) => {
+  const heading = section.slice(0, section.indexOf("\n")).trim();
+  const items = Array.from(section.matchAll(/^\| `(\w+)` \|/gm), ([, key = ""]) => {
+    const item = remaining.get(key);
+    if (!item) throw new Error(`Unexpected or repeated capability ${key} in ${version}`);
+    remaining.delete(key);
+    return item;
+  });
+  return { id: `group-${heading.split(".")[0]}`, label: heading, items };
+});
+if (remaining.size) throw new Error(`Ungrouped capabilities in ${version}: ${[...remaining.keys()].join(", ")}`);
+---
+
+<ReferenceLayout
+  title={`AlgSpec Capabilities ${version}`}
+  description={`Definitions and applicable tasks for the ${capabilities.length} Boolean keys in AlgSpec Capabilities ${version}.`}
+  canonicalPath={root}
+  toc={groups}
+>
+  <Fragment slot="before-toc">
+    <p class="small"><a href="/capabilities/">All capability editions</a> · <a href="/formats/">Format editions</a> · <a href="/tasks/">Browse by problem</a></p>
+    <h1 class="page-heading">AlgSpec Capabilities {version}</h1>
+    <p class="page-intro">
+      This edition defines {capabilities.length} keys in {groups.length} groups.
+      Use a key in <code>[capabilities]</code> when at least one listed task applies to the method.
+      Write <code>true</code> for yes and <code>false</code> for no. Omit the key if the answer is unknown or inapplicable.
+    </p>
+    <div class="release-action-row no-print">
+      <a class="button-secondary" href={`${root}AlgSpec-Capabilities-${version}.md`}>Full reference (Markdown)</a>
+      <a class="button-secondary" href={`${root}capabilities.json`}>Capability registry (JSON)</a>
+    </div>
+    <hr class="rule" />
+  </Fragment>
+  {groups.map(({ id, label, items }) => (
+    <section aria-labelledby={id}>
+      <h2 class="section-heading" id={id}>{label}</h2>
+      {items.map(({ key, definition, tasks: scope }) => (
+        <article class="scenario" id={`capability-${key}`}>
+          <h3><a href={`#capability-${key}`}><code>{key}</code></a></h3>
+          <p>{definition}</p>
+          <p class="small">Applicable tasks · {scope.map((task, index) => (
+            <>{index > 0 && ", "}{tasks.has(task) ? <a href={`/tasks/${task}/`}>{task}</a> : task}</>
+          ))}</p>
+        </article>
+      ))}
+    </section>
+  ))}
+</ReferenceLayout>

@@ -758,6 +758,51 @@ test.describe("discovery 1.4: homepage, search recovery and format 1.3", () => {
     expect(alwaysStale).toBeGreaterThanOrEqual(2);
   });
 
+  test("capabilities — current directory — links to the frozen definition on mobile", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto("/capabilities/");
+    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
+    await page.locator("#capability-supports_deletion a").first().click();
+    await expect(page).toHaveURL(/\/capabilities\/\d+\.\d+\.\d+\/#capability-supports_deletion$/);
+    await expect(page.locator("#capability-supports_deletion")).toContainText(
+      "remove a known present key",
+    );
+    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
+  });
+
+  for (const edition of ["1.2", "1.3"]) {
+    test(`format ${edition} — capability downloads — preserve the shared 1.0.0 bytes`, async ({
+      request,
+    }) => {
+      const reference = "AlgSpec-Capabilities-1.0.0.md";
+      const read = async (path: string) => {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(200);
+        return response.text();
+      };
+      const document = await read(`/capabilities/1.0.0/${reference}`);
+      const registry = await read("/capabilities/1.0.0/capabilities.json");
+      expect(JSON.parse(registry).version).toBe("1.0.0");
+      expect(await read(`/formats/${edition}/${reference}`)).toBe(document);
+      expect(await read(`/formats/${edition}/capabilities.md`)).toBe(document);
+      expect(await read(`/formats/${edition}/capabilities.json`)).toBe(registry);
+    });
+  }
+
+  test("format 1.3 — bookmarked key — opens the capability directory without scripts", async ({
+    browser,
+  }) => {
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    await page.goto("/formats/1.3/#capability-supports_deletion");
+    const link = page.locator("#capability-supports_deletion a");
+    await expect(link).toBeInViewport();
+    await link.click();
+    await expect(page.locator("#capability-supports_deletion")).toBeInViewport();
+    await page.close();
+  });
+
   test("format 1.3 reference exposes status, validation dates, discovery, capabilities and indexes", async ({
     page,
   }) => {

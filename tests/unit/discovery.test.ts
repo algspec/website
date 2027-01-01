@@ -395,6 +395,9 @@ describe("machine-readable discovery indexes and change reports", () => {
       modified.taxonomy,
     );
     expect(groups.some((group) => group.taskId === "approximate-membership")).toBe(true);
+    expect(groups.flatMap((group) => group.capabilities.map((item) => item.anchor))).toContain(
+      "/capabilities/#capability-supports_deletion",
+    );
     expect(
       groups[0]?.capabilities.every((capability) => Object.values(capability.states).length === 2),
     ).toBe(true);
@@ -676,6 +679,7 @@ describe("format 1.2 reference and generated Worker", () => {
     expect(html).toContain(" vs Bloom filter | AlgSpec</title>");
     expect(html).not.toContain('name="robots" content="noindex"');
     expect(html).toContain("supports_deletion");
+    expect(html).toContain('href="/capabilities/#capability-supports_deletion"');
     expect(html).toContain("Download bloom-filter-");
     const redirected = await worker.fetch(
       new Request("https://algspec.org/compare/bloom-filter/binary-fuse-filter/"),

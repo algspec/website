@@ -1,13 +1,13 @@
 # AlgSpec website — agent guide
 
-- Two-repo split: this repo renders and stages; `../specs` (or `ALGSPEC_SPECS_DIR`) owns release TOML, catalog, `taxonomy/*.json`, format docs and the authoritative Node.js validator. Never duplicate validation or cross-field rules in TypeScript/browser checks; unknown snapshot schema versions (currently `2`) fail the build. Read `README.md` for architecture and deployment.
+- Two-repo split: this repo renders and stages; `../specs` (or `ALGSPEC_SPECS_DIR`) owns release TOML, catalog, `taxonomy/*.json`, versioned capability references, format docs and the authoritative Node.js validator. Never duplicate validation or cross-field rules in TypeScript/browser checks; unknown snapshot schema versions (currently `2`) fail the build. Read `README.md` for architecture and deployment.
 - Toolchain pinned: Node `26.7.0` and pnpm `12.29.0`; run `pnpm install --frozen-lockfile` in both checkouts. `ALGSPEC_SPECS_DIR` accepts an absolute worktree path; never fetch another revision implicitly.
 
 ## Commands
 
 - Full build: `pnpm build` (validator → `astro check` → Astro into `build/staging` → assemble → verify → promote `dist/`). Any failure leaves the previous `dist/` untouched; never deploy `build/staging` or bypass verification.
 - Type/Astro check only: `pnpm check`. Regenerate snapshot/derived artifacts only: `pnpm prepare:specs`.
-- Dev server + watcher: `pnpm dev` watches `entries`, `catalog` (including overlays), `taxonomy`, `formats`, `guides`, `needs`, `templates`. Invalid specs keep the last valid snapshot with a stale-data warning. Astro 7 dev daemonizes when spawned non-interactively; stop it with `pnpm exec astro dev stop` (the dev script does this on SIGINT).
+- Dev server + watcher: `pnpm dev` watches `entries`, `catalog` (including overlays), `taxonomy`, `capabilities`, `formats`, `guides`, `needs`, `templates`. Invalid specs keep the last valid snapshot with a stale-data warning. Astro 7 dev daemonizes when spawned non-interactively; stop it with `pnpm exec astro dev stop` (the dev script does this on SIGINT).
 - Preview verified `dist/`: `pnpm preview` (port 4321; override with `PORT=4322 pnpm preview`). It executes the generated `dist/_worker.js` at startup, so restart after rebuilding. Cloudflare Pages previews remain authoritative for host behavior.
 - Re-verify and promote existing staging without rebuilding: `pnpm verify`.
 - Unit tests: `pnpm test` runs `prepare:specs` then Vitest. Fast path `pnpm exec vitest run tests/unit` still reads `build/snapshot/snapshot.json`.
@@ -24,5 +24,5 @@
 - `src/lib/search.ts` is pure ranking/filtering shared by browser and build-time homepage checks; `src/lib/compare-data.ts` owns pure capability states/filter parsing. Render contributor text through DOM text nodes, never `innerHTML`.
 - Format navigation points to `/formats/1.3/`; 1.2, 1.1 and 1.0 remain at their own paths. Legacy published releases (1.0–1.2) are never rewritten; no bulk TOML migration.
 - Design tokens live once in `src/styles/theme.css`; widths/layout in `src/styles/global.css` (including comparison responsive breakpoints at 56/72/80 rem). Hard-coded palette values drift from contrast checks.
-- Build-owned paths include `/specs/`, `/data/`, `/tasks/`, `/formats/`, the four root discovery JSON files and files under `build/generated/`. `public/` is only site-owned static files; never put snapshots, release TOML, generated data or credentials there. Editorial reports under `build/reports/` are never uploaded.
+- Build-owned paths include `/specs/`, `/data/`, `/tasks/`, `/formats/`, `/capabilities/`, the four root discovery JSON files and files under `build/generated/`. `public/` is only site-owned static files; never put snapshots, release TOML, generated data or credentials there. Editorial reports under `build/reports/` are never uploaded.
 - The contact email is intentionally optional via `PUBLIC_CORRECTION_EMAIL`; do not invent or announce an address before a monitored inbox exists.

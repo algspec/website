@@ -1296,7 +1296,7 @@ function capabilityCell(column, taskId) {
   let html = "";
   for (const key of keys) {
     const state = solved ? ((column.capabilityStates || {})[taskId] || {})[key] || "unknown" : "inapplicable";
-    html += \`<p class="small"><a href="/formats/1.3/#capability-\${esc(key)}"><code>\${esc(key)}</code></a>: <strong>\${esc(stateLabel(state))}</strong></p>\`;
+    html += \`<p class="small"><a href="/capabilities/#capability-\${esc(key)}"><code>\${esc(key)}</code></a>: <strong>\${esc(stateLabel(state))}</strong></p>\`;
   }
   return html;
 }
