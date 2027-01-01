@@ -4,6 +4,7 @@
 // Rendered on exact release pages beside the standard download actions.
 import type { Snapshot, SnapshotRelease } from "@/lib/types.ts";
 import { buildAgentContext, EDITOR_INSTRUCTION } from "@/lib/agent-context.ts";
+import AgentIntegrationNote from "./AgentIntegrationNote.astro";
 
 interface Props {
   snapshot: Snapshot;
@@ -27,6 +28,7 @@ const initialDownload = `data:text/plain;charset=utf-8,${encodeURIComponent(full
   <p class="small muted">
     This builds text locally. It never sends a project, prompt or file to an AI provider. The preview shows exactly what will be copied.
   </p>
+  <AgentIntegrationNote />
   <div class="form-grid form-grid--two no-print">
     <div class="field">
       <label for="agent-context-mode">Context length</label>

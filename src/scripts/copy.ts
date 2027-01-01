@@ -18,9 +18,7 @@ async function copyValue(button: HTMLButtonElement): Promise<void> {
     await navigator.clipboard.writeText(value);
     report(`Copied ${label}.`);
   } catch {
-    report(
-      `Clipboard access failed for ${label}. Select the nearby text or use the download link instead.`,
-    );
+    report(`Clipboard access failed for ${label}. Select the nearby text and copy it manually.`);
   }
 }
 

@@ -106,6 +106,23 @@ async function main() {
     "Homepage content missing",
   );
 
+  const agentsPage = await request("/agents/");
+  record(agentsPage.response.status === 200, `/agents/ returned ${agentsPage.response.status}`);
+  record(
+    Buffer.from(agentsPage.bytes).toString("utf8").includes("AI Agent Integration"),
+    "AI Agent Integration page content missing",
+  );
+  const llms = await request("/llms.txt");
+  record(llms.response.status === 200, `/llms.txt returned ${llms.response.status}`);
+  record(
+    header(llms.response, "content-type").includes("text/plain"),
+    `/llms.txt content-type is ${header(llms.response, "content-type")}`,
+  );
+  record(
+    Buffer.from(llms.bytes).toString("utf8").includes("https://algspec.org/agents/"),
+    "llms.txt lacks the AI Agent Integration link",
+  );
+
   const formatPage = await request("/formats/1.2/");
   record(
     formatPage.response.status === 200,

@@ -388,6 +388,19 @@
   margin: 0 0 1rem;
 }
 
+.hero-integration {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0.2rem;
+  background: var(--notice-background);
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.9rem;
+}
+
+.hero-integration a {
+  font-weight: 600;
+}
+
 @media (min-width: 56rem) {
   .hero-media {
     margin-top: 2.5rem;
@@ -1294,6 +1307,51 @@ details.disclosure summary {
   font-size: 0.82rem;
   line-height: 1.45;
   white-space: pre;
+}
+
+.code-panel {
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  background: var(--code-background);
+  margin-block: 1rem;
+  overflow: hidden;
+}
+
+.code-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--notice-background);
+  padding: 0.5rem 0.75rem;
+}
+
+.code-panel__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.code-panel pre {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  background: transparent;
+}
+
+.agent-instructions {
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.resources-table {
+  min-width: 36rem;
+}
+
+.resources-table td:first-child,
+.resources-table td:nth-child(2) {
+  white-space: nowrap;
 }
 
 .status-badge {

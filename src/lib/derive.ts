@@ -1038,14 +1038,14 @@ function page(title, description, canonicalPath, body, noindex = false) {
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="site-header"><div class="site-header__inner app-layout">
 <a class="brand" href="/" aria-label="AlgSpec"><span>AlgSpec</span></a>
-<nav aria-label="Primary"><ul class="nav-list"><li><a class="nav-link" href="/specs/">Browse</a></li><li><a class="nav-link" href="/compare/" aria-current="page">Compare</a></li><li><a class="nav-link" href="/contribute/">Contribute</a></li><li><a class="nav-link" href="/formats/1.2/">Format</a></li><li><a class="nav-link" href="/specs/#search">Search</a></li></ul></nav>
+<nav aria-label="Primary"><ul class="nav-list"><li><a class="nav-link" href="/specs/">Browse</a></li><li><a class="nav-link" href="/compare/" aria-current="page">Compare</a></li><li><a class="nav-link" href="/contribute/">Contribute</a></li><li><a class="nav-link" href="/formats/1.2/">Format</a></li><li><a class="nav-link" href="/agents/">AI Agents</a></li><li><a class="nav-link" href="/specs/#search">Search</a></li></ul></nav>
 <button id="theme-btn" class="focus-outline nav-link" type="button" aria-label="Switch theme">Theme</button>
 </div></header>
 <main id="main-content" tabindex="-1" class="app-layout-compare">
 <div class="compare-intro"><p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a> · <a href="/tasks/">Browse by problem</a> · <a href="/compare/">Compare chooser</a></p></div>
 \${body}
 </main>
-<footer class="site-footer"><div class="app-layout"><nav aria-label="Footer"><ul class="footer-links"><li><a href="/about/">About</a></li><li><a href="/editorial-policy/">Editorial policy</a></li><li><a href="/corrections/">Corrections</a></li><li><a href="/contact/">Contact</a></li><li><a href="/licensing/">Licensing</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/rss.xml">Updates feed</a></li></ul></nav><p class="footer-note">Snapshot <code>\${esc(SNAPSHOT.slice(0, 12))}</code>.</p></div></footer>
+<footer class="site-footer"><div class="app-layout"><nav aria-label="Footer"><ul class="footer-links"><li><a href="/about/">About</a></li><li><a href="/agents/">AI Agent Integration</a></li><li><a href="/editorial-policy/">Editorial policy</a></li><li><a href="/corrections/">Corrections</a></li><li><a href="/contact/">Contact</a></li><li><a href="/licensing/">Licensing</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/rss.xml">Updates feed</a></li></ul></nav><p class="footer-note">Snapshot <code>\${esc(SNAPSHOT.slice(0, 12))}</code>.</p></div></footer>
 <script>(function(){var b=document.getElementById("theme-btn");if(!b)return;function r(){var d=document.documentElement.getAttribute("data-theme")==="dark";b.setAttribute("aria-pressed",d?"true":"false");b.textContent=d?"Light":"Dark";}b.addEventListener("click",function(){var next=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",next);document.documentElement.classList.toggle("dark",next==="dark");try{localStorage.setItem("theme",next);}catch(e){}r();});r();})();</script>
 </body></html>\`;
 }

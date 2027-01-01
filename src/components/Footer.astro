@@ -8,6 +8,7 @@ const currentPath = Astro.url.pathname;
 const websiteIssueHref = `https://github.com/algspec/website/issues/new/choose?${new URLSearchParams({ page: currentPath, build: snapshotId().slice(0, 12) }).toString()}`;
 const policyLinks = [
   { href: "/about/", label: "About" },
+  { href: "/agents/", label: "AI Agent Integration" },
   { href: "/editorial-policy/", label: "Editorial policy" },
   { href: "/corrections/", label: "Corrections" },
   { href: "/contact/", label: "Contact" },

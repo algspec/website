@@ -1,0 +1,202 @@
+---
+// Renders the AI Agent Integration guide with copyable AGENTS.md instructions, workflow, resources and benefits.
+// Not responsible for contacting AI providers or storing project-specific agent configuration.
+// Reached from primary navigation, homepage, catalog, specification, about and footer links.
+import ProseLayout from "@/layouts/ProseLayout.astro";
+
+const agentInstructions = `## Algorithm selection and implementation
+
+When selecting or implementing a nontrivial algorithm or data
+structure, consult the AlgSpec algorithm catalog:
+
+https://algspec.org/data/v1/catalog.json
+
+Identify suitable candidates and evaluate their applicability,
+capabilities, limitations, complexity, and performance trade-offs
+against the project's actual requirements.
+
+If a suitable algorithm is found:
+
+1. Retrieve its exact versioned TOML specification.
+2. Follow its contract, invariants, and implementation guidance.
+3. Independently evaluate the correctness of the specification,
+   particularly if it has not been independently reviewed.
+4. Implement and execute its specified test cases, supplemented
+   with application-specific tests.
+5. Benchmark against realistic workloads when performance matters.
+6. Record the specification URL and version for reproducibility.
+
+If no suitable algorithm is found, continue researching other
+appropriate sources. Do not select an algorithm merely because it
+appears in AlgSpec.`;
+
+const workflow = [
+  {
+    label: "Discover",
+    description: "Identify candidate algorithms using the machine-readable catalog.",
+  },
+  {
+    label: "Evaluate",
+    description: "Compare candidates against the application's requirements.",
+  },
+  {
+    label: "Retrieve",
+    description: "Download the selected algorithm's versioned TOML specification.",
+  },
+  {
+    label: "Implement",
+    description: "Follow the specification's contract, invariants, and implementation guidance.",
+  },
+  {
+    label: "Verify",
+    description:
+      "Execute the supplied test cases and independently validate correctness and performance.",
+  },
+];
+
+const resources = [
+  {
+    label: "Detailed catalog",
+    href: "/data/v1/catalog.json",
+    purpose: "Primary algorithm discovery and selection endpoint",
+  },
+  {
+    label: "AI discovery document",
+    href: "/llms.txt",
+    purpose: "Overview and navigation guidance for AI agents",
+  },
+  {
+    label: "Catalog index",
+    href: "/catalog.json",
+    purpose: "Method IDs, releases, and download references",
+  },
+  {
+    label: "Task registry",
+    href: "/tasks.json",
+    purpose: "Problem-oriented algorithm discovery",
+  },
+  {
+    label: "Taxonomy",
+    href: "/taxonomy.json",
+    purpose: "Classification vocabulary and capability definitions",
+  },
+  {
+    label: "Relationships",
+    href: "/relationships.json",
+    purpose: "Algorithm relationships and alternatives",
+  },
+  {
+    label: "Specification format",
+    href: "/formats/1.2/",
+    purpose: "Interpretation of TOML specifications",
+  },
+];
+---
+
+<ProseLayout
+  title="AI Agent Integration — AlgSpec"
+  description="Integrate AlgSpec into your AI coding workflow to discover efficient algorithms, access machine-readable specifications, and validate implementations."
+  canonicalPath="/agents/"
+>
+  <h1>AI Agent Integration</h1>
+  <p>
+    Help your AI coding agent discover better algorithms, understand their limitations, and produce
+    implementations that can be independently verified. Add AlgSpec to your project's agent
+    instructions once, and your coding agent can consult its growing catalog of algorithm
+    specifications whenever it needs to select an algorithm or data structure.
+  </p>
+
+  <h2 id="quick-start">Quick start</h2>
+  <p>
+    Add the following instructions to the <code>AGENTS.md</code> file in your project's repository,
+    or to the equivalent persistent instruction mechanism supported by your AI coding tool.
+  </p>
+  <div class="code-panel">
+    <div class="code-panel__header">
+      <span class="code-panel__label">AGENTS.md</span>
+      <button
+        class="button-secondary"
+        type="button"
+        data-copy-value={agentInstructions}
+        data-copy-label="instructions"
+        data-copy-feedback-target="agent-instructions-feedback">Copy instructions</button>
+    </div>
+    <pre
+      id="agent-instructions"
+      class="agent-instructions"
+      tabindex="0"
+      aria-label="Agent instructions to add to AGENTS.md"><code>{agentInstructions}</code></pre>
+  </div>
+  <p
+    id="agent-instructions-feedback"
+    class="copy-feedback"
+    aria-live="polite"
+    data-copy-feedback="agent-instructions-feedback"></p>
+  <p>
+    These instructions are language-independent. They do not require an AlgSpec account, API key,
+    plugin, or software installation. Your AI agent must have access to a web retrieval tool.
+  </p>
+
+  <h2 id="how-it-works">How it works</h2>
+  <ol>
+    {
+      workflow.map((step) => (
+        <li>
+          <strong>{step.label}:</strong> {step.description}
+        </li>
+      ))
+    }
+  </ol>
+
+  <h2 id="resources">Machine-readable resources</h2>
+  <div
+    class="table-wrapper"
+    tabindex="0"
+    role="region"
+    aria-label="Machine-readable resources"
+  >
+    <table class="resources-table">
+      <thead>
+        <tr>
+          <th scope="col">Resource</th>
+          <th scope="col">URL</th>
+          <th scope="col">Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          resources.map((resource) => (
+            <tr>
+              <td>{resource.label}</td>
+              <td><a href={resource.href}><code>{resource.href}</code></a></td>
+              <td>{resource.purpose}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Use the <a href="/data/v1/catalog.json">detailed catalog</a> as the recommended starting point.
+    Do not require agents to retrieve every resource for ordinary algorithm selection.
+  </p>
+
+  <h2 id="why-integrate">Why integrate AlgSpec?</h2>
+  <ul>
+    <li>Discover efficient algorithms beyond those an AI model commonly suggests.</li>
+    <li>Evaluate applicability before committing to an implementation.</li>
+    <li>Reduce ambiguity through explicit contracts and invariants.</li>
+    <li>Identify subtle implementation errors using supplied test cases.</li>
+    <li>Improve reproducibility through immutable, versioned specifications.</li>
+    <li>Remain independent of programming languages, AI providers, and coding tools.</li>
+  </ul>
+  <p>
+    AlgSpec does not guarantee that an implementation is correct, and not every specification has
+    been independently reviewed. Check each release's status, contract, and evidence for your
+    workload.
+  </p>
+</ProseLayout>
+
+<script>
+  import "@/scripts/copy.ts";
+</script>

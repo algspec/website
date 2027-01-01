@@ -525,6 +525,7 @@ test.describe("theme, storage and layout", () => {
       "/formats/1.2/",
       "/tasks/",
       "/tasks/approximate-membership/",
+      "/agents/",
       "/contribute/",
       "/compare/",
       "/compare/binary-fuse-filter/sliding-argmax-deque/",
@@ -849,6 +850,178 @@ test.describe("discovery 1.4: comparisons", () => {
     ).toBeVisible();
     await expect(noScriptPage.locator(".compare-table")).toBeVisible();
     await noScriptContext.close();
+  });
+});
+
+test.describe("AI agent integration", () => {
+  const expectedInstructions = `## Algorithm selection and implementation
+
+When selecting or implementing a nontrivial algorithm or data
+structure, consult the AlgSpec algorithm catalog:
+
+https://algspec.org/data/v1/catalog.json
+
+Identify suitable candidates and evaluate their applicability,
+capabilities, limitations, complexity, and performance trade-offs
+against the project's actual requirements.
+
+If a suitable algorithm is found:
+
+1. Retrieve its exact versioned TOML specification.
+2. Follow its contract, invariants, and implementation guidance.
+3. Independently evaluate the correctness of the specification,
+   particularly if it has not been independently reviewed.
+4. Implement and execute its specified test cases, supplemented
+   with application-specific tests.
+5. Benchmark against realistic workloads when performance matters.
+6. Record the specification URL and version for reproducibility.
+
+If no suitable algorithm is found, continue researching other
+appropriate sources. Do not select an algorithm merely because it
+appears in AlgSpec.`;
+
+  test("renders the guide, copies exact instructions and links every resource", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/agents/");
+    await expect(page).toHaveTitle("AI Agent Integration — AlgSpec");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://algspec.org/agents/",
+    );
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      "Integrate AlgSpec into your AI coding workflow to discover efficient algorithms, access machine-readable specifications, and validate implementations.",
+    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: "AI Agent Integration" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Help your AI coding agent discover better algorithms, understand their limitations, and produce implementations that can be independently verified. Add AlgSpec to your project's agent instructions once, and your coding agent can consult its growing catalog of algorithm specifications whenever it needs to select an algorithm or data structure.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+
+    await expect(page.locator("#agent-instructions")).toHaveText(expectedInstructions);
+    expect(await page.locator("#agent-instructions").textContent()).toBe(expectedInstructions);
+    await page.getByRole("button", { name: "Copy instructions" }).click();
+    await expect(page.locator("#agent-instructions-feedback")).toHaveText("Copied instructions.");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(expectedInstructions);
+
+    await expect(page.locator(".code-panel__label")).toHaveText("AGENTS.md");
+    await expect(
+      page.getByText(
+        "These instructions are language-independent. They do not require an AlgSpec account, API key, plugin, or software installation. Your AI agent must have access to a web retrieval tool.",
+        { exact: false },
+      ),
+    ).toBeVisible();
+
+    for (const [label, href] of [
+      ["Detailed catalog", "/data/v1/catalog.json"],
+      ["AI discovery document", "/llms.txt"],
+      ["Catalog index", "/catalog.json"],
+      ["Task registry", "/tasks.json"],
+      ["Taxonomy", "/taxonomy.json"],
+      ["Relationships", "/relationships.json"],
+      ["Specification format", "/formats/1.2/"],
+    ] as const) {
+      const row = page.locator(".resources-table tbody tr", { hasText: label });
+      await expect(row).toHaveCount(1);
+      await expect(row.getByRole("link")).toHaveAttribute("href", href);
+    }
+    await expect(page.locator(".resources-table tbody tr")).toHaveCount(7);
+
+    for (const step of ["Discover:", "Evaluate:", "Retrieve:", "Implement:", "Verify:"]) {
+      await expect(page.getByText(step, { exact: false }).first()).toBeVisible();
+    }
+    await expect(
+      page.getByText(
+        "AlgSpec does not guarantee that an implementation is correct, and not every specification has been independently reviewed.",
+        { exact: false },
+      ),
+    ).toBeVisible();
+
+    await expect(page.locator('.nav-desktop a[href="/agents/"]')).toHaveText("AI Agents");
+    await expect(page.locator('.nav-desktop a[href="/agents/"]')).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.locator('.site-footer a[href="/agents/"]')).toHaveText(
+      "AI Agent Integration",
+    );
+  });
+
+  test("serves llms.txt as plain text and includes the integration page in the sitemap", async ({
+    request,
+  }) => {
+    const llms = await request.get("/llms.txt");
+    expect(llms.status()).toBe(200);
+    expect(llms.headers()["content-type"]).toContain("text/plain");
+    const llmsText = await llms.text();
+    expect(llmsText).toContain("# AlgSpec");
+    expect(llmsText).toContain("https://algspec.org/agents/");
+    for (const endpoint of [
+      "https://algspec.org/data/v1/catalog.json",
+      "https://algspec.org/catalog.json",
+      "https://algspec.org/tasks.json",
+      "https://algspec.org/taxonomy.json",
+      "https://algspec.org/relationships.json",
+      "https://algspec.org/formats/1.2/",
+    ]) {
+      expect(llmsText).toContain(endpoint);
+    }
+
+    const sitemap = await request.get("/sitemap-0.xml");
+    expect(sitemap.status()).toBe(200);
+    expect(await sitemap.text()).toContain("<loc>https://algspec.org/agents/</loc>");
+  });
+
+  test("keeps the guide and resource links readable without JavaScript", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/agents/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "AI Agent Integration" }),
+    ).toBeVisible();
+    await expect(page.locator("#agent-instructions")).toHaveText(expectedInstructions);
+    for (const href of [
+      "/data/v1/catalog.json",
+      "/llms.txt",
+      "/catalog.json",
+      "/tasks.json",
+      "/taxonomy.json",
+      "/relationships.json",
+      "/formats/1.2/",
+    ]) {
+      await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
+    }
+    await context.close();
+  });
+
+  test("links to integration guidance from discovery and specification pages", async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("link", { name: "Integrate AlgSpec into your AI coding workflow" }),
+    ).toHaveAttribute("href", "/agents/");
+
+    await page.goto("/specs/");
+    await expect(
+      page.getByRole("link", { name: "Make AlgSpec available to coding agents automatically" }),
+    ).toHaveAttribute("href", "/agents/");
+
+    await page.goto("/specs/sliding-argmax-deque/1.0.1/");
+    await expect(page.locator('main a[href="/agents/"]')).toHaveCount(1);
+    await expect(page.locator('main a[href="/agents/"]')).toContainText("AI Agent Integration");
+
+    await page.goto("/specs/sliding-argmax-deque/");
+    await expect(page.locator('main a[href="/agents/"]')).toHaveCount(1);
+
+    await page.goto("/about/");
+    await expect(page.locator('main a[href="/agents/"]')).toHaveCount(1);
+    await expect(page.locator('main a[href="/agents/"]')).toHaveText("AI Agent Integration");
   });
 });
 
