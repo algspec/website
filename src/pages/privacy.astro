@@ -17,8 +17,8 @@ import ProseLayout from "@/layouts/ProseLayout.astro";
   </p>
   <h2>Search and browser history</h2>
   <p>
-    The search index is fetched as a static file and matching runs locally in your browser. Free-text queries are kept in the URL fragment
-    (<code>#q=…</code>) rather than sent to a server, although fragments can still appear in browser history. Public filter IDs and
+    The search index is fetched as a static file and matching runs locally in your browser. Search text stays in the URL fragment
+    (<code>#q=…</code>) and can appear in browser history. If you choose “propose an entry for this search,” your browser sends the search text to AlgSpec in the proposal page URL. Public filter IDs and
     comparison release keys use query parameters and may appear in browser history or hosting logs. The site avoids collecting raw query
     text and sends a restrictive referrer policy on responses. We do not attempt to infer unique visitors from downloads.
   </p>

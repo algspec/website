@@ -8,8 +8,6 @@ import CompareBar from "@/components/CompareBar.astro";
 import { snapshot } from "@/lib/snapshot.ts";
 import { buildSearchRecords } from "@/lib/derive.ts";
 import { facetOptions } from "@/lib/search.ts";
-import { selectedTaskCandidates } from "@/lib/derive.ts";
-
 const records = buildSearchRecords(snapshot);
 const facets = facetOptions(records);
 const labelFor: Record<string, string> = {
@@ -29,59 +27,33 @@ const other = sorted.filter((record) => !["reviewed", "reproduced", "draft"].inc
 const reviewedId = "results-reviewed";
 const draftsId = "results-drafts";
 const otherId = "results-other";
-const topicLinks = [...snapshot.tasks]
-  .map((task) => ({
-    task,
-    count: selectedTaskCandidates(snapshot, task.id).length,
-  }))
-  .filter((item) => item.count > 0)
-  .sort((left, right) => left.task.label.localeCompare(right.task.label, "en"))
-  .slice(0, 18);
 ---
 
 <BaseLayout
-  title="Browse specifications — AlgSpec"
-  description="Search and filter AlgSpec algorithm specifications by task, domain, technique, execution, properties, difficulty, review status and evidence."
+  title="Browse Algorithms and Data Structures | AlgSpec"
+  description="Search algorithms by name or problem. Compare tradeoffs, implementation difficulty and review status, then download a specification with test cases."
   canonicalPath="/specs/"
   width="browse"
 >
-  <div class="reading-column">
-    <h1 class="page-heading">Browse specifications</h1>
-    <p class="page-intro">Find a method by what you are trying to do, then compare the exact releases and read their conditions and drawbacks. Draft previews are separated from reviewed releases. <a href="/tasks/">Browse by problem</a> if you know the task but not an algorithm name.</p>
-    <p class="small"><strong>Using a coding agent?</strong> <a href="/agents/">Make AlgSpec available to coding agents automatically</a> by adding one set of instructions to your project&rsquo;s <code>AGENTS.md</code>.</p>
-    {topicLinks.length > 0 && (
-      <p class="small"><strong>Problems:</strong>{" "}
-        {topicLinks.map(({ task }, index) => (
-          <>{index > 0 ? " · " : ""}<a href={`/tasks/${task.id}/`}>{task.label}</a></>
-        ))}
-        {" · "}<a href="/tasks/">All tasks →</a>
-      </p>
-    )}
-  </div>
-
-  <section id="search" aria-labelledby="search-heading" class="reading-column">
-    <h2 id="search-heading" class="section-heading">Search the local catalog</h2>
+  <section id="search" class="reading-column catalog-search" aria-labelledby="search-heading">
+    <h1 id="search-heading" class="page-heading">Browse specifications</h1>
     <form id="catalog-search-form" class="search-form" action="/specs/" method="get" role="search">
       <label class="sr-only" for="catalog-search">What are you trying to do?</label>
-      <input id="catalog-search" name="q" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
+      <input id="catalog-search" type="search" placeholder="What are you trying to do?" autocomplete="off" spellcheck="false" />
       <button class="button-primary" type="submit">Search</button>
-      <a class="button-secondary" href="#alphabetical-index">Skip to alphabetical index</a>
     </form>
-    <p class="small muted">
-      Search is local lexical ranking in your browser from a local index; it is not semantic retrieval. Free-text queries stay in this page’s URL fragment instead of a server request; filters use public IDs.
-      Without scripts, the complete alphabetical index below and the <a href="/tasks/">task directory</a> remain available.
-    </p>
+    <p class="small muted search-hint">Search by name, task or keyword. <a href="/tasks/">Browse by problem</a> or <a id="skip-results" href="#results-heading">skip to results</a>.</p>
+    <noscript><p>JavaScript is off. Browse the complete alphabetical list below.</p></noscript>
   </section>
 
   <div class="browse-layout" id="alphabetical-index">
     <aside class="filter-panel" aria-label="Filters and result count">
       <div>
         <p id="result-count" aria-live="polite"><strong>{records.length}</strong> catalog record{records.length === 1 ? "" : "s"}</p>
-        <p class="small muted" id="filter-context">Alphabetical index; filters and search refine it.</p>
         <button id="clear-filters" class="button-quiet no-print" type="button">Reset filters</button>
       </div>
-      <details class="disclosure" id="filter-disclosure" open>
-        <summary>Filters</summary>
+      <details class="disclosure" id="filter-disclosure">
+        <summary>Filters<span id="active-count"></span></summary>
         <form id="filter-form" class="no-print" aria-label="Catalog filters">
           {
             Object.entries(facets).map(([key, values]) => (
@@ -106,12 +78,12 @@ const topicLinks = [...snapshot.tasks]
 
     <section aria-labelledby="results-heading">
       <div class="section-heading-row" style="margin-top:0; border-top:0;">
-        <h2 id="results-heading" class="section-heading" style="margin-top:0;">Results</h2>
+        <h2 id="results-heading" tabindex="-1" class="section-heading" style="margin-top:0;">Results</h2>
       </div>
       <div id="partial-notice" class="notice" role="status" hidden></div>
       <div id="no-results" class="compare-empty" hidden>
         <p><strong>No results.</strong> Remove one or more active filters above, check the spelling, or try a shorter query.</p>
-        <p class="small">If no existing method covers this problem, you may <a id="propose-query-link" href="/contribute/?intent=proposal#report-form">propose an entry for this search</a>. The query is transferred only when you choose that link.</p>
+        <p class="small">If no existing method covers this problem, you may <a id="propose-query-link" href="/contribute/?intent=proposal#report-form">propose an entry for this search</a>. Following that link includes your search text in the request to AlgSpec.</p>
       </div>
 
       <section id={reviewedId} aria-labelledby="reviewed-heading" data-result-group="reviewed" hidden={reviewed.length === 0}>
@@ -124,7 +96,7 @@ const topicLinks = [...snapshot.tasks]
 
       <section id={draftsId} aria-labelledby="drafts-heading" data-result-group="drafts" hidden={drafts.length === 0}>
         <h2 id="drafts-heading" class="subsection-heading">Draft previews</h2>
-        <p class="small muted">Drafts are not recommendations and have no accepted independent review. They remain explicitly labeled.</p>
+        <p class="small muted">Drafts are awaiting independent review. Test them against your requirements.</p>
         <p class="small muted" data-empty-note hidden>No matching draft previews.</p>
         <ol class="result-list" data-result-list="drafts">
           {drafts.map((record) => <ResultItem record={record} />)}
@@ -141,6 +113,7 @@ const topicLinks = [...snapshot.tasks]
     </section>
   </div>
 
+  <p class="hero-integration"><a href="/agents/">Add AlgSpec to your agent instructions</a> to look up algorithms and run their tests.</p>
   <CompareBar />
 </BaseLayout>
 

@@ -14,6 +14,7 @@ const tasks = [...snapshot.tasks]
     return { task, recommendedCount: recommended.length, previewCount: previews.length };
   })
   .sort((left, right) =>
+    Number(right.recommendedCount + right.previewCount > 0) - Number(left.recommendedCount + left.previewCount > 0) ||
     left.task.label.localeCompare(right.task.label, "en") ||
     left.task.id.localeCompare(right.task.id, "en"),
   );
@@ -28,16 +29,14 @@ const recommendedTotal = snapshot.catalog.filter((record) => record.recommendedV
   width="reading"
 >
   <div class="reading-column">
-    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a> · <a href="/problems/approximate-membership/">Problem guides</a></p>
+    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a> · <a href="/#problem-guides">Problem guides</a></p>
     <h1 class="page-heading">Browse by problem</h1>
     <p class="page-intro">
-      Start with the problem you need to solve. Task pages explain the reusable question, show a verified example when available,
-      expose registered capability constraints and list the exact releases that address it. Draft previews are always labeled separately from recommendations.
+      Choose a problem to see examples, filter methods by what they support and compare their tradeoffs.
+      Drafts are awaiting independent review.
     </p>
     <p class="small muted">
-      {tasks.length} registered or provisional task{tasks.length === 1 ? "" : "s"} · {methods} catalog method{methods === 1 ? "" : "s"} ·
-      {recommendedTotal} current recommendation{recommendedTotal === 1 ? "" : "s"} · snapshot <code>{snapshot.snapshot.slice(0, 12)}</code>.
-      Machine-readable task registry: <a href="/tasks.json"><code>/tasks.json</code></a>.
+      {methods} methods · {recommendedTotal} recommendations · <a href="/tasks.json">Task directory as JSON</a>
     </p>
     <ul class="task-list">
       {tasks.map(({ task, recommendedCount, previewCount }) => (
@@ -54,9 +53,7 @@ const recommendedTotal = snapshot.catalog.filter((record) => record.recommendedV
       ))}
     </ul>
     <p class="small muted">
-      Unknown free task IDs remain valid in specifications and appear as provisional tasks with a pending-definition notice.
-      Registered definitions and synonyms live in the <a href="/taxonomy.json">taxonomy index</a> and <a href="/formats/1.2/">format 1.2 reference</a>.
-      Editors: <a href="/contribute/#discovery-editor">request a definition or suggest a connection</a>.
+      <a href="/contribute/#discovery-editor">Request a definition or suggest a connection</a>.
     </p>
   </div>
 </BaseLayout>

@@ -128,7 +128,7 @@ function apply(): void {
     strong.textContent = String(visible);
     countNode.append(
       strong,
-      document.createTextNode(` matching candidate${visible === 1 ? "" : "s"}.`),
+      document.createTextNode(` matching method${visible === 1 ? "" : "s"}`),
     );
   }
   if (zeroNode) zeroNode.hidden = visible > 0 || candidates.length === 0;
@@ -173,12 +173,21 @@ function apply(): void {
   }
   if (note) {
     const active = Object.keys(parsed.filters).length;
-    note.textContent =
-      active > 0
-        ? `${active} capability filter${active === 1 ? "" : "s"} active from the URL. Clear individual filters above or remove a constraint from the zero-results panel.`
-        : "Capability filters run in your browser from the URL query parameters; the unfiltered HTML list is the baseline.";
+    note.textContent = active ? ` (${active} active, ${visible} matching)` : "";
   }
 }
+
+const disclosure = document.querySelector<HTMLDetailsElement>("#task-filter-disclosure");
+if (disclosure) {
+  disclosure.hidden = false;
+  document.querySelector("#task-filter-fallback")?.remove();
+}
+document.querySelector("#task-filter-done")?.addEventListener("click", () => {
+  if (disclosure) disclosure.open = false;
+  const results = document.querySelector<HTMLElement>("#task-candidates");
+  results?.focus({ preventScroll: true });
+  results?.scrollIntoView();
+});
 
 form?.addEventListener("change", (event) => {
   const target = event.target;

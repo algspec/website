@@ -7,11 +7,10 @@ import StatusBadge from "./StatusBadge.astro";
 
 interface Props {
   release: SnapshotRelease;
-  headingLevel?: "h1" | "h2";
+  showIntro?: boolean;
   showCanonical?: boolean;
 }
-const { release, headingLevel = "h1", showCanonical = true } = Astro.props;
-const Heading = headingLevel;
+const { release, showIntro = true, showCanonical = true } = Astro.props;
 const doc = release.document;
 const formatEdition = doc.spec.format;
 const difficulty = doc.assessment.implementation;
@@ -19,8 +18,10 @@ const mainDrawback = doc.assessment.drawbacks[0] ?? "Unspecified";
 ---
 
 <header class="release-identity">
-  <Heading>{release.title}</Heading>
-  <p class="page-intro">{doc.spec.summary}</p>
+  {showIntro && <>
+    <h1>{release.title}</h1>
+    <p class="page-intro">{doc.spec.summary}</p>
+  </>}
   <dl class="identity-grid">
     <dt>Algorithm ID</dt>
     <dd><code>{release.id}</code></dd>

@@ -3,9 +3,9 @@
 // Not responsible for rendering current comparison paths (the sealed Worker owns them) or ranking unrelated performance data.
 // Client module resolves contiguous exact a–d release keys against the generated catalog and checks snapshot equality.
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { snapshot } from "@/lib/snapshot.ts";
+import { snapshot, selectedRelease } from "@/lib/snapshot.ts";
 import { curatedComparisons } from "@/lib/derive.ts";
-import { comparisonMethodIds, buildComparisonManifest } from "@/lib/compare-data.ts";
+
 
 const validKeys = snapshot.releases
   .map((release) => `${release.id}@${release.version}`)
@@ -37,8 +37,7 @@ const payload = JSON.stringify({
   .replaceAll(">", "\\u003e")
   .replaceAll("&", "\\u0026");
 const curated = curatedComparisons(snapshot).slice(0, 12);
-const methods = comparisonMethodIds(snapshot);
-void buildComparisonManifest;
+const titles = new Map(snapshot.catalog.map(record => [record.id, selectedRelease(record)?.title]));
 ---
 
 <BaseLayout
@@ -51,21 +50,12 @@ void buildComparisonManifest;
   <div class="compare-intro">
     <h1 class="page-heading">Compare algorithms</h1>
     <p class="page-intro">
-      Compare suitability, disqualifying conditions, guarantees, task capabilities, costs, bottlenecks, evidence, maintenance and alternatives
-      for two to four distinct methods. Current comparison paths re-evaluate method IDs against the active snapshot; exact comparisons retain
-      the displayed release versions.
-    </p>
-    <p class="small muted">
-      Current canonical form: <code>/compare/&lt;id-1&gt;/&lt;id-2&gt;/</code> (two to four IDs sorted in ascending ASCII order).
-      Exact form: <code>/compare/?a=id@version&amp;b=id@version</code> using contiguous parameters <code>a</code> through <code>d</code>.
-      Query values are validated against the generated catalog before any local release record is fetched and are never treated as remote URLs.
-      Unknown selections produce an explanation and never substitute a nearby release.
+      Choose two to four releases to compare their requirements, tradeoffs and test evidence.
+      Share the exact comparison link to keep the versions you chose.
     </p>
     <div class="release-action-row no-print">
       <a class="button-secondary" href="/specs/">Choose releases in Browse</a>
       <a class="button-secondary" href="/tasks/">Browse by problem</a>
-      <a class="button-secondary" href="/catalog.json">Discovery catalog JSON</a>
-      <a class="button-secondary" href="/data/v1/catalog.json">Catalog API v1</a>
     </div>
   </div>
 
@@ -76,51 +66,42 @@ void buildComparisonManifest;
     <noscript>
       <div class="notice">
         <h3>JavaScript is disabled or unavailable</h3>
-        <p>
-          The exact comparison table is assembled in the browser from local release records. You can still follow a
-          <a href="/tasks/">task page</a> to a linked current comparison, open the <a href="/specs/">alphabetical Browse index</a>,
-          choose an exact release page and read every release independently. Unknown or extra query parameters are never fetched.
-        </p>
+        <p>Exact comparisons need JavaScript. Open the individual specifications from <a href="/specs/">Browse</a> or a <a href="/tasks/">task page</a>.</p>
       </div>
     </noscript>
     <div id="compare-output"></div>
     <div id="compare-actions" class="release-action-row"></div>
     <p class="no-print"><button id="compare-retry" class="button-quiet" type="button" hidden>Retry loading selected local release records</button></p>
     <div class="compare-empty" id="compare-empty">
-      <p><strong>Nothing selected yet.</strong> Add two to four releases from the <a href="/specs/">Browse results</a> or a <a href="/tasks/">task page</a>, then open the comparison link. Exact comparisons stay frozen in the URL and preserve the versions you chose even if a recommendation later changes.</p>
+      <p>Select releases in <a href="/specs/">Browse</a> or start with one of the examples below.</p>
     </div>
-    <p class="small muted">
-      Current canonical comparisons revalidate against the active snapshot. If a method loses its recommendation, its column remains with an unavailable notice and a history link; drafts are never substituted.
-      Performance evidence is grouped by operation and scenario; the site never infers a speedup ratio across unrelated measurements.
-    </p>
   </section>
 
   {curated.length > 0 && (
     <section aria-labelledby="curated-heading">
-      <h2 id="curated-heading" class="section-heading">Current comparisons by problem</h2>
-      <p class="small muted">These canonical links work without scripts and follow current recommendations when they change.</p>
+      <h2 id="curated-heading" class="section-heading">Compare by problem</h2>
+      <p class="small muted">Drafts are awaiting independent review. Exact comparisons need JavaScript.</p>
       <ul class="task-list">
         {curated.map((item) => (
-          <li><a href={item.path}>Compare {item.taskLabel}</a> <span class="small muted">({item.ids.join(", ")})</span></li>
+          <li>
+            <a href={item.path}>{item.taskLabel} · {item.hasDrafts ? "Compare versions including drafts" : "Compare recommendations"}</a>
+            <br />
+            <span class="small">{item.ids.map((id,index) => (
+              <>{index > 0 ? " · " : ""}<a href={`/specs/${id}/`}>{titles.get(id) ?? id}</a></>
+            ))}</span>
+          </li>
         ))}
       </ul>
     </section>
   )}
 
-  <section aria-labelledby="chooser-help-heading">
-    <h2 id="chooser-help-heading" class="section-heading">How comparison linking works</h2>
-    <dl class="definition-list">
-      <dt>Compare current recommendations</dt>
-      <dd>The path contains only method IDs in ascending ASCII order. Each visit re-evaluates the active snapshot and its notices.</dd>
-      <dt>Exact comparison</dt>
-      <dd>The query preserves <code>id@version</code> pairs in display order. It retains historical versions, pinned notices and later withdrawals. Marked noindex.</dd>
-      <dt>Invalid selections</dt>
-      <dd>Unknown IDs, missing recommendations, duplicates and invalid counts return a real 404 with recovery links for current paths, and an explanatory message for exact query selections.</dd>
-    </dl>
-    <p class="small muted">
-      {methods.length} known method IDs · snapshot <code>{snapshot.snapshot.slice(0, 12)}</code> · capability registry {snapshot.taxonomy.capabilitiesVersion ?? "unavailable"}.
-    </p>
-  </section>
+  <details class="disclosure">
+    <summary>How comparison links work</summary>
+    <p>Current comparisons follow recommendations as they change. If a method loses its recommendation, the column links to its history. Drafts are never substituted.</p>
+    <p>Current paths use two to four distinct method IDs in alphabetical order, such as <code>/compare/&lt;id-1&gt;/&lt;id-2&gt;/</code>. Unknown or duplicate IDs return a 404.</p>
+    <p>Exact links use <code>/compare/?a=id@version&amp;b=id@version</code> with consecutive keys from <code>a</code> to <code>d</code>. Invalid selections show an explanation. No other version is substituted.</p>
+    <a href="/data/v1/catalog.json">Download the catalog as JSON</a>
+  </details>
 
   <script type="application/json" id="compare-catalog-data" set:html={payload} />
 </BaseLayout>

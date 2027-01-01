@@ -78,6 +78,7 @@ const primaryRelation =
   title={`${release.title} ${release.version} — AlgSpec`}
   description={doc.spec.summary}
   canonicalPath={release.releasePagePath}
+  noindex={release.effectiveStatus === "draft" && catalog?.previewVersion !== release.version}
   toc={toc}
   alternateTomlPath={release.tomlPath}
 >

@@ -21,7 +21,31 @@ const partialNotice = document.querySelector<HTMLElement>("#partial-notice");
 const noResults = document.querySelector<HTMLElement>("#no-results");
 const activeFilters = document.querySelector<HTMLElement>("#active-filters");
 const retryButton = document.querySelector<HTMLButtonElement>("#search-retry");
-const filterContext = document.querySelector<HTMLElement>("#filter-context");
+const filterCount = document.querySelector<HTMLElement>("#active-count");
+const disclosure = document.querySelector<HTMLDetailsElement>("#filter-disclosure");
+const desktop = window.matchMedia("(min-width: 64rem)");
+function setFilterLayout(): void {
+  if (disclosure) disclosure.open = desktop.matches;
+}
+setFilterLayout();
+desktop.addEventListener("change", setFilterLayout);
+
+function focusResults(): void {
+  const target = document.querySelector<HTMLElement>("#results-heading");
+  target?.focus({ preventScroll: true });
+  // Keep the match count and collapsed filters in view on phones.
+  const start =
+    !desktop.matches && !disclosure?.open && !activeFilters?.childElementCount
+      ? resultCount
+      : target;
+  start?.scrollIntoView({ block: "start" });
+}
+
+// Preserve the query fragment when skipping from the form to its results.
+document.querySelector("#skip-results")?.addEventListener("click", (event) => {
+  event.preventDefault();
+  focusResults();
+});
 const groups = {
   reviewed: document.querySelector<HTMLElement>('[data-result-group="reviewed"]'),
   drafts: document.querySelector<HTMLElement>('[data-result-group="drafts"]'),
@@ -96,6 +120,8 @@ function syncControls(query: string, filters: SearchFilters): void {
 }
 
 function renderActiveFilters(filters: SearchFilters, reload: () => void): void {
+  const count = activeFilterCount(filters);
+  if (filterCount) filterCount.textContent = count ? ` (${count} active)` : "";
   if (!activeFilters) return;
   activeFilters.replaceChildren();
   for (const key of FACET_KEYS) {
@@ -168,11 +194,10 @@ function renderResult(record: SearchRecord, matchReason: string | null): HTMLLIE
   };
   status.textContent = `${record.effectiveStatus === "withdrawn" || record.effectiveStatus === "draft" ? "⚠ " : "✓ "}${statusWords[record.effectiveStatus] ?? record.effectiveStatus}`;
   meta.append(status);
-  meta.append(element("span", undefined, evidenceText(record.evidenceBasis)));
+  if (record.effectiveStatus !== "draft")
+    meta.append(element("span", undefined, evidenceText(record.evidenceBasis)));
   if (record.recommendation === "recommended")
     meta.append(element("span", undefined, "Current recommendation"));
-  if (record.recommendation === "preview")
-    meta.append(element("span", undefined, "Draft preview — not recommended"));
   item.append(meta);
 
   if (matchReason) {
@@ -208,7 +233,7 @@ function renderResult(record: SearchRecord, matchReason: string | null): HTMLLIE
     fields.append(element("dd", undefined, value));
   };
   addField("Problem", record.problem);
-  addField("Favored when", record.condition);
+  addField("Selection advice", record.condition);
   addField("Main drawback", record.drawback);
   item.append(fields);
 
@@ -298,15 +323,6 @@ function renderOutcome(
     resultCount.append(
       document.createTextNode(` matching record${outcome.results.length === 1 ? "" : "s"}`),
     );
-  }
-  if (filterContext) {
-    const count = activeFilterCount(filters);
-    filterContext.textContent =
-      outcome.query.trim().length === 0 && count === 0
-        ? "Alphabetical index; filters and search refine it."
-        : outcome.partial
-          ? "Partial matches are labeled; active filters are shown above."
-          : "Results are ranked by exact match, distinct matched tokens, weight, evidence status and stable ID.";
   }
   if (feedback) feedback.textContent = "";
   renderActiveFilters(filters, () => applyCurrentLocation(records));
@@ -486,12 +502,22 @@ function readStaticRecords(): SearchRecord[] {
 
 const staticRecords = readStaticRecords();
 
+async function searchAndShowResults(): Promise<void> {
+  const query = readQuery();
+  await applyCurrentLocation(staticRecords);
+  if (!loadFailed && query === readQuery() && query === searchInput?.value) {
+    if (disclosure && !desktop.matches) disclosure.open = false;
+    focusResults();
+  }
+}
+
 form?.addEventListener("submit", (event) => {
   event.preventDefault();
+  window.clearTimeout(debounceTimer);
   const query = searchInput?.value ?? "";
   const filters = readFilters();
   writeLocation(query, filters);
-  void applyCurrentLocation(staticRecords);
+  void searchAndShowResults();
 });
 
 searchInput?.addEventListener("input", () => {
@@ -539,8 +565,8 @@ window.addEventListener("popstate", () => {
 const initialQuery = readQuery();
 const initialFilters = readFilters();
 if (initialQuery.trim().length > 0 || activeFilterCount(initialFilters) > 0) {
-  syncControls(initialQuery, initialFilters);
-  void applyCurrentLocation(staticRecords);
+  if (initialQuery.trim()) void searchAndShowResults();
+  else void applyCurrentLocation(staticRecords);
 } else {
   renderActiveFilters(initialFilters, () => applyCurrentLocation(staticRecords));
 }

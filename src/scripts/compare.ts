@@ -590,13 +590,14 @@ function renderActions(columns: ComparisonColumn[]): void {
   const feedback = el("p", undefined, "copy-feedback");
   feedback.setAttribute("aria-live", "polite");
   exactButton.addEventListener("click", () => void copyText(exactUrl, exactInput, feedback));
-  actions.append(currentLink, exactButton);
+  if (ids.length >= 2 && ids.every((id) => catalog.current[id])) actions.append(currentLink);
+  actions.append(exactButton);
   const inputRow = el("div", undefined, "field");
   inputRow.append(el("span", "Exact comparison URL:", "label"), exactInput);
   actions.append(inputRow, feedback);
   const note = el(
     "p",
-    "“Compare current recommendations” re-evaluates these method IDs against the active snapshot on every visit. The exact comparison link retains the displayed versions, notices and any later withdrawals.",
+    "The exact link keeps these versions and shows any later notices or withdrawals.",
     "small muted",
   );
   actions.append(note);

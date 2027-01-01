@@ -315,9 +315,25 @@ export function verifyBuild(input: {
     problems.push("Derived JSON snapshot checks failed.");
   }
 
+  // Check links against rendered IDs, including cross-page download and format anchors.
+  const pageIds = new Map<string, Set<string>>();
+  const fragmentLinks: Array<{ source: string; target: string; fragment: string }> = [];
   // Check that generated relative artifact references resolve inside the staged output.
   for (const fileName of walk(staging).filter((path) => path.endsWith(".html"))) {
     const html = readFileSync(join(staging, fileName), "utf8");
+    const pagePath = "/" + fileName.replace(/index\.html$/, "");
+    const ids = new Set<string>();
+    for (const [, id] of html.matchAll(/\sid="([^"]+)"/g)) {
+      if (!id) continue;
+      if (ids.has(id)) problems.push(`Duplicate id in ${fileName}: ${id}`);
+      ids.add(id);
+    }
+    pageIds.set(pagePath, ids);
+    for (const [, path, fragment] of html.matchAll(
+      /\shref="(\/[^"#?]*)?(?:\?[^"#]*)?#([a-zA-Z0-9_.:-]+)"/g,
+    )) {
+      if (fragment) fragmentLinks.push({ source: fileName, target: path || pagePath, fragment });
+    }
     const references = [...html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:[?#][^"]*)?"/g)].map(
       (match) => match[1] ?? "",
     );
@@ -377,6 +393,12 @@ export function verifyBuild(input: {
         problems.push(`Broken internal link in ${fileName}: ${reference}`);
       }
     }
+  }
+
+  for (const { source, target, fragment } of fragmentLinks) {
+    const ids = pageIds.get(target);
+    if (ids && !ids.has(fragment))
+      problems.push(`Broken anchor in ${source}: ${target}#${fragment}`);
   }
 
   if (problems.length > 0) {

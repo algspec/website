@@ -224,7 +224,7 @@ function previewSearchResult(): void {
   dl.className = "result-fields";
   for (const [label, value] of [
     ["Problem", problems[0] ?? summary],
-    ["Favored when", condition],
+    ["Selection advice", condition],
     ["Main drawback", drawback],
   ] as const) {
     const dt = document.createElement("dt");

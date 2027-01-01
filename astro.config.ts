@@ -8,21 +8,19 @@ import tailwindcss from "@tailwindcss/vite";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 
-interface ConfigRelease {
-  effectiveStatus: string;
-  releasePagePath: string;
-}
-interface ConfigSnapshot {
-  releases: ConfigRelease[];
-  taskSynonyms?: Record<string, string>;
-}
+import type { Snapshot } from "./src/lib/types.ts";
+import { selectedTaskCandidates } from "./src/lib/derive.ts";
+
 const excludedPaths = new Set<string>(["/formats/", "/compare/"]);
 const snapshotPath = resolve(process.cwd(), "build", "snapshot", "snapshot.json");
-let snapshot: ConfigSnapshot | null = null;
+let snapshot: Snapshot | null = null;
 if (existsSync(snapshotPath)) {
-  snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as ConfigSnapshot;
+  snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as Snapshot;
   for (const release of snapshot.releases) {
     if (release.effectiveStatus === "draft") excludedPaths.add(release.releasePagePath);
+  }
+  for (const task of snapshot.tasks) {
+    if (!selectedTaskCandidates(snapshot, task.id).length) excludedPaths.add(`/tasks/${task.id}/`);
   }
   for (const synonym of Object.keys(snapshot.taskSynonyms ?? {})) {
     excludedPaths.add(`/tasks/${synonym}/`);

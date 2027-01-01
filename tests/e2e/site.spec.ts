@@ -11,18 +11,13 @@ test.describe("homepage", () => {
   test("states the product and navigates search to the local fragment", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Find an algorithm" })).toBeVisible();
-    await expect(
-      page.getByText("Compare methods, download a specification and test your implementation."),
-    ).toBeVisible();
-    await expect(
-      page.getByText("Give your coding agent an algorithm you can check."),
-    ).toBeVisible();
+    await expect(page).toHaveTitle("Algorithm Specifications and Test Cases | AlgSpec");
+    await expect(page.locator(".hero-lede")).toContainText("implementation steps and test cases");
     await expect(page.getByText("Design Patterns for the AI Age")).toBeVisible();
-    await expect(
-      page.getByText("Describe the problem you’re solving. Find an algorithm that fits"),
-    ).toBeVisible();
-    await expect(page.getByText("For more details, read my blog article.")).toBeVisible();
-    const blogLink = page.getByRole("link", { name: "blog article" });
+    await expect(page.locator(".catalog-status")).toContainText(
+      "29 drafts awaiting independent review",
+    );
+    const blogLink = page.getByRole("link", { name: "Introducing AlgSpec" });
     await expect(blogLink).toHaveAttribute(
       "href",
       "https://fastcodeguru.org/posts/introducing-algspec/",
@@ -37,7 +32,7 @@ test.describe("homepage", () => {
       "/tasks/",
     );
     await page.getByLabel("What are you trying to do?").fill("sliding window maximum index");
-    await page.getByRole("button", { name: "Find an algorithm" }).click();
+    await page.getByRole("button", { name: "Search algorithms" }).click();
     await expect(page).toHaveURL(/\/specs\/#q=sliding%20window%20maximum%20index/);
     await expect(page.locator("#catalog-search")).toHaveValue("sliding window maximum index");
     await expect(page.locator('[data-result-id="sliding-argmax-deque"]')).toBeVisible();
@@ -46,9 +41,7 @@ test.describe("homepage", () => {
   test("shows the worked tie example and links to the exact case", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("Try a 30-second challenge")).toHaveCount(0);
-    await expect(
-      page.getByRole("heading", { name: "Same input. Same maximums. Different positions." }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Which 5 wins?" })).toBeVisible();
     await expect(page.locator("#worked-example")).toContainText("Keeps the earlier equal value");
     await expect(page.locator("#worked-example")).toContainText("[0,1]");
     await expect(page.locator("#worked-example")).toContainText("[1,1]");
@@ -59,9 +52,9 @@ test.describe("homepage", () => {
       "href",
       "/specs/sliding-argmax-deque/1.0.2/",
     );
-    await expect(page.getByRole("button", { name: "Copy this test case" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy the test case" })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /sliding-argmax-deque@1\.0\.2, fixture tie/ }),
+      page.getByRole("link", { name: /sliding-argmax-deque@1\.0\.2, test case tie/ }),
     ).toHaveAttribute("href", "/specs/sliding-argmax-deque/1.0.2/#case-tie");
     await expect(page.locator("#case-tie")).toContainText('{"x": [5, 5, 1], "k": 2}');
     await expect(page.locator("#case-tie")).toContainText("[0, 1]");
@@ -69,7 +62,7 @@ test.describe("homepage", () => {
 
   test("opens the current editorial need with the release selected", async ({ page }) => {
     await page.goto("/");
-    const needLink = page.getByRole("link", { name: /Open a report with this release selected/ });
+    const needLink = page.getByRole("link", { name: /Start a report/ });
     await expect(needLink).toBeVisible();
     await needLink.click();
     await expect(page.locator("#report-id")).not.toHaveValue("");
@@ -602,6 +595,7 @@ test.describe("discovery 1.4: tasks, capabilities and relationships", () => {
     ).toBeVisible();
     await expect(page.locator("#task-candidates [data-task-candidate]")).toHaveCount(5);
     await expect(page.locator("#task-previews-heading")).toContainText("Draft previews");
+    await page.locator("#task-filter-disclosure summary").click();
     const deletion = page.locator("#cap-filter-supports_deletion");
     await deletion.selectOption("true");
     await expect(page).toHaveURL(/cap\.supports_deletion=true/);
@@ -643,8 +637,9 @@ test.describe("discovery 1.4: tasks, capabilities and relationships", () => {
     await expect(noScriptPage.locator("[data-task-candidate]")).toHaveCount(5);
     await expect(noScriptPage.getByText("Capability filters require JavaScript")).toBeVisible();
     await expect(
-      noScriptPage.getByRole("link", { name: "Compare current candidates for this task" }),
-    ).toHaveAttribute("href", /^\/compare\/[a-z-]+\/[a-z-]+/);
+      noScriptPage.getByRole("link", { name: "Compare versions including drafts" }),
+    ).toHaveAttribute("href", /^\/compare\/\?a=binary-fuse-filter%40/);
+    await expect(noScriptPage.locator("#task-filter-disclosure")).toBeHidden();
     await noScriptContext.close();
   });
 
@@ -774,7 +769,7 @@ test.describe("discovery 1.4: homepage, search recovery and format 1.2", () => {
 });
 
 test.describe("discovery 1.4: comparisons", () => {
-  test("exact comparison accepts four contiguous keys, preserves versions and offers both share actions", async ({
+  test("exact comparison accepts four contiguous keys, preserves versions and offers only available share actions", async ({
     page,
     context,
   }) => {
@@ -787,10 +782,7 @@ test.describe("discovery 1.4: comparisons", () => {
     await expect(page.locator(".compare-table")).toBeVisible();
     await expect(
       page.locator("#compare-actions a", { hasText: "Compare current recommendations" }),
-    ).toHaveAttribute(
-      "href",
-      "/compare/binary-fuse-filter/bloom-filter/sliding-argmax-deque/vector-quotient-filter/",
-    );
+    ).toHaveCount(0);
     await page.locator("#compare-actions button", { hasText: "Copy exact comparison" }).click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toContain("/compare/?a=sliding-argmax-deque%401.0.1");
@@ -846,7 +838,10 @@ test.describe("discovery 1.4: comparisons", () => {
     const noScriptPage = await noScriptContext.newPage();
     await noScriptPage.goto("/compare/binary-fuse-filter/sliding-argmax-deque/");
     await expect(
-      noScriptPage.getByRole("heading", { level: 1, name: "Compare current recommendations" }),
+      noScriptPage.getByRole("heading", {
+        level: 1,
+        name: /Binary fuse filter.* vs Earliest sliding maximum/,
+      }),
     ).toBeVisible();
     await expect(noScriptPage.locator(".compare-table")).toBeVisible();
     await noScriptContext.close();
@@ -900,7 +895,7 @@ appears in AlgSpec.`;
     ).toBeVisible();
     await expect(
       page.getByText(
-        "Help your AI coding agent discover better algorithms, understand their limitations, and produce implementations that can be independently verified. Add AlgSpec to your project's agent instructions once, and your coding agent can consult its growing catalog of algorithm specifications whenever it needs to select an algorithm or data structure.",
+        "Add these instructions to AGENTS.md so your coding agent can look up algorithms, compare tradeoffs and run the supplied tests. You can also use your tool’s equivalent project instructions.",
         { exact: true },
       ),
     ).toBeVisible();
@@ -914,7 +909,7 @@ appears in AlgSpec.`;
     await expect(page.locator(".code-panel__label")).toHaveText("AGENTS.md");
     await expect(
       page.getByText(
-        "These instructions are language-independent. They do not require an AlgSpec account, API key, plugin, or software installation. Your AI agent must have access to a web retrieval tool.",
+        "Your agent needs web access to retrieve specifications. No AlgSpec account, API key or plugin is required.",
         { exact: false },
       ),
     ).toBeVisible();
@@ -1004,12 +999,12 @@ appears in AlgSpec.`;
   test("links to integration guidance from discovery and specification pages", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("link", { name: "Integrate AlgSpec into your AI coding workflow" }),
+      page.getByRole("link", { name: "Add AlgSpec to your agent instructions" }),
     ).toHaveAttribute("href", "/agents/");
 
     await page.goto("/specs/");
     await expect(
-      page.getByRole("link", { name: "Make AlgSpec available to coding agents automatically" }),
+      page.getByRole("link", { name: "Add AlgSpec to your agent instructions" }),
     ).toHaveAttribute("href", "/agents/");
 
     await page.goto("/specs/sliding-argmax-deque/1.0.1/");
@@ -1140,4 +1135,84 @@ test.describe("discovery 1.4: authoring previews and connection requests", () =>
       /reverse label on target: Alternative/,
     );
   });
+});
+
+test.describe("mobile search and discovery", () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test("shows the search field and brings matches into view without moving focus while typing", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#home-search")).toBeInViewport({ ratio: 1 });
+    await page.getByRole("link", { name: "Bloom filter", exact: true }).click();
+    await expect(page.locator("#results-heading")).toBeFocused();
+    await expect(page.locator("#filter-form")).toBeHidden();
+    await expect(page.locator("#result-count")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".result-title").first()).toHaveText("Bloom filter");
+    await expect(page.locator(".result-title").first()).toBeInViewport();
+    const search = page.locator("#catalog-search");
+    await search.fill("monotonic deque");
+    await expect(page.locator(".result-title").first()).toHaveText("Monotonic Deque");
+    await expect(search).toBeFocused();
+    await search.press("Enter");
+    await expect(page.locator("#results-heading")).toBeFocused();
+    await expect(page.locator(".result-title").first()).toBeInViewport();
+    await page.locator("#filter-disclosure summary").click();
+    await page.locator('#filter-form input[name="task"][value="argmax"]').check();
+    await expect(page.locator("#active-count")).toContainText("1 active");
+    await page.locator("#skip-results").click();
+    await expect(page).toHaveURL(/#q=monotonic%20deque/);
+  });
+
+  test("never submits the search text in a native form request", async ({ browser }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 360, height: 800 },
+    });
+    const page = await context.newPage();
+    for (const path of ["/", "/specs/"]) {
+      await page.goto(path);
+      await page.getByRole("searchbox").fill("private-query");
+      const request = page.waitForRequest((r) => r.isNavigationRequest());
+      await page.getByRole("searchbox").press("Enter");
+      expect(new URL((await request).url()).search).toBe("");
+      await expect(page.locator(".result-item")).toHaveCount(29);
+      await expect(page.locator(".result-title").first()).toBeInViewport();
+    }
+    await context.close();
+  });
+
+  test("lets readers open an exact draft comparison directly from a task", async ({ page }) => {
+    await page.goto("/tasks/approximate-membership/");
+    await expect(page.locator("#task-filter-form")).toBeHidden();
+    await expect(page.locator("#task-result-count")).toBeInViewport();
+    await page.getByText("See an example", { exact: true }).click();
+    await expect(page.getByText(/Screen keys against a compact filter/)).toBeVisible();
+    await page.getByText("See an example", { exact: true }).click();
+    await page.getByRole("link", { name: "Compare versions including drafts" }).click();
+    await expect(page.locator("#compare-status")).toContainText("Comparing 4 exact releases");
+    await expect(page.locator(".compare-table")).toContainText("Bloom filter");
+    await expect(page.locator(".compare-table")).toContainText("draft");
+  });
+});
+
+test("keeps empty tasks and unavailable comparisons out of search and links to populated alternatives", async ({
+  page,
+  request,
+}) => {
+  const sitemap = await (await request.get("/sitemap-0.xml")).text();
+  expect(sitemap).not.toContain("/tasks/sorting/");
+  expect(sitemap).toContain("/tasks/comparison-sorting/");
+  expect(sitemap).not.toContain("/compare/monotonic-deque/sliding-argmax-deque/");
+  await page.goto("/tasks/sorting/");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await page.getByRole("link", { name: "Comparison sorting" }).click();
+  await expect(page.locator("#task-candidates")).toContainText("Pattern-Defeating Quicksort");
+  await page.getByRole("link", { name: "Download options" }).click();
+  await expect(page.locator("#downloads-heading")).toBeInViewport();
+  await page.goto("/compare/monotonic-deque/sliding-argmax-deque/");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await page.getByRole("link", { name: "Compare versions including drafts" }).click();
+  await expect(page.locator("#compare-status")).toContainText("Comparing 2 exact releases");
 });

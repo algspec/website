@@ -23,9 +23,8 @@ const versionLabel = record.version ? `v${record.version}` : "No selected releas
   <p class="meta-line">
     <span><strong>{versionLabel}</strong></span>
     <span><StatusBadge status={record.status} effectiveStatus={record.effectiveStatus} /></span>
-    <span>{evidenceLabel[record.evidenceBasis] ?? record.evidenceBasis}</span>
+    {record.effectiveStatus !== "draft" && <span>{evidenceLabel[record.evidenceBasis] ?? record.evidenceBasis}</span>}
     {record.recommendation === "recommended" && <span>Current recommendation</span>}
-    {record.recommendation === "preview" && <span>Draft preview — not recommended</span>}
   </p>
   {(record.supersession === "partial" || record.supersession === "general") && (
     <p class="small muted">Supersession caveat: {record.supersession === "partial" ? "a newer method is preferred for named workloads" : "a newer method is preferred across ordinary target workloads"}.</p>
@@ -36,7 +35,7 @@ const versionLabel = record.version ? `v${record.version}` : "No selected releas
   <dl class="result-fields">
     <dt>Problem</dt>
     <dd>{record.problem}</dd>
-    <dt>Favored when</dt>
+    <dt>Selection advice</dt>
     <dd>{record.condition}</dd>
     <dt>Main drawback</dt>
     <dd>{record.drawback}</dd>

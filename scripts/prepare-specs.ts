@@ -249,7 +249,7 @@ for (const id of comparisonMethodIds(snapshot)) {
     manifest,
   );
 }
-const curated = curatedComparisons(snapshot);
+const curated = curatedComparisons(snapshot).filter((item) => !item.hasDrafts);
 writeArtifact(
   "data/v1/curated-comparisons.json",
   `${JSON.stringify({ snapshot: snapshot.snapshot, comparisons: curated }, null, 2)}\n`,

@@ -521,6 +521,8 @@ describe("format 1.2 reference and generated Worker", () => {
     const html = await canonical.text();
     expect(html).toContain("https://algspec.org/compare/binary-fuse-filter/bloom-filter/");
     expect(html).toContain("Fixture advisory.");
+    expect(html).toContain(" vs Bloom filter | AlgSpec</title>");
+    expect(html).not.toContain('name="robots" content="noindex"');
     expect(html).toContain("supports_deletion");
     expect(html).toContain("Download bloom-filter-");
     const redirected = await worker.fetch(

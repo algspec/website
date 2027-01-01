@@ -821,27 +821,33 @@ export function selectedTaskCandidates(snapshot: Snapshot, taskId: string): Task
   );
 }
 
-export function curatedComparisons(snapshot: Snapshot): Array<{
-  taskId: string;
-  taskLabel: string;
-  ids: string[];
-  path: string;
-}> {
-  const result: Array<{ taskId: string; taskLabel: string; ids: string[]; path: string }> = [];
+// A current URL must never silently stand in for selected draft versions.
+export function taskComparison(candidates: TaskCandidate[]) {
+  if (candidates.length < 2) return null;
+  const chosen = candidates.slice(0, 4);
+  const ids = chosen.map(({ release }) => release.id).sort(ascii);
+  const hasDrafts = chosen.some((item) => item.recommendation !== "recommended");
+  const keys = new URLSearchParams();
+  chosen.forEach(({ release }, index) =>
+    keys.set("abcd".charAt(index), `${release.id}@${release.version}`),
+  );
+  return {
+    ids,
+    hasDrafts,
+    path: hasDrafts ? `/compare/?${keys}` : `/compare/${ids.join("/")}/`,
+  };
+}
+
+export function curatedComparisons(snapshot: Snapshot) {
   const seen = new Set<string>();
-  for (const task of [...snapshot.tasks].sort((left, right) => ascii(left.id, right.id))) {
-    const candidates = selectedTaskCandidates(snapshot, task.id);
-    if (candidates.length < 2) continue;
-    const chosen = candidates
-      .slice(0, 4)
-      .map((candidate) => candidate.release.id)
-      .sort(ascii);
-    const path = `/compare/${chosen.join("/")}/`;
-    if (seen.has(path)) continue;
-    seen.add(path);
-    result.push({ taskId: task.id, taskLabel: task.label, ids: chosen, path });
-  }
-  return result;
+  return [...snapshot.tasks]
+    .sort((a, b) => ascii(a.id, b.id))
+    .flatMap((task) => {
+      const comparison = taskComparison(selectedTaskCandidates(snapshot, task.id));
+      if (!comparison || seen.has(comparison.path)) return [];
+      seen.add(comparison.path);
+      return [{ taskId: task.id, taskLabel: task.label, ...comparison }];
+    });
 }
 
 export function buildCatalogChangeReport(
@@ -1028,6 +1034,7 @@ function page(title, description, canonicalPath, body, noindex = false) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>\${esc(title)}</title>
 <meta name="description" content="\${esc(description)}">
+<meta name="algspec-snapshot" content="\${esc(SNAPSHOT)}">
 <link rel="canonical" href="\${esc(canonical)}">
 \${noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta name="theme-color" content="#FDF5E6">
@@ -1271,27 +1278,28 @@ function renderComparison(columns, canonicalPath) {
   for (const column of columns) head += renderColumnHead(column);
   head += "</tr>";
   const allAvailable = columns.every((column) => column.release);
-  const exactQuery = allAvailable
-    ? "/compare/?" +
-      columns
-        .map((column, index) => "abcd"[index] + "=" + encodeURIComponent(column.id + "@" + column.release.version))
-        .join("&")
+  const names = columns.map(column => column.title).join(" vs ");
+  const hasVersions = columns.every(column => column.release || column.previewVersion);
+  const exactQuery = "/compare/?" + columns.map((column, index) =>
+    "abcd"[index] + "=" + encodeURIComponent(column.id + "@" + (column.release?.version ?? column.previewVersion))
+  ).join("&");
+  const shareActions = hasVersions
+    ? \`<a class="button-primary" href="\${esc(exactQuery)}">\${allAvailable ? "Compare these exact releases" : "Compare versions including drafts"}</a>\`
     : "";
-  const shareActions = allAvailable
-    ? \`<a class="button-primary" href="\${esc(exactQuery)}">Compare these exact releases</a><a class="button-secondary" href="\${esc(canonicalPath)}">Current comparison permalink</a>\`
-    : \`<a class="button-secondary" href="\${esc(canonicalPath)}">Current comparison permalink</a><span class="small muted">An exact comparison is disabled until every column has a release version.</span>\`;
   const body = \`<section aria-labelledby="comparison-heading">
-<h1 id="comparison-heading" class="page-heading">Compare current recommendations</h1>
-<p class="page-intro">This canonical comparison re-evaluates the selected method IDs against the active catalog snapshot. It does not freeze release versions; use an exact release comparison to preserve displayed versions.</p>
-<p class="small muted">Canonical path: <code>\${esc(canonicalPath)}</code> · Snapshot <code>\${esc(SNAPSHOT.slice(0, 12))}</code>. Performance figures remain grouped by scenario; no ranking or speedup ratio is inferred across unrelated measurements.</p>
+<h1 id="comparison-heading" class="page-heading">\${esc(names)}</h1>
+<p class="page-intro">This page follows current recommendations as they change. An exact comparison keeps the versions you choose.</p>
+\${allAvailable ? "" : '<p class="notice">Some methods have no current recommendation. Drafts are available separately when selected for preview.</p>'}
+<div class="release-action-row">\${shareActions}<a class="button-secondary" href="/compare/">Choose other methods</a></div>
 <div class="compare-table-wrap" tabindex="0" role="region" aria-label="Current comparison table"><table class="compare-table" data-columns="\${columns.length}"><caption class="sr-only">Comparison of \${esc(columns.map((c) => c.id).join(", "))}</caption><thead>\${head}</thead><tbody>\${rows}</tbody></table></div>
-<div class="release-action-row">\${shareActions}<a class="button-secondary" href="/compare/">Compare chooser</a><a class="button-secondary" href="/tasks/">Browse by problem</a></div>
+<p class="small muted">Compare performance only for equivalent workloads. Snapshot <code>\${esc(SNAPSHOT.slice(0, 12))}</code>.</p>
 </section>\`;
   return page(
-    "Compare current recommendations — AlgSpec",
-    "Compare two to four current AlgSpec recommendations by suitability, guarantees, capability states, costs, bottlenecks, evidence and alternatives.",
+    names + " | AlgSpec",
+    "Compare " + names + " by use case, guarantees, performance costs and evidence.",
     canonicalPath,
     body,
+    !allAvailable,
   );
 }
 

@@ -100,17 +100,12 @@ const resources = [
 >
   <h1>AI Agent Integration</h1>
   <p>
-    Help your AI coding agent discover better algorithms, understand their limitations, and produce
-    implementations that can be independently verified. Add AlgSpec to your project's agent
-    instructions once, and your coding agent can consult its growing catalog of algorithm
-    specifications whenever it needs to select an algorithm or data structure.
+    Add these instructions to <code>AGENTS.md</code> so your coding agent can look up algorithms, compare tradeoffs and run the supplied tests.
+    You can also use your tool’s equivalent project instructions.
   </p>
 
   <h2 id="quick-start">Quick start</h2>
-  <p>
-    Add the following instructions to the <code>AGENTS.md</code> file in your project's repository,
-    or to the equivalent persistent instruction mechanism supported by your AI coding tool.
-  </p>
+  <p>Your agent needs web access to retrieve specifications. No AlgSpec account, API key or plugin is required.</p>
   <div class="code-panel">
     <div class="code-panel__header">
       <span class="code-panel__label">AGENTS.md</span>
@@ -132,11 +127,6 @@ const resources = [
     class="copy-feedback"
     aria-live="polite"
     data-copy-feedback="agent-instructions-feedback"></p>
-  <p>
-    These instructions are language-independent. They do not require an AlgSpec account, API key,
-    plugin, or software installation. Your AI agent must have access to a web retrieval tool.
-  </p>
-
   <h2 id="how-it-works">How it works</h2>
   <ol>
     {
