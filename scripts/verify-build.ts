@@ -79,6 +79,8 @@ export function verifyBuild(input: {
 
   for (const path of [
     "index.html",
+    "agents/index.html",
+    "llms.txt",
     "specs/index.html",
     "formats/1.0/index.html",
     "formats/1.1/index.html",
@@ -122,6 +124,7 @@ export function verifyBuild(input: {
 
   const canonicalChecks: Array<{ file: string; expectedPath: string }> = [
     { file: "index.html", expectedPath: "/" },
+    { file: "agents/index.html", expectedPath: "/agents/" },
     { file: "specs/index.html", expectedPath: "/specs/" },
     { file: "formats/1.0/index.html", expectedPath: "/formats/1.0/" },
     { file: "formats/1.1/index.html", expectedPath: "/formats/1.1/" },

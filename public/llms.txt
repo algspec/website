@@ -1,0 +1,35 @@
+# AlgSpec
+
+> AlgSpec is a growing catalog of language-independent algorithm and data-structure specifications. Each immutable, versioned TOML release records applicability, limitations, complexity, performance trade-offs, contracts, invariants, implementation guidance, and verification cases so implementations can be checked.
+
+## AI agent integration
+
+- [AI Agent Integration](https://algspec.org/agents/): Copyable instructions for AGENTS.md and guidance for using AlgSpec in AI-assisted software development workflows.
+
+## Discovery endpoints
+
+- [Detailed catalog](https://algspec.org/data/v1/catalog.json): Primary algorithm discovery and selection endpoint.
+- [Catalog index](https://algspec.org/catalog.json): Method IDs, releases, and download references.
+- [Task registry](https://algspec.org/tasks.json): Problem-oriented algorithm discovery.
+- [Taxonomy](https://algspec.org/taxonomy.json): Classification vocabulary and capability definitions.
+- [Relationships](https://algspec.org/relationships.json): Algorithm relationships and alternatives.
+- [Specification format 1.2](https://algspec.org/formats/1.2/): Interpretation of TOML specifications.
+
+## Documentation
+
+- [Browse specifications](https://algspec.org/specs/): Alphabetical catalog index with local search and filters.
+- [Browse by problem](https://algspec.org/tasks/): Task-oriented discovery across the catalog.
+- [About AlgSpec](https://algspec.org/about/): Purpose, review labels, and how to use an entry.
+- [Editorial policy](https://algspec.org/editorial-policy/): Review, correction, and withdrawal policy.
+- [AI Agent Integration](https://algspec.org/agents/): Persistent integration instructions for coding agents.
+
+## Recommended workflow
+
+1. Start with the detailed catalog to identify candidate algorithms for the problem.
+2. Evaluate applicability, limitations, complexity, and performance trade-offs against the project's requirements.
+3. Retrieve the selected algorithm's exact versioned TOML specification.
+4. Implement its contract, invariants, and implementation guidance.
+5. Execute the supplied test cases, add application-specific tests, and benchmark realistic workloads when performance matters.
+6. Record the specification URL and version for reproducibility.
+
+Use the detailed catalog as the recommended starting point. Agents do not need to retrieve every resource for ordinary algorithm selection.

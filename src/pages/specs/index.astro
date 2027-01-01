@@ -48,6 +48,7 @@ const topicLinks = [...snapshot.tasks]
   <div class="reading-column">
     <h1 class="page-heading">Browse specifications</h1>
     <p class="page-intro">Find a method by what you are trying to do, then compare the exact releases and read their conditions and drawbacks. Draft previews are separated from reviewed releases. <a href="/tasks/">Browse by problem</a> if you know the task but not an algorithm name.</p>
+    <p class="small"><strong>Using a coding agent?</strong> <a href="/agents/">Make AlgSpec available to coding agents automatically</a> by adding one set of instructions to your project&rsquo;s <code>AGENTS.md</code>.</p>
     {topicLinks.length > 0 && (
       <p class="small"><strong>Problems:</strong>{" "}
         {topicLinks.map(({ task }, index) => (

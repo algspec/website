@@ -7,6 +7,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import ReleaseIdentity from "@/components/ReleaseIdentity.astro";
 import NoticeList from "@/components/NoticeList.astro";
 import CorrectionLink from "@/components/CorrectionLink.astro";
+import AgentIntegrationNote from "@/components/AgentIntegrationNote.astro";
 import StatusBadge from "@/components/StatusBadge.astro";
 import RelatedMethods from "@/components/RelatedMethods.astro";
 import { snapshot, getCatalog, getRelease, releasesFor, historyUrl } from "@/lib/snapshot.ts";
@@ -104,6 +105,7 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
             <a class="button-secondary" href={`/specs/${id}.toml`}>Follow future recommendations</a>
             <a class="button-secondary" href={selected.releasePagePath}>Read the full release page</a>
           </div>
+          <AgentIntegrationNote />
           <p class="small muted">
             The unversioned link <code>/specs/{id}.toml</code> currently returns HTTP 302 directly to <code>{selected.tomlPath}</code>.
             It is never permanently cached and returns 404 when no recommendation exists.
@@ -143,6 +145,7 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
           <div class="release-action-row">
             <a class="button-secondary" href={previewSelected.releasePagePath}>Open draft release {previewSelected.version}</a>
           </div>
+          <AgentIntegrationNote />
         </section>
         <section id="notices" aria-labelledby="notices-heading">
           <h2 id="notices-heading" class="section-heading">Notices</h2>
@@ -172,6 +175,7 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
           ) : (
             <p>{releases.length} release{releases.length === 1 ? "" : "s"} exist. Use the exact release links below; no release is represented as recommended.</p>
           )}
+          <AgentIntegrationNote />
         </section>
         <section id="notices" aria-labelledby="notices-heading">
           <h2 id="notices-heading" class="section-heading">Notices</h2>

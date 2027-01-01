@@ -362,6 +362,7 @@ describe("derived data and catalogue policy", () => {
     expect(worker).toContain("/compare/");
     expect(worker).toContain("No current recommendation exists for this algorithm.");
     expect(worker).toContain("/data/v1/compare/");
+    expect(worker).toContain("/agents/");
     expect(worker).toContain(snapshot.snapshot);
   });
 
