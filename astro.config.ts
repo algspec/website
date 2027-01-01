@@ -72,6 +72,19 @@ const generatedArtifactsDev: AstroIntegration = {
         }
         const relative = pathname.replace(/^\/+/, "");
         if (!devGeneratedPrefixes.some((prefix) => relative.startsWith(prefix))) return next();
+        if (relative.startsWith("formats/latest/") || relative.startsWith("capabilities/latest/")) {
+          const path = resolve(generatedRoot, "artifact-manifest.json");
+          if (!existsSync(path)) return next();
+          const manifest: { editionRedirects: Record<string, string> } = JSON.parse(
+            readFileSync(path, "utf8"),
+          );
+          const target = manifest.editionRedirects[pathname];
+          if (target) {
+            res.writeHead(302, { Location: target, "Cache-Control": "no-store" });
+            res.end();
+            return;
+          }
+        }
         const file = resolve(generatedRoot, relative);
         if (file !== generatedRoot && !file.startsWith(generatedRoot + sep)) return next();
         if (!existsSync(file) || !statSync(file).isFile()) return next();

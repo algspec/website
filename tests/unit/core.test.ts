@@ -358,7 +358,7 @@ describe("derived data and catalogue policy", () => {
     expect(headers.content).not.toContain(".toml");
     expect(headerRuleCount(snapshot)).toBe(1);
     expect(HEADER_RULE_LIMIT).toBe(100);
-    const worker = buildWorkerScript(snapshot);
+    const worker = buildWorkerScript(snapshot, {});
     expect(worker).toContain("/compare/");
     expect(worker).toContain("No current recommendation exists for this algorithm.");
     expect(worker).toContain("/data/v1/compare/");
@@ -382,7 +382,7 @@ describe("derived data and catalogue policy", () => {
     const headers = buildHeaders(modified, true);
     expect(headers.ruleCount).toBe(1);
     expect(headers.content).not.toContain("/specs/sliding-argmax-deque-1.0.1.toml");
-    const worker = buildWorkerScript(modified);
+    const worker = buildWorkerScript(modified, {});
     for (const record of modified.catalog) {
       expect(worker).toContain(record.aliasPath);
       expect(worker).toContain(record.aliasTarget);

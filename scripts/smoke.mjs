@@ -123,6 +123,24 @@ async function main() {
     "llms.txt lacks the AI Agent Integration link",
   );
 
+  for (const alias of [
+    "/formats/latest/",
+    "/formats/latest/Algorithm-Specification.md",
+    "/capabilities/latest/",
+    "/capabilities/latest/AlgSpec-Capabilities.md",
+    "/capabilities/latest/capabilities.json",
+  ]) {
+    const { response } = await request(alias);
+    record(response.status === 302, `${alias} returned ${response.status}`);
+    record(header(response, "cache-control").includes("no-store"), `${alias} is cacheable`);
+    const target = header(response, "location");
+    const path = target.startsWith(base + "/") ? target.slice(base.length) : target;
+    const versioned = /^\/(formats\/\d+\.\d+|capabilities\/\d+\.\d+\.\d+)\//.test(path);
+    record(versioned, `${alias} has unexpected destination ${target}`);
+    if (versioned)
+      record((await request(path)).response.status === 200, `${alias} target failed: ${path}`);
+  }
+
   const formatPage = await request("/formats/1.3/");
   record(
     formatPage.response.status === 200,

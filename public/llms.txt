@@ -17,6 +17,8 @@
 
 ## Documentation
 
+- [Latest format](https://algspec.org/formats/latest/) and [format Markdown](https://algspec.org/formats/latest/Algorithm-Specification.md) follow the selected stable format edition.
+- [Latest capabilities](https://algspec.org/capabilities/latest/), [reference Markdown](https://algspec.org/capabilities/latest/AlgSpec-Capabilities.md) and [registry JSON](https://algspec.org/capabilities/latest/capabilities.json) follow the same stable registry edition. Save the redirected URLs for reproducibility.
 - [AlgSpec Capabilities](https://algspec.org/capabilities/) lists registered questions, applicable tasks and versioned registry downloads.
 - [Browse specifications](https://algspec.org/specs/): Alphabetical catalog index with local search and filters.
 - [Browse by problem](https://algspec.org/tasks/): Task-oriented discovery across the catalog.

@@ -1,6 +1,7 @@
 // Resolves the specs checkout, runs the authoritative Node.js validator and regenerates all derived website artifacts.
 // Not responsible for building HTML, copying validated downloads or promoting a deployment.
 // Invoked by scripts/dev.ts, scripts/build.ts and the package prepare:specs command.
+import { readEditionRedirects } from "./lib/edition-redirects.ts";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -112,6 +113,14 @@ if (!existsSync(join(specsDir, "entries")) || !existsSync(join(specsDir, "catalo
   process.exit(1);
 }
 
+let editionRedirects: Readonly<Record<string, string>>;
+try {
+  editionRedirects = readEditionRedirects(specsDir);
+} catch (error) {
+  fail("Could not resolve the latest edition links.", [
+    error instanceof Error ? error.message : String(error),
+  ]);
+}
 const specsSha = gitRevision(specsDir, "ALGSPEC_SPECS_SHA");
 const websiteSha = gitRevision(websiteRoot, "ALGSPEC_WEBSITE_SHA");
 const validatorEntry = join(specsDir, "validator", "cli.js");
@@ -272,17 +281,11 @@ const editions = readdirSync(capabilityRoot, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && /^\d+\.\d+\.\d+$/.test(entry.name))
   .map((entry) => entry.name)
   .sort();
-// Website PRs build against approved specs main, which can still package 1.0.0 under formats.
-const bundled =
-  editions.length === 0 && existsSync(join(specsDir, "formats/1.3/capabilities.json"));
-for (const version of bundled ? ["1.0.0"] : editions) {
-  const source = bundled ? join(specsDir, "formats/1.3") : join(capabilityRoot, version);
+for (const version of editions) {
+  const source = join(capabilityRoot, version);
   const name = `AlgSpec-Capabilities-${version}.md`;
   const registry = readFileSync(join(source, "capabilities.json"));
-  const reference = readFileSync(join(source, name), "utf8");
-  const document = bundled
-    ? reference.replace("](Algorithm-Specification-1.3.md)", "](https://algspec.org/formats/1.3/)")
-    : reference;
+  const document = readFileSync(join(source, name), "utf8");
   if (JSON.parse(registry.toString()).version !== version) {
     throw new Error(`Registry version does not match capabilities/${version}`);
   }
@@ -314,7 +317,7 @@ const useWorker = requiresWorker(snapshot);
 const headers = buildHeaders(snapshot, useWorker);
 writeArtifact("_headers", headers.content, manifest);
 if (useWorker) {
-  const workerScript = buildWorkerScript(snapshot);
+  const workerScript = buildWorkerScript(snapshot, editionRedirects);
   writeArtifact("_worker.js", workerScript, manifest);
 }
 writeFileSync(
@@ -322,6 +325,7 @@ writeFileSync(
   `${JSON.stringify(
     {
       snapshot: snapshot.snapshot,
+      editionRedirects,
       artifacts: manifest.sort((a, b) => a.path.localeCompare(b.path)),
       headerRuleCount: headers.ruleCount,
       staticHeaderRuleCount: headerRuleCount(snapshot),
@@ -352,5 +356,5 @@ console.log(
   `Prepared snapshot (${snapshot.releases.length} releases), search index (${searchIndex.records.length} records), ${compareManifest.methods.length} comparison records and ${manifest.length} derived artifacts.`,
 );
 console.log(
-  `Pages Worker: ${useWorker ? "enabled for current comparisons, task synonyms and exact TOML routes" : "disabled"}; header rules ${headers.ruleCount}/${HEADER_RULE_LIMIT}.`,
+  `Pages Worker: ${useWorker ? "enabled for edition redirects, current comparisons, task synonyms and exact TOML routes" : "disabled"}; header rules ${headers.ruleCount}/${HEADER_RULE_LIMIT}.`,
 );

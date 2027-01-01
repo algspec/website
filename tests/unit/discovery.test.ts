@@ -595,7 +595,7 @@ describe("format 1.2 reference and generated Worker", () => {
     expect(search.format).toBe("1.3");
     expect(search.effectiveStatus).toBe("published");
     expect(search.evidenceBasis).toBe("ai-tested");
-    const worker = buildWorkerScript(modified);
+    const worker = buildWorkerScript(modified, {});
     expect(worker).toContain("Published · AI tested");
     expect(worker).toContain("Independent AI review");
     expect(worker).toContain("Draft · Ready to use");
@@ -607,7 +607,7 @@ describe("format 1.2 reference and generated Worker", () => {
 
   async function loadWorker(modified: Snapshot) {
     const file = join(tempDir, `worker-${Math.random().toString(16).slice(2)}.mjs`);
-    writeFileSync(file, buildWorkerScript(modified));
+    writeFileSync(file, buildWorkerScript(modified, {}));
     const module = (await import(pathToFileURL(file).href)) as {
       default: {
         fetch(
