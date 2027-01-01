@@ -132,6 +132,15 @@ async function main() {
     Buffer.from(formatPage.bytes).toString("utf8").includes("Algorithm Specification 1.3"),
     "Format 1.3 reference content missing",
   );
+  for (const path of [
+    "/capabilities/",
+    "/capabilities/1.0.0/",
+    "/capabilities/1.0.0/AlgSpec-Capabilities-1.0.0.md",
+    "/capabilities/1.0.0/capabilities.json",
+  ]) {
+    const result = await request(path);
+    record(result.response.status === 200, `${path} returned ${result.response.status}`);
+  }
   for (const edition of ["1.2", "1.3"]) {
     for (const path of [
       `/formats/${edition}/standard.md`,

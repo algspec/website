@@ -69,6 +69,7 @@ const directories = [
   "catalog",
   "taxonomy",
   "formats",
+  "capabilities",
   "guides",
   "needs",
   "templates",

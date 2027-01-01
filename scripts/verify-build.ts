@@ -82,6 +82,10 @@ export function verifyBuild(input: {
     "agents/index.html",
     "llms.txt",
     "specs/index.html",
+    "capabilities/index.html",
+    "capabilities/1.0.0/index.html",
+    "capabilities/1.0.0/AlgSpec-Capabilities-1.0.0.md",
+    "capabilities/1.0.0/capabilities.json",
     "formats/1.0/index.html",
     "formats/1.1/index.html",
     "formats/1.2/index.html",
@@ -131,6 +135,8 @@ export function verifyBuild(input: {
     { file: "index.html", expectedPath: "/" },
     { file: "agents/index.html", expectedPath: "/agents/" },
     { file: "specs/index.html", expectedPath: "/specs/" },
+    { file: "capabilities/index.html", expectedPath: "/capabilities/" },
+    { file: "capabilities/1.0.0/index.html", expectedPath: "/capabilities/1.0.0/" },
     { file: "formats/1.0/index.html", expectedPath: "/formats/1.0/" },
     { file: "formats/1.1/index.html", expectedPath: "/formats/1.1/" },
     { file: "formats/1.2/index.html", expectedPath: "/formats/1.2/" },
@@ -316,7 +322,7 @@ export function verifyBuild(input: {
         !formatPage.includes('id="capability-supports_deletion"') &&
         snapshot.taxonomy.capabilities.some((c) => c.key === "supports_deletion")
       ) {
-        problems.push(`Format ${edition} reference lacks capability definitions.`);
+        problems.push(`Format ${edition} reference lacks capability anchors.`);
       }
     }
     const format13Page = requireFile(staging, "formats/1.3/index.html", problems);

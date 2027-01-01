@@ -1,7 +1,7 @@
 ---
 // Provides a static fallback entry to the current format reference edition.
 // Not responsible for rendering any field rules itself.
-// Reached only when a visitor types /formats/ without an edition.
+// Reached from the capability reference and the unversioned /formats/ URL.
 import BaseLayout from "@/layouts/BaseLayout.astro";
 ---
 
@@ -20,5 +20,6 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
       <li><a href="/formats/1.1/">Algorithm Specification 1.1 — previous edition</a></li>
       <li><a href="/formats/1.0/">Algorithm Specification 1.0 — previous edition</a></li>
     </ul>
+    <p>For registered keys and applicable tasks, see <a href="/capabilities/">AlgSpec Capabilities</a>.</p>
   </div>
 </BaseLayout>

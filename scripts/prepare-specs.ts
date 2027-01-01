@@ -259,34 +259,49 @@ writeArtifact(
 for (const template of ["starter.toml", "example.toml", "README.md"]) {
   copyArtifact(join(specsDir, "templates", template), `templates/${template}`, manifest);
 }
-for (const edition of ["1.0", "1.1"]) {
+for (const edition of ["1.0", "1.1", "1.2", "1.3"]) {
   copyArtifact(
     join(specsDir, "formats", edition, `Algorithm-Specification-${edition}.md`),
     `formats/${edition}/standard.md`,
     manifest,
   );
 }
-for (const edition of ["1.2", "1.3"]) {
-  copyArtifact(
-    join(specsDir, "formats", edition, `Algorithm-Specification-${edition}.md`),
-    `formats/${edition}/standard.md`,
-    manifest,
-  );
-  copyArtifact(
-    join(specsDir, "formats", edition, "AlgSpec-Capabilities-1.0.0.md"),
-    `formats/${edition}/capabilities.md`,
-    manifest,
-  );
-  copyArtifact(
-    join(specsDir, "formats", edition, "AlgSpec-Capabilities-1.0.0.md"),
-    `formats/${edition}/AlgSpec-Capabilities-1.0.0.md`,
-    manifest,
-  );
-  copyArtifact(
-    join(specsDir, "formats", edition, "capabilities.json"),
-    `formats/${edition}/capabilities.json`,
-    manifest,
-  );
+
+const capabilityRoot = join(specsDir, "capabilities");
+const editions = readdirSync(capabilityRoot, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && /^\d+\.\d+\.\d+$/.test(entry.name))
+  .map((entry) => entry.name)
+  .sort();
+// Website PRs build against approved specs main, which can still package 1.0.0 under formats.
+const bundled =
+  editions.length === 0 && existsSync(join(specsDir, "formats/1.3/capabilities.json"));
+for (const version of bundled ? ["1.0.0"] : editions) {
+  const source = bundled ? join(specsDir, "formats/1.3") : join(capabilityRoot, version);
+  const name = `AlgSpec-Capabilities-${version}.md`;
+  const registry = readFileSync(join(source, "capabilities.json"));
+  const reference = readFileSync(join(source, name), "utf8");
+  const document = bundled
+    ? reference.replace("](Algorithm-Specification-1.3.md)", "](https://algspec.org/formats/1.3/)")
+    : reference;
+  if (JSON.parse(registry.toString()).version !== version) {
+    throw new Error(`Registry version does not match capabilities/${version}`);
+  }
+  if (
+    version === snapshot.taxonomy.capabilitiesVersion &&
+    !registry.equals(readFileSync(join(specsDir, "taxonomy/capabilities.json")))
+  ) {
+    throw new Error(`Working registry differs from capability edition ${version}`);
+  }
+  writeArtifact(`capabilities/${version}/${name}`, document, manifest);
+  writeArtifact(`capabilities/${version}/capabilities.json`, registry, manifest);
+
+  // The format baselines stay pinned when the working taxonomy advances.
+  if (version !== "1.0.0") continue;
+  for (const format of ["1.2", "1.3"]) {
+    writeArtifact(`formats/${format}/capabilities.md`, document, manifest);
+    writeArtifact(`formats/${format}/${name}`, document, manifest);
+    writeArtifact(`formats/${format}/capabilities.json`, registry, manifest);
+  }
 }
 for (const guide of readdirSync(join(specsDir, "guides")).filter((name) =>
   name.endsWith(".json"),

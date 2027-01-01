@@ -1,0 +1,55 @@
+---
+// Lists the current catalog questions and links to frozen editions for readers following capability keys.
+// The validator supplies the working vocabulary and each edition owns its task scopes.
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { compareVersions, snapshot } from "@/lib/snapshot.ts";
+
+const { capabilities, capabilitiesVersion: current } = snapshot.taxonomy;
+const editions = Object.keys(import.meta.glob("../../../build/generated/capabilities/*/capabilities.json"))
+  .map((path) => path.split("/").at(-2) ?? "")
+  .sort((a, b) => compareVersions(b, a));
+if (!current || !editions.includes(current)) throw new Error(`Missing capability edition ${current}`);
+const keys = [...capabilities].sort((a, b) => a.key.localeCompare(b.key, "en"));
+const groups = Object.entries(Object.groupBy(keys, ({ key }) => key.charAt(0).toUpperCase()));
+---
+
+<BaseLayout
+  title="AlgSpec Capabilities — directory"
+  description="Look up a capability key, read its selection question and find the registry editions used by AlgSpec."
+  canonicalPath="/capabilities/"
+  width="reading"
+>
+  <div class="reading-column">
+    <p class="small"><a href="/">Home</a> · <a href="/formats/">Format editions</a> · <a href="/tasks/">Browse by problem</a></p>
+    <h1 class="page-heading">AlgSpec Capabilities</h1>
+    <p class="page-intro">
+      Each key asks one question about an algorithm. Select a key to see which tasks it applies to,
+      or open a registry edition to browse related questions together.
+    </p>
+    <h2 class="section-heading">Registry editions</h2>
+    {editions.map((version) => (
+      <div class="release-action-row">
+        <a class="button-secondary" href={`/capabilities/${version}/`}>Capabilities {version}{version === current && " (current)"}</a>
+        <a href={`/capabilities/${version}/AlgSpec-Capabilities-${version}.md`}>Markdown</a>
+        <a href={`/capabilities/${version}/capabilities.json`}>JSON</a>
+      </div>
+    ))}
+    <h2 class="section-heading">Current keys ({keys.length})</h2>
+    <nav class="release-action-row" aria-label="Jump to a letter">
+      {groups.map(([letter]) => <a href={`#keys-${letter}`}>{letter}</a>)}
+    </nav>
+    {groups.map(([letter, entries]) => (
+      <section id={`keys-${letter}`} class="scenario">
+        <h3>{letter}</h3>
+        <dl class="definition-list">
+          {entries?.map(({ key, definition }) => (
+            <>
+              <dt id={`capability-${key}`}><a href={`/capabilities/${current}/#capability-${key}`}><code>{key}</code></a></dt>
+              <dd>{definition}</dd>
+            </>
+          ))}
+        </dl>
+      </section>
+    ))}
+  </div>
+</BaseLayout>

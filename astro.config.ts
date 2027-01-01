@@ -50,7 +50,7 @@ if (existsSync(curatedPath)) {
 // build/generated until the build assembler copies them into staging, so the dev
 // server would 404 them and browser search would fall back to the static index.
 const generatedRoot = resolve(process.cwd(), "build", "generated");
-const devGeneratedPrefixes = ["data/", "specs/", "templates/", "formats/"];
+const devGeneratedPrefixes = ["data/", "specs/", "templates/", "formats/", "capabilities/"];
 const devGeneratedTypes: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".jsonl": "application/json; charset=utf-8",

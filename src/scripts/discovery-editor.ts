@@ -366,7 +366,7 @@ function renderCapabilityEditor(): void {
     description.className = "small muted";
     description.textContent = `${definition.definition} Applicable tasks: ${definition.tasks.join(", ")}.`;
     const defLink = document.createElement("a");
-    defLink.href = `/formats/1.3/#capability-${definition.key}`;
+    defLink.href = `/capabilities/#capability-${definition.key}`;
     defLink.textContent = " Registered definition";
     description.append(defLink);
     const select = document.createElement("select");

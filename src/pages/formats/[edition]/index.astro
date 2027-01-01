@@ -57,7 +57,7 @@ const toc = [
   })),
   ...(showsDiscovery
     ? [
-        { id: "field-capabilities", label: "Capability registry" },
+        { id: "section-capability-registry", label: "Capability registry" },
         { id: "section-relationship-semantics", label: "Relationship semantics" },
         { id: "section-discovery-profile", label: "Discovery profile and indexes" },
         {
@@ -97,8 +97,8 @@ const toc = [
       <label for="format-edition"><strong>Edition</strong></label>
       <FormatEditionSelect selected={edition} />
       <a class="button-secondary" href={`/formats/${edition}/standard.md`}>Complete {edition} standard (Markdown)</a>
-      {showsDiscovery && <a class="button-secondary" href={`/formats/${edition}/capabilities.md`}>Capabilities 1.0.0 reference</a>}
-      {showsDiscovery && <a class="button-secondary" href={`/formats/${edition}/capabilities.json`}>Capability registry JSON</a>}
+      {showsDiscovery && <a class="button-secondary" href="/capabilities/1.0.0/">Capabilities 1.0.0 reference</a>}
+      {showsDiscovery && <a class="button-secondary" href="/capabilities/1.0.0/capabilities.json">Capability registry JSON</a>}
       <a class="button-secondary" href={`https://github.com/algspec/specs/tree/main/formats/${edition}`}>Format files in specs</a>
     </div>
     <p class="small muted">
@@ -155,30 +155,24 @@ const toc = [
     <section id="section-capability-registry" aria-labelledby="capability-registry-heading">
       <h2 id="capability-registry-heading" class="section-heading">Capability registry</h2>
       <p>
-        The capability vocabulary is independently versioned from the TOML format. Registry edition
-        <strong>{snapshot.taxonomy.capabilitiesVersion ?? "unavailable"}</strong> is used for this snapshot. Each key has one stable
-        Boolean question and applicable task IDs. A true value affirms the question, false denies it, and absence is unknown — never false.
-        A key that does not apply to a task is inapplicable and cannot satisfy a Yes or No filter.
+        Format {edition} uses <a href="/capabilities/1.0.0/">AlgSpec Capabilities 1.0.0</a> as its baseline.
+        A value of <code>true</code> affirms the registered claim and <code>false</code> denies it.
+        Omit the key when the answer is unknown or the question does not apply.
       </p>
-      <p class="small">
-        Machine-readable registrations live in <a href={`/formats/${edition}/capabilities.json`}><code>capabilities.json</code></a> and in
-        <a href="/taxonomy.json"><code>/taxonomy.json</code></a>. Vocabulary terms are maintained in <code>taxonomy/terms.json</code>;
-        registered task definitions link to their task pages.
+      <p>
+        The <a href="/capabilities/">current directory</a> lists the questions used by this catalog.
+        Follow a key to see its definition and applicable tasks.
       </p>
-      <div id="field-capabilities">
-        {capabilityItems.map((capability) => (
-          <article class="scenario" id={`capability-${capability.key}`}>
-            <h3><code>{capability.key}</code> — {capability.label}</h3>
-            <p>{capability.definition}</p>
-            <p class="small">
-              Applicable tasks:{(capability.tasks ?? []).length === 0 ? " none registered" : " "}
-              {(capability.tasks ?? []).map((task, index) => (
-                <>{index > 0 ? ", " : ""}<a href={`/tasks/${task}/`}><code>{task}</code></a></>
-              ))}.
-            </p>
-          </article>
-        ))}
-      </div>
+      <details id="field-capabilities">
+        <summary>Capability keys ({capabilityItems.length})</summary>
+        <ul>
+          {capabilityItems.map(({ key }) => (
+            <li id={`capability-${key}`}>
+              <a href={`/capabilities/#capability-${key}`}><code>{key}</code></a>
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
   )}
 
