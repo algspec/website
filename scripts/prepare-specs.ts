@@ -266,26 +266,28 @@ for (const edition of ["1.0", "1.1"]) {
     manifest,
   );
 }
-copyArtifact(
-  join(specsDir, "formats", "1.2", "Algorithm-Specification-1.2.md"),
-  "formats/1.2/standard.md",
-  manifest,
-);
-copyArtifact(
-  join(specsDir, "formats", "1.2", "AlgSpec-Capabilities-1.0.0.md"),
-  "formats/1.2/capabilities.md",
-  manifest,
-);
-copyArtifact(
-  join(specsDir, "formats", "1.2", "AlgSpec-Capabilities-1.0.0.md"),
-  "formats/1.2/AlgSpec-Capabilities-1.0.0.md",
-  manifest,
-);
-copyArtifact(
-  join(specsDir, "formats", "1.2", "capabilities.json"),
-  "formats/1.2/capabilities.json",
-  manifest,
-);
+for (const edition of ["1.2", "1.3"]) {
+  copyArtifact(
+    join(specsDir, "formats", edition, `Algorithm-Specification-${edition}.md`),
+    `formats/${edition}/standard.md`,
+    manifest,
+  );
+  copyArtifact(
+    join(specsDir, "formats", edition, "AlgSpec-Capabilities-1.0.0.md"),
+    `formats/${edition}/capabilities.md`,
+    manifest,
+  );
+  copyArtifact(
+    join(specsDir, "formats", edition, "AlgSpec-Capabilities-1.0.0.md"),
+    `formats/${edition}/AlgSpec-Capabilities-1.0.0.md`,
+    manifest,
+  );
+  copyArtifact(
+    join(specsDir, "formats", edition, "capabilities.json"),
+    `formats/${edition}/capabilities.json`,
+    manifest,
+  );
+}
 for (const guide of readdirSync(join(specsDir, "guides")).filter((name) =>
   name.endsWith(".json"),
 )) {

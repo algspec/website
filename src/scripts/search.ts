@@ -69,7 +69,7 @@ const facetLabels: Record<FacetKey, string> = {
   execution: "Execution",
   property: "Properties",
   implementation: "Implementation difficulty",
-  status: "Review status",
+  status: "Status",
   evidence: "Evidence basis",
 };
 const pageSnapshot =
@@ -143,7 +143,7 @@ function renderActiveFilters(filters: SearchFilters, reload: () => void): void {
 }
 
 function groupOf(record: SearchRecord): keyof typeof groups {
-  if (["reviewed", "reproduced"].includes(record.effectiveStatus)) return "reviewed";
+  if (["reviewed", "reproduced", "published"].includes(record.effectiveStatus)) return "reviewed";
   if (record.effectiveStatus === "draft") return "drafts";
   return "other";
 }
@@ -151,7 +151,21 @@ function groupOf(record: SearchRecord): keyof typeof groups {
 function evidenceText(basis: SearchRecord["evidenceBasis"]): string {
   if (basis === "reproduced") return "Reproduced evidence";
   if (basis === "editorial-review") return "Editorial review only";
+  if (basis === "ai-tested") return "AI tested";
   return "Unreviewed draft/entry";
+}
+
+function statusWords(record: SearchRecord): string {
+  if (record.effectiveStatus === "draft" && record.format === "1.3") return "Draft · Ready to use";
+  if (record.effectiveStatus === "published") return "Published · AI tested";
+  const words: Record<string, string> = {
+    draft: "Draft — not independently reviewed",
+    reviewed: "Reviewed",
+    reproduced: "Reproduced",
+    withdrawn: "Withdrawn",
+    unavailable: "No selected release",
+  };
+  return words[record.effectiveStatus] ?? record.effectiveStatus;
 }
 
 function versionText(record: SearchRecord): string {
@@ -185,16 +199,16 @@ function renderResult(record: SearchRecord, matchReason: string | null): HTMLLIE
   meta.append(version);
   const status = element("span", "status-badge");
   status.dataset.status = record.effectiveStatus;
-  const statusWords: Record<string, string> = {
-    draft: "Draft — not independently reviewed",
-    reviewed: "Reviewed",
-    reproduced: "Reproduced",
-    withdrawn: "Withdrawn",
-    unavailable: "No selected release",
-  };
-  status.textContent = `${record.effectiveStatus === "withdrawn" || record.effectiveStatus === "draft" ? "⚠ " : "✓ "}${statusWords[record.effectiveStatus] ?? record.effectiveStatus}`;
+  const warning =
+    record.effectiveStatus === "withdrawn" ||
+    (record.effectiveStatus === "draft" && record.format !== "1.3");
+  const storedSuffix =
+    record.status && record.status !== record.effectiveStatus
+      ? ` (stored status: ${record.status})`
+      : "";
+  status.textContent = `${warning ? "⚠ " : "✓ "}${statusWords(record)}${storedSuffix}`;
   meta.append(status);
-  if (record.effectiveStatus !== "draft")
+  if (record.effectiveStatus !== "draft" && record.format !== "1.3")
     meta.append(element("span", undefined, evidenceText(record.evidenceBasis)));
   if (record.recommendation === "recommended")
     meta.append(element("span", undefined, "Current recommendation"));

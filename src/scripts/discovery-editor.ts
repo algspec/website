@@ -162,7 +162,7 @@ function previewSearchResult(): void {
 
   const meta = document.createElement("p");
   meta.className = "meta-line";
-  const pieces = ["v0.1.0 (preview)", "Draft — not independently reviewed", "Local preview"];
+  const pieces = ["v0.1.0 (preview)", "Draft · Ready to use", "Local preview"];
   for (const piece of pieces) {
     const span = document.createElement("span");
     span.textContent = piece;
@@ -366,7 +366,7 @@ function renderCapabilityEditor(): void {
     description.className = "small muted";
     description.textContent = `${definition.definition} Applicable tasks: ${definition.tasks.join(", ")}.`;
     const defLink = document.createElement("a");
-    defLink.href = `/formats/1.2/#capability-${definition.key}`;
+    defLink.href = `/formats/1.3/#capability-${definition.key}`;
     defLink.textContent = " Registered definition";
     description.append(defLink);
     const select = document.createElement("select");

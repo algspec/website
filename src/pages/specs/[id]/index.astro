@@ -114,12 +114,12 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
     {state === "pending" && previewSelected && (
       <>
         <section id="decision" aria-labelledby="decision-heading">
-          <h2 id="decision-heading" class="subsection-heading">No current recommendation — review is pending</h2>
+          <h2 id="decision-heading" class="subsection-heading">{previewSelected.format === "1.3" ? "No current recommendation — draft ready to use" : "No current recommendation — review is pending"}</h2>
           <div class="release-action-row">
             <a class="button-primary" href={previewSelected.releasePagePath}>Open draft release {previewSelected.version}</a>
             <a class="button-secondary" href={`${previewSelected.releasePagePath}#verification`}>See the checks</a>
           </div>
-          <p>This draft is available for testing. Check its assumptions and run the examples against your own implementation.</p>
+          <p>{previewSelected.format === "1.3" ? "This draft is ready to use by exact version while AI testing is pending. Check its assumptions and run the examples against your own implementation." : "This draft is available for testing. Check its assumptions and run the examples against your own implementation."}</p>
           <details class="disclosure">
             <summary>Release details and download policy</summary>
             <ReleaseIdentity release={previewSelected} showIntro={false} />
@@ -203,7 +203,7 @@ const alternatives = display ? outgoingForRelease(snapshot, display).filter((row
         {releases.map((release) => (
           <li>
             <a href={release.releasePagePath}><code>{release.version}</code></a>{" "}
-            <StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} />
+            <StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} format={release.format} />
             {catalog?.recommendedVersion === release.version && <> · <strong>Recommended</strong></>}
             {catalog?.previewVersion === release.version && catalog?.recommendedVersion !== release.version && <> · <strong>Draft preview</strong></>}
             {catalog?.recommendedVersion !== release.version && catalog?.previewVersion !== release.version && <> · Not selected</>}

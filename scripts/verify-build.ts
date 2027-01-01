@@ -85,6 +85,7 @@ export function verifyBuild(input: {
     "formats/1.0/index.html",
     "formats/1.1/index.html",
     "formats/1.2/index.html",
+    "formats/1.3/index.html",
     "tasks/index.html",
     "compare/index.html",
     "contribute/index.html",
@@ -114,6 +115,10 @@ export function verifyBuild(input: {
     "formats/1.2/capabilities.md",
     "formats/1.2/AlgSpec-Capabilities-1.0.0.md",
     "formats/1.2/capabilities.json",
+    "formats/1.3/standard.md",
+    "formats/1.3/capabilities.md",
+    "formats/1.3/AlgSpec-Capabilities-1.0.0.md",
+    "formats/1.3/capabilities.json",
   ]) {
     requireFile(staging, path, problems);
   }
@@ -129,6 +134,7 @@ export function verifyBuild(input: {
     { file: "formats/1.0/index.html", expectedPath: "/formats/1.0/" },
     { file: "formats/1.1/index.html", expectedPath: "/formats/1.1/" },
     { file: "formats/1.2/index.html", expectedPath: "/formats/1.2/" },
+    { file: "formats/1.3/index.html", expectedPath: "/formats/1.3/" },
     { file: "tasks/index.html", expectedPath: "/tasks/" },
     { file: "compare/index.html", expectedPath: "/compare/" },
     { file: "contribute/index.html", expectedPath: "/contribute/" },
@@ -304,12 +310,21 @@ export function verifyBuild(input: {
       requireFile(staging, "data/v1/catalog.json", problems) || "{}",
     ) as { snapshot?: string };
     if (apiCatalog.snapshot !== snapshot.snapshot) problems.push("Catalog API snapshot mismatch.");
-    const formatPage = requireFile(staging, "formats/1.2/index.html", problems);
+    for (const edition of ["1.2", "1.3"]) {
+      const formatPage = requireFile(staging, `formats/${edition}/index.html`, problems);
+      if (
+        !formatPage.includes('id="capability-supports_deletion"') &&
+        snapshot.taxonomy.capabilities.some((c) => c.key === "supports_deletion")
+      ) {
+        problems.push(`Format ${edition} reference lacks capability definitions.`);
+      }
+    }
+    const format13Page = requireFile(staging, "formats/1.3/index.html", problems);
     if (
-      !formatPage.includes('id="capability-supports_deletion"') &&
-      snapshot.taxonomy.capabilities.some((c) => c.key === "supports_deletion")
+      !format13Page.includes('id="field-spec-independent-ai-review"') ||
+      !format13Page.includes('id="field-spec-human-review"')
     ) {
-      problems.push("Format 1.2 reference lacks capability definitions.");
+      problems.push("Format 1.3 reference lacks validation date fields.");
     }
   } catch {
     problems.push("Derived JSON snapshot checks failed.");

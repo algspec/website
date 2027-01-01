@@ -27,13 +27,26 @@ function identityLines(snapshot: Snapshot, release: SnapshotRelease): string[] {
     `Algorithm ID: ${release.id}`,
     `Release: ${release.version}`,
     `Format edition: ${release.format}`,
-    `Format URL: ${snapshot.format.url}`,
+    `Format URL: ${release.formatUrl || snapshot.format.url}`,
     `Exact TOML URL: ${release.canonicalUrl}`,
     `Exact download path: ${release.tomlPath}`,
     `Release page URL: https://algspec.org${release.releasePagePath}`,
     `License: ${release.license}`,
     `Embedded status: ${release.status}`,
     `Effective status: ${release.effectiveStatus}`,
+    ...(release.format === "1.3"
+      ? [
+          `Status label: ${
+            release.effectiveStatus === "published"
+              ? "Published · AI tested"
+              : release.effectiveStatus === "draft"
+                ? "Draft · Ready to use"
+                : "Withdrawn"
+          }${release.effectiveStatus !== release.status ? ` (stored status: ${release.status})` : ""}`,
+          `Independent AI review: ${release.document.spec.independent_ai_review || "Not recorded"}`,
+          `Human review: ${release.document.spec.human_review || "Not recorded"}`,
+        ]
+      : []),
     `SHA-256 of original TOML: ${release.sha256}`,
     `Original TOML byte count: ${release.bytes}`,
     "Digest scope: the SHA-256 above covers the original TOML bytes only. Catalog notices and this context are site metadata, not part of the TOML.",

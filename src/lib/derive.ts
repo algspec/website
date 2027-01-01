@@ -10,6 +10,7 @@ import type {
 } from "./types.ts";
 
 export function evidenceBasis(release: SnapshotRelease): SearchRecord["evidenceBasis"] {
+  if (release.format === "1.3" && release.status === "published") return "ai-tested";
   const reviews = release.document.reviews ?? [];
   if (reviews.some((review) => review.kind === "reproduction" && review.result === "pass"))
     return "reproduced";
@@ -158,6 +159,7 @@ export function buildSearchRecords(snapshot: Snapshot): SearchRecord[] {
       title: source.title,
       aliases: classification.aliases ?? [],
       version,
+      format: source.format,
       selected,
       recommendation: catalog.recommendation,
       status,
@@ -261,6 +263,10 @@ export function buildCatalogApi(
           sha256: release.sha256,
           markdownPath: `${release.releasePagePath}spec.md`,
         };
+        if (release.format === "1.3") {
+          base.independent_ai_review = release.document.spec.independent_ai_review ?? "";
+          base.human_review = release.document.spec.human_review ?? "";
+        }
         if (release.document.cases && release.document.cases.length > 0) {
           base.casesPath = `${release.releasePagePath}cases.jsonl`;
         }
@@ -331,6 +337,12 @@ export function buildReleaseApi(
       date: release.updated,
       status: release.status,
       effectiveStatus: release.effectiveStatus,
+      ...(release.format === "1.3"
+        ? {
+            independent_ai_review: release.document.spec.independent_ai_review ?? "",
+            human_review: release.document.spec.human_review ?? "",
+          }
+        : {}),
       canonicalUrl: release.canonicalUrl,
       pagePath: release.releasePagePath,
       exactDownloadPath: release.tomlPath,
@@ -397,7 +409,23 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   lines.push(`- Algorithm ID: \`${release.id}\``);
   lines.push(`- Release: \`${release.version}\``);
   lines.push(`- Format: [${release.format}](${release.formatUrl || snapshot.format.url})`);
-  lines.push(`- Status: ${release.status}; effective status: ${release.effectiveStatus}`);
+  if (release.format === "1.3") {
+    const statusLabel =
+      release.effectiveStatus === "published"
+        ? "Published · AI tested"
+        : release.effectiveStatus === "draft"
+          ? "Draft · Ready to use"
+          : "Withdrawn";
+    lines.push(
+      `- Status: ${statusLabel}${release.effectiveStatus !== release.status ? ` (stored status: ${release.status})` : ""}; effective status: ${release.effectiveStatus}`,
+    );
+  } else {
+    lines.push(`- Status: ${release.status}; effective status: ${release.effectiveStatus}`);
+  }
+  if (release.format === "1.3") {
+    lines.push(`- Independent AI review: ${doc.spec.independent_ai_review || "Not recorded"}`);
+    lines.push(`- Human review: ${doc.spec.human_review || "Not recorded"}`);
+  }
   lines.push(`- Updated: ${release.updated}`);
   lines.push(`- License: ${release.license}`);
   lines.push(`- Authors: ${doc.spec.authors.join(", ")}`);
@@ -689,6 +717,12 @@ export function buildDiscoveryIndexes(snapshot: Snapshot): DiscoveryIndexes {
         withdrawn:
           release.effectiveStatus === "withdrawn" ||
           release.notices.some((notice) => notice.severity === "withdrawn"),
+        ...(release.format === "1.3"
+          ? {
+              independent_ai_review: release.document.spec.independent_ai_review ?? "",
+              human_review: release.document.spec.human_review ?? "",
+            }
+          : {}),
         page: release.releasePagePath,
         download: release.tomlPath,
       })),
@@ -1045,7 +1079,7 @@ function page(title, description, canonicalPath, body, noindex = false) {
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="site-header"><div class="site-header__inner app-layout">
 <a class="brand" href="/" aria-label="AlgSpec"><span>AlgSpec</span></a>
-<nav aria-label="Primary"><ul class="nav-list"><li><a class="nav-link" href="/specs/">Browse</a></li><li><a class="nav-link" href="/compare/" aria-current="page">Compare</a></li><li><a class="nav-link" href="/contribute/">Contribute</a></li><li><a class="nav-link" href="/formats/1.2/">Format</a></li><li><a class="nav-link" href="/agents/">AI Agents</a></li><li><a class="nav-link" href="/specs/#search">Search</a></li></ul></nav>
+<nav aria-label="Primary"><ul class="nav-list"><li><a class="nav-link" href="/specs/">Browse</a></li><li><a class="nav-link" href="/compare/" aria-current="page">Compare</a></li><li><a class="nav-link" href="/contribute/">Contribute</a></li><li><a class="nav-link" href="/formats/1.3/">Format</a></li><li><a class="nav-link" href="/agents/">AI Agents</a></li><li><a class="nav-link" href="/specs/#search">Search</a></li></ul></nav>
 <button id="theme-btn" class="focus-outline nav-link" type="button" aria-label="Switch theme">Theme</button>
 </div></header>
 <main id="main-content" tabindex="-1" class="app-layout-compare">
@@ -1083,6 +1117,23 @@ function stateLabel(state) {
   return "Inapplicable";
 }
 
+function releaseStatusLabel(release) {
+  if (release.format !== "1.3") {
+    return release.effectiveStatus !== release.status
+      ? release.effectiveStatus + " (stored status: " + release.status + ")"
+      : release.effectiveStatus;
+  }
+  const base =
+    release.effectiveStatus === "published"
+      ? "Published · AI tested"
+      : release.effectiveStatus === "draft"
+        ? "Draft · Ready to use"
+        : release.effectiveStatus;
+  return release.effectiveStatus !== release.status
+    ? base + " (stored status: " + release.status + ")"
+    : base;
+}
+
 function renderColumnHead(column) {
   const release = column.release;
   const title = release
@@ -1090,8 +1141,8 @@ function renderColumnHead(column) {
     : esc(column.title);
   let html = "<th scope=\\"col\\">" + title;
   if (release) {
-    html += \`<span class="release-label">Version \${esc(release.version)} · \${esc(release.effectiveStatus)}</span>\`;
-    html += \`<span class="release-label">Status: \${esc(release.status)} · Updated \${esc(release.updated)}</span>\`;
+    html += \`<span class="release-label">Version \${esc(release.version)} · \${esc(releaseStatusLabel(release))}</span>\`;
+    html += \`<span class="release-label">Status: \${esc(releaseStatusLabel(release))} · Updated \${esc(release.updated)}</span>\`;
     html += \`<span class="release-label">Format \${esc(release.format)} · License \${esc(release.license)}</span>\`;
     html += \`<span class="release-label"><a href="\${esc(release.releasePagePath)}">Exact release page</a> · <a href="\${esc(release.tomlPath)}">Download \${esc(release.id)}-\${esc(release.version)}.toml</a></span>\`;
     if (Array.isArray(release.notices) && release.notices.length > 0) {
@@ -1189,12 +1240,16 @@ function cellEvidence(column) {
   const release = column.release;
   if (!release) return '<p class="small muted">Unavailable</p>';
   const doc = release.document;
-  let html = block("Embedded status", release.status) + block("Effective status", release.effectiveStatus);
+  let html = block("Status", releaseStatusLabel(release));
+  if (release.format === "1.3") {
+    html += block("Independent AI review", doc.spec.independent_ai_review || "Not recorded");
+    html += block("Human review", doc.spec.human_review || "Not recorded");
+  }
   if (Array.isArray(release.notices) && release.notices.length > 0) {
     html += list(release.notices.map((notice) => notice.severity.toUpperCase() + ": " + notice.reason));
   }
   const reviews = doc.reviews || [];
-  if (reviews.length === 0) html += '<p class="small muted">No editorial or reproduction reviews recorded for this release.</p>';
+  if (reviews.length === 0) html += '<p class="small muted">No optional review reports recorded for this release.</p>';
   else html += list(reviews.map((review) => review.kind + " by " + review.reviewer + " (" + review.date + "): " + review.result + (review.independent ? ", independent" : "") + ". " + review.report));
   return html;
 }
@@ -1241,7 +1296,7 @@ function capabilityCell(column, taskId) {
   let html = "";
   for (const key of keys) {
     const state = solved ? ((column.capabilityStates || {})[taskId] || {})[key] || "unknown" : "inapplicable";
-    html += \`<p class="small"><a href="/formats/1.2/#capability-\${esc(key)}"><code>\${esc(key)}</code></a>: <strong>\${esc(stateLabel(state))}</strong></p>\`;
+    html += \`<p class="small"><a href="/formats/1.3/#capability-\${esc(key)}"><code>\${esc(key)}</code></a>: <strong>\${esc(stateLabel(state))}</strong></p>\`;
   }
   return html;
 }

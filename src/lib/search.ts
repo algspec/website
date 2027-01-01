@@ -132,6 +132,7 @@ function exactRank(record: SearchRecord, query: string): number | null {
 }
 
 function statusPriority(record: SearchRecord): number {
+  if (record.effectiveStatus === "published") return 4;
   if (record.effectiveStatus === "reproduced") return 3;
   if (record.effectiveStatus === "reviewed") return 2;
   if (record.effectiveStatus === "draft") return 1;

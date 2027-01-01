@@ -31,7 +31,7 @@ const actions = [
   ["Supply measurements", "Operation, workload, hardware, build, protocol, runs, date, values and limitations", "Review against performance and observation rules"],
   ["Reproduce an entry", "Implementation revision, independence, checks run, failures, report", "Evidence assessed against review requirements"],
   ["Propose an algorithm", "Problem, method, existing alternatives, distinctive value, source or derivation", "Scope review before full authoring"],
-  ["Submit a full entry", "One TOML file plus provenance and contribution terms", "Automated validation, preview and human review"],
+  ["Submit a full entry", "One TOML file plus provenance and contribution terms", "Automated validation, preview and editorial processing"],
 ];
 const formActions: Array<[string, string, string]> = [
   ["correction", "Correct wording or a claim", "correction.yml"],
@@ -107,7 +107,7 @@ const discoveryJson = JSON.stringify(discoveryContext)
   description="Report a counterexample, correct a claim, report reuse, supply measurements, reproduce an entry or author a self-identifying AlgSpec TOML release."
   canonicalPath="/contribute/"
 >
-  <p class="small"><a href="/needs/">Open editorial needs</a> · <a href="/specs/">Browse specifications</a> · <a href="/formats/1.2/">Format 1.2 reference</a></p>
+  <p class="small"><a href="/needs/">Open editorial needs</a> · <a href="/specs/">Browse specifications</a> · <a href="/formats/1.3/">Format 1.3 reference</a></p>
   <h1>Contribute a correction or specification</h1>
   <p>
     Reading and reuse require no registration. Correcting one sentence does not require understanding the complete schema.
@@ -186,7 +186,7 @@ const discoveryJson = JSON.stringify(discoveryContext)
         </div>
         <div class="field">
           <label for="report-format">Format edition (from selected release)</label>
-          <input id="report-format" name="format" type="text" readonly placeholder="1.2" />
+          <input id="report-format" name="format" type="text" readonly placeholder="1.3" />
         </div>
         <div class="field">
           <label for="report-page">Release page URL (from selected release)</label>
@@ -276,7 +276,7 @@ const discoveryJson = JSON.stringify(discoveryContext)
       <a href="/templates/starter.toml">Starter file (intentionally incomplete)</a> ·
       <a href="/templates/example.toml">Complete sliding argmax example</a> ·
       <a href="/templates/README.md">Annotated authoring walkthrough</a> ·
-      <a href="/formats/1.2/">Field rules</a>
+      <a href="/formats/1.3/">Field rules</a>
     </p>
 
     <div class="form-grid form-grid--two">
@@ -291,28 +291,31 @@ const discoveryJson = JSON.stringify(discoveryContext)
     </div>
     <dl class="definition-list">
       <dt>Derived filename</dt><dd><code id="author-filename">—</code></dd>
-      <dt>Format URL</dt><dd><code>https://algspec.org/formats/1.2/</code></dd>
+      <dt>Format URL</dt><dd><code>https://algspec.org/formats/1.3/</code></dd>
       <dt>Canonical URL (required before catalog publication)</dt><dd><code id="author-canonical">—</code></dd>
     </dl>
     <p class="small">
       Field rules and valid examples:
-      <a href="/formats/1.2/#field-spec-id"><code>id</code></a>,
-      <a href="/formats/1.2/#field-spec-version"><code>version</code></a>,
-      <a href="/formats/1.2/#field-spec-format"><code>format</code></a>,
-      <a href="/formats/1.2/#field-spec-format-url"><code>format_url</code></a>,
-      <a href="/formats/1.2/#field-spec-canonical-url"><code>canonical_url</code></a>,
-      <a href="/formats/1.2/#field-spec-title"><code>title</code></a>,
-      <a href="/formats/1.2/#field-spec-summary"><code>summary</code></a>,
-      <a href="/formats/1.2/#field-spec-license"><code>license</code></a>,
-      <a href="/formats/1.2/#field-discovery-problems"><code>discovery.problems</code></a>,
-      <a href="/formats/1.2/#field-capabilities-key"><code>capabilities</code></a>.
+      <a href="/formats/1.3/#field-spec-id"><code>id</code></a>,
+      <a href="/formats/1.3/#field-spec-version"><code>version</code></a>,
+      <a href="/formats/1.3/#field-spec-format"><code>format</code></a>,
+      <a href="/formats/1.3/#field-spec-format-url"><code>format_url</code></a>,
+      <a href="/formats/1.3/#field-spec-canonical-url"><code>canonical_url</code></a>,
+      <a href="/formats/1.3/#field-spec-title"><code>title</code></a>,
+      <a href="/formats/1.3/#field-spec-summary"><code>summary</code></a>,
+      <a href="/formats/1.3/#field-spec-status"><code>status</code></a>,
+      <a href="/formats/1.3/#field-spec-independent-ai-review"><code>independent_ai_review</code></a>,
+      <a href="/formats/1.3/#field-spec-human-review"><code>human_review</code></a>,
+      <a href="/formats/1.3/#field-spec-license"><code>license</code></a>,
+      <a href="/formats/1.3/#field-discovery-problems"><code>discovery.problems</code></a>,
+      <a href="/formats/1.3/#field-capabilities-key"><code>capabilities</code></a>.
     </p>
     <p id="author-derive-warning" class="notice notice--warning" role="alert" hidden></p>
 
     <h3>Copyable identity header</h3>
     <pre id="author-header" tabindex="0" aria-label="Copyable AlgSpec identity header"><code>[spec]
-format = "1.2"
-format_url = "https://algspec.org/formats/1.2/"
+format = "1.3"
+format_url = "https://algspec.org/formats/1.3/"
 id = "your-algorithm-id"
 version = "0.1.0"
 canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code></pre>
@@ -371,7 +374,7 @@ canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code><
       does not publish or validate cross-field semantics; CI and the Node.js validator remain authoritative.
     </p>
     <noscript>
-      <div class="notice notice--warning"><p>The interactive discovery preview, capability editor and relationship picker require JavaScript. You can still author TOML manually using the <a href="/formats/1.2/">format 1.2 reference</a>.</p></div>
+      <div class="notice notice--warning"><p>The interactive discovery preview, capability editor and relationship picker require JavaScript. You can still author TOML manually using the <a href="/formats/1.3/">format 1.3 reference</a>.</p></div>
     </noscript>
     <form id="discovery-form" novalidate>
       <div class="form-grid form-grid--two">
@@ -427,7 +430,7 @@ canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code><
     <h3>Task-aware capability editor</h3>
     <p class="small muted">
       Only capabilities registered for the selected tasks are offered. Unset is not false and produces no TOML entry.
-      <a href="/formats/1.2/#section-capability-registry">Capability registry definitions</a>.
+      <a href="/formats/1.3/#section-capability-registry">Capability registry definitions</a>.
     </p>
     <div id="capability-editor"></div>
     <div class="form-actions no-print">
@@ -563,9 +566,8 @@ canonical_url = "https://algspec.org/specs/your-algorithm-id-0.1.0.toml"</code><
   <section id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">What happens after you send a report</h2>
     <p>
-      Maintainers acknowledge receipt, assign an owner and label the request by type and status. The editorial sequence is <strong>proposal → accepted scope → draft → independent review → release</strong>; workflow labels stay separate from
-      specification status. A solo editor may publish clearly labeled drafts while awaiting independent review. Reproduction is
-      optional and evidence-based. A material defect gets a catalog notice immediately, even before corrected TOML is ready, and a
+      Maintainers acknowledge receipt, assign an owner and label the request by type and status. The editorial sequence is <strong>proposal → accepted scope → draft → AI testing for published status → release</strong>; workflow labels stay separate from
+      specification status. The authoring AI may complete all feasible testing without additional review; independent AI review, including reproduction, and human review are optional and evidence-based. A material defect gets a catalog notice immediately, even before corrected TOML is ready, and a
       correction ships as a new release.
     </p>
     <p class="small muted">

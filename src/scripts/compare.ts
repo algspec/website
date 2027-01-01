@@ -223,8 +223,12 @@ function renderBottlenecks(column: ComparisonColumn): HTMLElement {
 function renderEvidence(column: ComparisonColumn): HTMLElement {
   const cell = el("div");
   if (!column.release) return unavailableCell(column);
-  addBlock(cell, "Embedded status", column.release.status);
-  addBlock(cell, "Effective status", column.release.effectiveStatus);
+  addBlock(cell, "Status", releaseStatusLabel(column.release));
+  if (column.release.format === "1.3") {
+    const spec = column.release.document.spec;
+    addBlock(cell, "Independent AI review", spec.independent_ai_review || "Not recorded");
+    addBlock(cell, "Human review", spec.human_review || "Not recorded");
+  }
   if (column.release.notices.length > 0) {
     const list = el("ul", undefined, "small");
     for (const notice of column.release.notices)
@@ -233,9 +237,7 @@ function renderEvidence(column: ComparisonColumn): HTMLElement {
   }
   const reviews = column.release.document.reviews ?? [];
   if (reviews.length === 0) {
-    cell.append(
-      el("p", "No editorial or reproduction reviews recorded for this release.", "small muted"),
-    );
+    cell.append(el("p", "No optional review reports recorded for this release.", "small muted"));
   } else {
     const list = el("ul", undefined, "small");
     for (const review of reviews) {
@@ -292,6 +294,24 @@ function unavailableCell(column: ComparisonColumn): HTMLElement {
   return cell;
 }
 
+function releaseStatusLabel(release: ComparisonColumn["release"]): string {
+  if (!release) return "Unavailable";
+  if (release.format !== "1.3") {
+    return release.effectiveStatus !== release.status
+      ? `${release.effectiveStatus} (stored status: ${release.status})`
+      : release.effectiveStatus;
+  }
+  const base =
+    release.effectiveStatus === "published"
+      ? "Published · AI tested"
+      : release.effectiveStatus === "draft"
+        ? "Draft · Ready to use"
+        : release.effectiveStatus;
+  return release.effectiveStatus !== release.status
+    ? `${base} (stored status: ${release.status})`
+    : base;
+}
+
 function renderColumnHead(column: ComparisonColumn): HTMLElement {
   const th = el("th");
   th.scope = "col";
@@ -301,8 +321,8 @@ function renderColumnHead(column: ComparisonColumn): HTMLElement {
     title.href = release.releasePagePath;
     th.append(title);
     for (const line of [
-      `Version ${release.version} · ${release.effectiveStatus}`,
-      `Status: ${release.status} · Updated ${release.updated}`,
+      `Version ${release.version} · ${releaseStatusLabel(release)}`,
+      `Status: ${releaseStatusLabel(release)} · Updated ${release.updated}`,
       `Format ${release.format} · License ${release.license}`,
     ]) {
       th.append(el("span", line, "release-label"));

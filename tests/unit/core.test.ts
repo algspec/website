@@ -317,7 +317,7 @@ describe("derived data and catalogue policy", () => {
     expect(discovery?.pagePath).toBe(`/specs/${modified.catalog[0]?.id}/`);
     const facets = facetOptions(records);
     expect(facets.implementation).toContain("moderate");
-    expect(facets.evidence).toContain("unreviewed");
+    expect(facets.evidence).toContain("ai-tested");
   });
 
   it("exposes a rolling download link only for a recommended version", () => {
@@ -452,7 +452,7 @@ describe("homepage demonstration and agent context", () => {
     expect(slidingArgmax([5, 5, 1], 2, true)).toEqual([1, 1]);
     const result = validateHomeDemo(snapshot);
     expect(result.valid).toBe(true);
-    expect(result.releaseVersion).toBe("1.0.2");
+    expect(result.releaseVersion).toBe("1.0.3");
     expect(result.expected).toEqual([0, 1]);
     expect(result.buggy).toEqual([1, 1]);
   });
@@ -461,7 +461,7 @@ describe("homepage demonstration and agent context", () => {
     const broken: Snapshot = {
       ...snapshot,
       releases: snapshot.releases.map((release) =>
-        release.id === "sliding-argmax-deque" && release.version === "1.0.2"
+        release.id === "sliding-argmax-deque" && release.version === "1.0.3"
           ? {
               ...release,
               document: {

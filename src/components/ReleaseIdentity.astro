@@ -13,6 +13,7 @@ interface Props {
 const { release, showIntro = true, showCanonical = true } = Astro.props;
 const doc = release.document;
 const formatEdition = doc.spec.format;
+const is13 = formatEdition === "1.3";
 const difficulty = doc.assessment.implementation;
 const mainDrawback = doc.assessment.drawbacks[0] ?? "Unspecified";
 ---
@@ -27,10 +28,16 @@ const mainDrawback = doc.assessment.drawbacks[0] ?? "Unspecified";
     <dd><code>{release.id}</code></dd>
     <dt>Release</dt>
     <dd><code>{release.version}</code> (<a href={release.releasePagePath}>exact release page</a>)</dd>
-    <dt>Review status</dt>
-    <dd><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} /></dd>
+    <dt>{is13 ? "Release status" : "Review status"}</dt>
+    <dd><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} format={formatEdition} /></dd>
     <dt>Format</dt>
     <dd><a href={`/formats/${formatEdition}/`}>AlgSpec {formatEdition}</a></dd>
+    {is13 && <>
+      <dt>Independent AI review</dt>
+      <dd>{doc.spec.independent_ai_review || "Not recorded"}</dd>
+      <dt>Human review</dt>
+      <dd>{doc.spec.human_review || "Not recorded"}</dd>
+    </>}
     <dt>Date</dt>
     <dd>{release.updated}</dd>
     <dt>License</dt>

@@ -13,7 +13,7 @@
 - [Task registry](https://algspec.org/tasks.json): Problem-oriented algorithm discovery.
 - [Taxonomy](https://algspec.org/taxonomy.json): Classification vocabulary and capability definitions.
 - [Relationships](https://algspec.org/relationships.json): Algorithm relationships and alternatives.
-- [Specification format 1.2](https://algspec.org/formats/1.2/): Interpretation of TOML specifications.
+- [Specification format 1.3](https://algspec.org/formats/1.3/): Interpretation of TOML specifications.
 
 ## Documentation
 
