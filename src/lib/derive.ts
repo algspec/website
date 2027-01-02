@@ -10,7 +10,8 @@ import type {
 } from "./types.ts";
 
 export function evidenceBasis(release: SnapshotRelease): SearchRecord["evidenceBasis"] {
-  if (release.format === "1.3" && release.status === "published") return "ai-tested";
+  if ((release.format === "1.3" || release.format === "1.4") && release.status === "published")
+    return "ai-tested";
   const reviews = release.document.reviews ?? [];
   if (reviews.some((review) => review.kind === "reproduction" && review.result === "pass"))
     return "reproduced";
@@ -263,7 +264,7 @@ export function buildCatalogApi(
           sha256: release.sha256,
           markdownPath: `${release.releasePagePath}spec.md`,
         };
-        if (release.format === "1.3") {
+        if (release.format === "1.3" || release.format === "1.4") {
           base.independent_ai_review = release.document.spec.independent_ai_review ?? "";
           base.human_review = release.document.spec.human_review ?? "";
         }
@@ -337,7 +338,7 @@ export function buildReleaseApi(
       date: release.updated,
       status: release.status,
       effectiveStatus: release.effectiveStatus,
-      ...(release.format === "1.3"
+      ...(release.format === "1.3" || release.format === "1.4"
         ? {
             independent_ai_review: release.document.spec.independent_ai_review ?? "",
             human_review: release.document.spec.human_review ?? "",
@@ -409,7 +410,7 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   lines.push(`- Algorithm ID: \`${release.id}\``);
   lines.push(`- Release: \`${release.version}\``);
   lines.push(`- Format: [${release.format}](${release.formatUrl || snapshot.format.url})`);
-  if (release.format === "1.3") {
+  if (release.format === "1.3" || release.format === "1.4") {
     const statusLabel =
       release.effectiveStatus === "published"
         ? "Published · AI tested"
@@ -422,7 +423,7 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   } else {
     lines.push(`- Status: ${release.status}; effective status: ${release.effectiveStatus}`);
   }
-  if (release.format === "1.3") {
+  if (release.format === "1.3" || release.format === "1.4") {
     lines.push(`- Independent AI review: ${doc.spec.independent_ai_review || "Not recorded"}`);
     lines.push(`- Human review: ${doc.spec.human_review || "Not recorded"}`);
   }
@@ -518,6 +519,22 @@ export function buildSpecMarkdown(snapshot: Snapshot, release: SnapshotRelease):
   lines.push("### Edge cases", "", list(doc.contract.edge_cases), "");
   lines.push("### Freedom", "", list(doc.contract.freedom), "");
   if (doc.contract.randomness) lines.push("### Randomness", "", doc.contract.randomness, "");
+  if (doc.randomness) {
+    const profile = doc.randomness;
+    lines.push(
+      "### Randomness profile",
+      "",
+      `- Result correctness: ${profile.result_correctness}`,
+      `- Randomness phase: ${profile.randomness_phase.join(", ")}`,
+      `- Runtime guarantee: ${profile.runtime_guarantee}`,
+      `- Space guarantee: ${profile.space_guarantee}`,
+      `- Failure detection: ${profile.failure_detection}`,
+      `- Failure recovery: ${profile.failure_recovery.join(", ")}`,
+      `- Reproducibility: ${profile.reproducibility}`,
+      `- Error configurability: ${profile.error_configurability}`,
+      "",
+    );
+  }
   if (doc.contract.accuracy) lines.push("### Accuracy", "", doc.contract.accuracy, "");
   if (doc.contract.concurrency) lines.push("### Concurrency", "", doc.contract.concurrency, "");
   if (doc.contract.persistence) lines.push("### Persistence", "", doc.contract.persistence, "");
@@ -717,7 +734,7 @@ export function buildDiscoveryIndexes(snapshot: Snapshot): DiscoveryIndexes {
         withdrawn:
           release.effectiveStatus === "withdrawn" ||
           release.notices.some((notice) => notice.severity === "withdrawn"),
-        ...(release.format === "1.3"
+        ...(release.format === "1.3" || release.format === "1.4"
           ? {
               independent_ai_review: release.document.spec.independent_ai_review ?? "",
               human_review: release.document.spec.human_review ?? "",
@@ -742,6 +759,9 @@ export function buildDiscoveryIndexes(snapshot: Snapshot): DiscoveryIndexes {
         Object.keys(recommended.document.capabilities).length > 0
       ) {
         item.capabilities = recommended.document.capabilities;
+      }
+      if (recommended.document.randomness) {
+        item.randomness = recommended.document.randomness;
       }
     }
     return item;
@@ -1121,7 +1141,7 @@ function stateLabel(state) {
 }
 
 function releaseStatusLabel(release) {
-  if (release.format !== "1.3") {
+  if (release.format !== "1.3" && release.format !== "1.4") {
     return release.effectiveStatus !== release.status
       ? release.effectiveStatus + " (stored status: " + release.status + ")"
       : release.effectiveStatus;
@@ -1244,7 +1264,7 @@ function cellEvidence(column) {
   if (!release) return '<p class="small muted">Unavailable</p>';
   const doc = release.document;
   let html = block("Status", releaseStatusLabel(release));
-  if (release.format === "1.3") {
+  if ((release.format === "1.3" || release.format === "1.4")) {
     html += block("Independent AI review", doc.spec.independent_ai_review || "Not recorded");
     html += block("Human review", doc.spec.human_review || "Not recorded");
   }

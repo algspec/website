@@ -42,6 +42,11 @@ import {
   FORMAT_SECTIONS as FORMAT_13_SECTIONS,
   fieldAnchor as fieldAnchor13,
 } from "../../src/data/format-1.3.ts";
+import {
+  DISCOVERY_FIELDS as DISCOVERY_FIELDS_14,
+  FORMAT_SECTIONS as FORMAT_14_SECTIONS,
+  fieldAnchor as fieldAnchor14,
+} from "../../src/data/format-1.4.ts";
 import type { RelationshipEdge, Snapshot } from "../../src/lib/types.ts";
 
 const snapshot = JSON.parse(
@@ -524,6 +529,33 @@ describe("format 1.2 reference and generated Worker", () => {
     expect(DISCOVERY_FIELDS_13.find(([id]) => id === "spec")?.[2]).toContain(
       "independent_ai_review",
     );
+  });
+
+  it("covers randomness profile anchors and discovery coverage for edition 1.4", () => {
+    const anchors = new Set<string>();
+    for (const section of FORMAT_14_SECTIONS) {
+      for (const field of section.fields) {
+        const anchor = fieldAnchor14(section.id, field.name);
+        expect(anchors.has(anchor)).toBe(false);
+        anchors.add(anchor);
+      }
+    }
+    for (const anchor of [
+      "field-randomness-result-correctness",
+      "field-randomness-randomness-phase",
+      "field-randomness-runtime-guarantee",
+      "field-randomness-space-guarantee",
+      "field-randomness-failure-detection",
+      "field-randomness-failure-recovery",
+      "field-randomness-reproducibility",
+      "field-randomness-error-configurability",
+    ]) {
+      expect(anchors.has(anchor), `missing anchor ${anchor}`).toBe(true);
+    }
+    expect(FORMAT_14_SECTIONS.find((section) => section.id === "randomness")?.intro).toContain(
+      "classification.properties includes randomized",
+    );
+    expect(DISCOVERY_FIELDS_14.some(([id]) => id === "randomness")).toBe(true);
   });
 
   it("exports format 1.3 validation dates, status labels and AI-tested evidence", () => {

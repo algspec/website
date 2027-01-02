@@ -156,7 +156,8 @@ function evidenceText(basis: SearchRecord["evidenceBasis"]): string {
 }
 
 function statusWords(record: SearchRecord): string {
-  if (record.effectiveStatus === "draft" && record.format === "1.3") return "Draft · Ready to use";
+  if (record.effectiveStatus === "draft" && (record.format === "1.3" || record.format === "1.4"))
+    return "Draft · Ready to use";
   if (record.effectiveStatus === "published") return "Published · AI tested";
   const words: Record<string, string> = {
     draft: "Draft — not independently reviewed",
@@ -201,14 +202,14 @@ function renderResult(record: SearchRecord, matchReason: string | null): HTMLLIE
   status.dataset.status = record.effectiveStatus;
   const warning =
     record.effectiveStatus === "withdrawn" ||
-    (record.effectiveStatus === "draft" && record.format !== "1.3");
+    (record.effectiveStatus === "draft" && record.format !== "1.3" && record.format !== "1.4");
   const storedSuffix =
     record.status && record.status !== record.effectiveStatus
       ? ` (stored status: ${record.status})`
       : "";
   status.textContent = `${warning ? "⚠ " : "✓ "}${statusWords(record)}${storedSuffix}`;
   meta.append(status);
-  if (record.effectiveStatus !== "draft" && record.format !== "1.3")
+  if (record.effectiveStatus !== "draft" && record.format !== "1.3" && record.format !== "1.4")
     meta.append(element("span", undefined, evidenceText(record.evidenceBasis)));
   if (record.recommendation === "recommended")
     meta.append(element("span", undefined, "Current recommendation"));

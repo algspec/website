@@ -96,7 +96,7 @@ const otherId = "results-other";
 
       <section id={draftsId} aria-labelledby="drafts-heading" data-result-group="drafts" hidden={drafts.length === 0}>
         <h2 id="drafts-heading" class="subsection-heading">Drafts</h2>
-        <p class="small muted">Drafts remain usable by exact version. Legacy drafts await independent review; format 1.3 drafts are ready to use while AI testing is pending.</p>
+        <p class="small muted">Drafts remain usable by exact version. Legacy drafts await independent review; format 1.3 and 1.4 drafts are ready to use while AI testing is pending.</p>
         <p class="small muted" data-empty-note hidden>No matching drafts.</p>
         <ol class="result-list" data-result-list="drafts">
           {drafts.map((record) => <ResultItem record={record} />)}

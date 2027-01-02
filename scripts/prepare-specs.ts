@@ -277,7 +277,7 @@ writeArtifact(
 for (const template of ["starter.toml", "example.toml", "README.md"]) {
   copyArtifact(join(specsDir, "templates", template), `templates/${template}`, manifest);
 }
-for (const edition of ["1.0", "1.1", "1.2", "1.3"]) {
+for (const edition of ["1.0", "1.1", "1.2", "1.3", "1.4"]) {
   copyArtifact(
     join(specsDir, "formats", edition, `Algorithm-Specification-${edition}.md`),
     `formats/${edition}/standard.md`,
@@ -309,7 +309,7 @@ for (const version of editions) {
 
   // The format baselines stay pinned when the working taxonomy advances.
   if (version !== "1.0.0") continue;
-  for (const format of ["1.2", "1.3"]) {
+  for (const format of ["1.2", "1.3", "1.4"]) {
     writeArtifact(`formats/${format}/capabilities.md`, document, manifest);
     writeArtifact(`formats/${format}/${name}`, document, manifest);
     writeArtifact(`formats/${format}/capabilities.json`, registry, manifest);

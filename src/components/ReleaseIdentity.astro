@@ -13,7 +13,7 @@ interface Props {
 const { release, showIntro = true, showCanonical = true } = Astro.props;
 const doc = release.document;
 const formatEdition = doc.spec.format;
-const is13 = formatEdition === "1.3";
+const is13 = formatEdition === "1.3" || formatEdition === "1.4";
 const difficulty = doc.assessment.implementation;
 const mainDrawback = doc.assessment.drawbacks[0] ?? "Unspecified";
 ---
@@ -32,6 +32,12 @@ const mainDrawback = doc.assessment.drawbacks[0] ?? "Unspecified";
     <dd><StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} format={formatEdition} /></dd>
     <dt>Format</dt>
     <dd><a href={`/formats/${formatEdition}/`}>AlgSpec {formatEdition}</a></dd>
+    {doc.classification.properties.includes("randomized") && (
+      <>
+        <dt>Category</dt>
+        <dd><a href="/categories/randomized-and-probabilistic-algorithms/">Randomized and Probabilistic Algorithms</a></dd>
+      </>
+    )}
     {is13 && <>
       <dt>Independent AI review</dt>
       <dd>{doc.spec.independent_ai_review || "Not recorded"}</dd>

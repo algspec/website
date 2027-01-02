@@ -352,7 +352,7 @@ document.querySelectorAll<HTMLElement>("[data-set-intent]").forEach((link) => {
 
 const ID_PATTERN = /^(?=.{1,64}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const FORMAT_URL = "https://algspec.org/formats/1.3/";
+const FORMAT_URL = "https://algspec.org/formats/1.4/";
 const IDENTITY_KEYS = ["format", "format_url", "id", "version", "canonical_url"] as const;
 const HEADER_FIELDS = [
   "title",
@@ -402,7 +402,7 @@ function currentIdentity(): DraftIdentity | null {
   const canonical = `https://algspec.org/specs/${fileName}`;
   const header = [
     "[spec]",
-    'format = "1.3"',
+    'format = "1.4"',
     `format_url = ${JSON.stringify(FORMAT_URL)}`,
     `id = ${JSON.stringify(id)}`,
     `version = ${JSON.stringify(version)}`,
@@ -430,7 +430,7 @@ function updateDerivedIdentity(): void {
     if (authorCanonical) authorCanonical.textContent = "—";
     if (authorHeader)
       authorHeader.textContent =
-        '[spec]\nformat = "1.3"\nformat_url = "https://algspec.org/formats/1.3/"\nid = "<valid-id>"\nversion = "<x.y.z>"\ncanonical_url = "https://algspec.org/specs/<valid-id>-<x.y.z>.toml"';
+        '[spec]\nformat = "1.4"\nformat_url = "https://algspec.org/formats/1.4/"\nid = "<valid-id>"\nversion = "<x.y.z>"\ncanonical_url = "https://algspec.org/specs/<valid-id>-<x.y.z>.toml"';
     if (authorWarning) {
       authorWarning.hidden = false;
       authorWarning.textContent =
@@ -444,7 +444,7 @@ function ensureIdentityHeader(text: string, identity: DraftIdentity): string {
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.length === 0 ? [] : text.split(/\r?\n/);
   const values: Record<(typeof IDENTITY_KEYS)[number], string> = {
-    format: "1.3",
+    format: "1.4",
     format_url: FORMAT_URL,
     id: identity.id,
     version: identity.version,
@@ -681,22 +681,22 @@ byId<HTMLButtonElement>("author-check")?.addEventListener("click", async () => {
         for (const key of IDENTITY_KEYS) {
           if (!(key in specRecord)) messages.push(`[spec].${key} is missing.`);
         }
-        if (specRecord.format !== "1.3")
+        if (specRecord.format !== "1.4")
           messages.push(
-            ["1.0", "1.1", "1.2"].includes(String(specRecord.format))
-              ? `[spec].format is ${String(specRecord.format)} (legacy). New releases must use "1.3"${lineForField(text, "format")}; legacy files remain readable.`
-              : `[spec].format must be the string "1.3"${lineForField(text, "format")}.`,
+            ["1.0", "1.1", "1.2", "1.3"].includes(String(specRecord.format))
+              ? `[spec].format is ${String(specRecord.format)} (legacy). New releases must use "1.4"${lineForField(text, "format")}; legacy files remain readable.`
+              : `[spec].format must be the string "1.4"${lineForField(text, "format")}.`,
           );
         if (specRecord.format_url !== FORMAT_URL)
           messages.push(
-            `[spec].format_url must equal https://algspec.org/formats/1.3/${lineForField(text, "format_url")}.`,
+            `[spec].format_url must equal https://algspec.org/formats/1.4/${lineForField(text, "format_url")}.`,
           );
         if (
           specRecord.status !== undefined &&
           !["draft", "published", "withdrawn"].includes(String(specRecord.status))
         ) {
           messages.push(
-            `[spec].status is not a recognized 1.3 status${lineForField(text, "status")}.`,
+            `[spec].status is not a recognized 1.4 status${lineForField(text, "status")}.`,
           );
         }
         for (const key of ["independent_ai_review", "human_review"] as const) {
@@ -735,6 +735,21 @@ byId<HTMLButtonElement>("author-check")?.addEventListener("click", async () => {
             messages.push(`[spec].${key} is missing (basic header check only).`);
         }
       }
+      const classification = parsed.classification;
+      const properties =
+        classification && typeof classification === "object" && !Array.isArray(classification)
+          ? (classification as Record<string, unknown>).properties
+          : undefined;
+      const randomized = Array.isArray(properties) && properties.includes("randomized");
+      const hasRandomness = parsed.randomness !== undefined;
+      if (randomized && !hasRandomness)
+        messages.push(
+          "Randomized format 1.4 entries require the closed [randomness] table with all eight attributes (basic check only).",
+        );
+      if (!randomized && hasRandomness)
+        messages.push(
+          "The [randomness] table is permitted only when classification.properties includes randomized (basic check only).",
+        );
       if (uploadedOriginal && identity && uploadedOriginal.name !== identity.fileName) {
         messages.push(
           `Uploaded filename ${uploadedOriginal.name} differs from expected ${identity.fileName}; save a correctly named copy.`,

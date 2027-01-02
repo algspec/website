@@ -24,7 +24,7 @@ const versionLabel = record.version ? `v${record.version}` : "No selected releas
   <p class="meta-line">
     <span><strong>{versionLabel}</strong></span>
     <span><StatusBadge status={record.status} effectiveStatus={record.effectiveStatus} format={record.format} /></span>
-    {record.effectiveStatus !== "draft" && record.format !== "1.3" && <span>{evidenceLabel[record.evidenceBasis] ?? record.evidenceBasis}</span>}
+    {record.effectiveStatus !== "draft" && record.format !== "1.3" && record.format !== "1.4" && <span>{evidenceLabel[record.evidenceBasis] ?? record.evidenceBasis}</span>}
     {record.recommendation === "recommended" && <span>Current recommendation</span>}
   </p>
   {(record.supersession === "partial" || record.supersession === "general") && (
