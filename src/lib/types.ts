@@ -96,6 +96,17 @@ export interface Contract {
   persistence?: string;
 }
 
+export interface RandomnessProfile {
+  result_correctness: "exact" | "approximate" | "one-sided-error" | "two-sided-error";
+  randomness_phase: string[];
+  runtime_guarantee: string;
+  space_guarantee: string;
+  failure_detection: string;
+  failure_recovery: string[];
+  reproducibility: string;
+  error_configurability: string;
+}
+
 export interface Parameter {
   id: string;
   type: string;
@@ -239,6 +250,7 @@ export interface SpecDocument {
   assessment: Assessment;
   relations?: Relation[];
   contract: Contract;
+  randomness?: RandomnessProfile;
   parameters?: Parameter[];
   method: Method;
   invariants: Invariant[];

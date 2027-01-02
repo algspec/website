@@ -18,7 +18,7 @@ function dateOf(value: string): Date {
 }
 
 function statusLabel(release: SnapshotRelease): string {
-  if (release.format !== "1.3") {
+  if (release.format !== "1.3" && release.format !== "1.4") {
     return release.effectiveStatus !== release.status
       ? `${release.effectiveStatus} (stored status: ${release.status})`
       : release.effectiveStatus;

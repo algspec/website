@@ -1,5 +1,5 @@
 ---
-// Renders stable Algorithm Specification field references for editions 1.1, 1.2 and 1.3.
+// Renders stable Algorithm Specification field references for editions 1.1, 1.2, 1.3 and 1.4.
 // Not responsible for validating submissions, executing pseudocode or serving as a second schema implementation.
 // Referenced from navigation, release identity, parameter links, capability definitions and authoring guidance.
 import type { GetStaticPaths } from "astro";
@@ -24,29 +24,41 @@ import {
   DISCOVERY_FIELDS as DISCOVERY_FIELDS_1_3,
   fieldAnchor as fieldAnchor13,
 } from "@/data/format-1.3.ts";
+import {
+  FORMAT_SECTIONS as SECTIONS_1_4,
+  FORMAT_ROUTE_SECTIONS as ROUTES_1_4,
+  RELATIONSHIP_SEMANTICS as RELATIONSHIP_SEMANTICS_1_4,
+  DISCOVERY_FIELDS as DISCOVERY_FIELDS_1_4,
+  fieldAnchor as fieldAnchor14,
+} from "@/data/format-1.4.ts";
 import { snapshot } from "@/lib/snapshot.ts";
 
 export const getStaticPaths = (() => [
   { params: { edition: "1.1" }, props: { edition: "1.1" as const } },
   { params: { edition: "1.2" }, props: { edition: "1.2" as const } },
   { params: { edition: "1.3" }, props: { edition: "1.3" as const } },
+  { params: { edition: "1.4" }, props: { edition: "1.4" as const } },
 ]) satisfies GetStaticPaths;
 
 interface Props {
-  edition: "1.1" | "1.2" | "1.3";
+  edition: "1.1" | "1.2" | "1.3" | "1.4";
 }
 const { edition } = Astro.props;
 const is11 = edition === "1.1";
 const is12 = edition === "1.2";
 const is13 = edition === "1.3";
-const showsDiscovery = is12 || is13;
-const sections = is11 ? SECTIONS_1_1 : is13 ? SECTIONS_1_3 : SECTIONS_1_2;
-const routeSections = is11 ? ROUTES_1_1 : is13 ? ROUTES_1_3 : ROUTES_1_2;
-const relationshipSemantics = is13
-  ? RELATIONSHIP_SEMANTICS_1_3
-  : RELATIONSHIP_SEMANTICS_1_2;
-const discoveryFields = is13 ? DISCOVERY_FIELDS_1_3 : DISCOVERY_FIELDS_1_2;
-const fieldAnchor = is11 ? fieldAnchor11 : is13 ? fieldAnchor13 : fieldAnchor12;
+const is14 = edition === "1.4";
+const is13OrLater = is13 || is14;
+const showsDiscovery = is12 || is13OrLater;
+const sections = is11 ? SECTIONS_1_1 : is14 ? SECTIONS_1_4 : is13 ? SECTIONS_1_3 : SECTIONS_1_2;
+const routeSections = is11 ? ROUTES_1_1 : is14 ? ROUTES_1_4 : is13 ? ROUTES_1_3 : ROUTES_1_2;
+const relationshipSemantics = is14
+  ? RELATIONSHIP_SEMANTICS_1_4
+  : is13
+    ? RELATIONSHIP_SEMANTICS_1_3
+    : RELATIONSHIP_SEMANTICS_1_2;
+const discoveryFields = is14 ? DISCOVERY_FIELDS_1_4 : is13 ? DISCOVERY_FIELDS_1_3 : DISCOVERY_FIELDS_1_2;
+const fieldAnchor = is11 ? fieldAnchor11 : is14 ? fieldAnchor14 : is13 ? fieldAnchor13 : fieldAnchor12;
 const capabilityItems = [...snapshot.taxonomy.capabilities].sort((a, b) =>
   a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
 );
@@ -62,7 +74,7 @@ const toc = [
         { id: "section-discovery-profile", label: "Discovery profile and indexes" },
         {
           id: "section-migration",
-          label: is13 ? "Migrating to 1.3" : "Migrating to 1.2",
+          label: is14 ? "Migrating to 1.4" : is13 ? "Migrating to 1.3" : "Migrating to 1.2",
         },
         { id: "section-validator", label: "Validator and data exports" },
       ]
@@ -76,7 +88,9 @@ const toc = [
 
 <ReferenceLayout
   title={`AlgSpec format ${edition} — field reference`}
-  description={is13
+  description={is14
+    ? "Stable field reference for Algorithm Specification 1.4: release status draft/published/withdrawn, validation dates, discovery, capabilities, the Randomized and Probabilistic Algorithms [randomness] profile, twelve relationships, contract, method, performance evidence, checks, cases, sources, reviews and machine-readable discovery."
+    : is13
     ? "Stable field reference for Algorithm Specification 1.3: release status draft/published/withdrawn, independent AI review and human review dates, discovery, capabilities, twelve relationships, contract, method, performance evidence, checks, cases, sources, reviews and machine-readable discovery."
     : is12
       ? "Stable field reference for Algorithm Specification 1.2: identity, discovery, capabilities, twelve relationships, contract, method, performance evidence, checks, cases, sources, reviews and machine-readable discovery."
@@ -90,6 +104,7 @@ const toc = [
     <p class="page-intro">
       The stable field reference for every release that declares <code>format = "{edition}"</code>. One UTF-8 TOML file defines one release;
       the same bytes are the catalog source, human reference and selectively retrievable coding-agent input.
+      {is14 && " Edition 1.4 adds the dedicated Randomized and Probabilistic Algorithms category and its required machine-readable [randomness] profile for randomized entries. It retains the status, validation date, discovery, capability, relationship and publication rules of 1.3."}
       {is13 && " Edition 1.3 replaces reviewed/reproduced with draft/published/withdrawn, defines AI testing for published status, and adds required independent AI review and human review dates. It retains the discovery, capability, relationship and publication rules of 1.2."}
       {is12 && " Edition 1.2 adds optional discovery and capability tables, twelve relationship kinds and the discovery profile for catalog publishers."}
     </p>
@@ -295,8 +310,16 @@ deletable = [
   ))}
 
   <section id="section-migration" aria-labelledby="heading-migration">
-    <h2 id="heading-migration" class="section-heading">{is13 ? "Migrating from 1.0 through 1.2 to 1.3" : is12 ? "Migrating from 1.0 and 1.1 to 1.2" : "Migrating specification format 1.0"}</h2>
-    {is13 ? (
+    <h2 id="heading-migration" class="section-heading">{is14 ? "Migrating to 1.4" : is13 ? "Migrating from 1.0 through 1.2 to 1.3" : is12 ? "Migrating from 1.0 and 1.1 to 1.2" : "Migrating specification format 1.0"}</h2>
+    {is14 ? (
+      <ol>
+        <li>Keep historical validators, format pages, statuses and bytes intact. Earlier readers report 1.4 as unsupported.</li>
+        <li>New releases declare <code>format = "1.4"</code> and <code>format_url = "https://algspec.org/formats/1.4/"</code>. Preserve the ID, version rules and immutable release history.</li>
+        <li>Randomized entries belong to the Randomized and Probabilistic Algorithms category, keep <code>contract.randomness</code>, and add the closed <code>[randomness]</code> table with result correctness, randomness phase, runtime and space guarantees, failure detection and recovery, reproducibility and error configurability. Deterministic entries forbid the table.</li>
+        <li>Existing 1.3 randomized releases remain valid category members through <code>classification.properties</code>. Publish a new release version to add structured attributes; never rewrite historical bytes.</li>
+        <li>Validation dates, status vocabulary, capabilities, discovery and publication rules continue from 1.3. Update templates, validators, snapshot consumers and site labels together.</li>
+      </ol>
+    ) : is13 ? (
       <ol>
         <li>Keep historical validators, URLs, statuses and bytes intact. Earlier readers report 1.3 as unsupported; legacy recommendation rules for 1.0–1.2 stay unchanged.</li>
         <li>Target every current active specification for a published 1.3 release. Use prior AI work where it covers the same technical content, check the six testing categories, run missing feasible tests and document limitations. A legacy status alone establishes no test result. Preserve withdrawals.</li>
@@ -323,17 +346,20 @@ deletable = [
       </ol>
     )}
     <p class="small">
-      {!is13 && <><a href="/formats/latest/">Current format reference</a> · </>}
+      {!(is13 || is14) && <><a href="/formats/latest/">Current format reference</a> · </>}
       Previous editions remain available:
-      {is13 ? (
+      {is14 ? (
+        <><a href="/formats/1.3/">format 1.3</a> · <a href="/formats/1.2/">format 1.2</a> · <a href="/formats/1.1/">format 1.1</a> · <a href="/formats/1.0/">format 1.0</a>.</>
+      ) : is13 ? (
         <><a href="/formats/1.2/">format 1.2</a> · <a href="/formats/1.1/">format 1.1</a> · <a href="/formats/1.0/">format 1.0</a>.</>
       ) : is12 ? (
         <><a href="/formats/1.1/">format 1.1</a> · <a href="/formats/1.0/">format 1.0</a>.</>
       ) : (
         <><a href="/formats/1.0/">format 1.0</a>.</>
       )}
-      {is13 && " New releases are authored in 1.3; older published files keep their original format and bytes."}
-      {is12 && " Format 1.2 is retained for published 1.2 files; new releases are authored in 1.3."}
+      {is14 && " New releases are authored in 1.4; older published files keep their original format and bytes."}
+      {is13 && " Format 1.3 is retained for published 1.3 files; new releases are authored in 1.4. Older published files keep their original format and bytes."}
+      {is12 && " Format 1.2 is retained for published 1.2 files; new releases are authored in 1.4."}
     </p>
   </section>
 

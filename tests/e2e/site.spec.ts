@@ -291,7 +291,8 @@ test.describe("exact release and current pages", () => {
       "1.0 — previous edition",
       "1.1 — previous edition",
       "1.2 — previous edition",
-      "1.3 — current",
+      "1.3 — previous edition",
+      "1.4 — current",
     ]);
     for (const anchor of [
       "#field-spec-canonical-url",
@@ -322,14 +323,15 @@ test.describe("exact release and current pages", () => {
       page.getByRole("heading", { level: 1, name: "Algorithm Specification 1.0" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Previous edition — superseded by 1.3 (and 1.2, 1.1)"),
+      page.getByText("Previous edition — superseded by 1.4 (and 1.3, 1.2, 1.1)"),
     ).toBeVisible();
     await expect(page.locator("#format-edition")).toHaveValue("/formats/1.0/");
     await expect(page.locator("#format-edition option")).toHaveText([
       "1.0 — previous edition",
       "1.1 — previous edition",
       "1.2 — previous edition",
-      "1.3 — current",
+      "1.3 — previous edition",
+      "1.4 — current",
     ]);
     await expect(
       page.getByRole("link", { name: "Complete 1.0 standard (Markdown)" }),
@@ -422,9 +424,9 @@ test.describe("contribute and authoring", () => {
     await expect(checkOutput).toContainText("Preliminary checks only");
     await expect(checkOutput).not.toContainText("conformant");
     await expect(checkOutput).not.toContainText("Published");
-    await expect(page.locator("#author-header")).toContainText('format = "1.3"');
+    await expect(page.locator("#author-header")).toContainText('format = "1.4"');
     await expect(page.locator("#author-header")).toContainText(
-      'format_url = "https://algspec.org/formats/1.3/"',
+      'format_url = "https://algspec.org/formats/1.4/"',
     );
   });
 });
@@ -526,6 +528,8 @@ test.describe("theme, storage and layout", () => {
       "/formats/1.1/",
       "/formats/1.2/",
       "/formats/1.3/",
+      "/formats/1.4/",
+      "/categories/randomized-and-probabilistic-algorithms/",
       "/tasks/",
       "/tasks/approximate-membership/",
       "/agents/",
@@ -774,7 +778,7 @@ test.describe("discovery 1.4: homepage, search recovery and format 1.3", () => {
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
   });
 
-  for (const edition of ["1.2", "1.3"]) {
+  for (const edition of ["1.2", "1.3", "1.4"]) {
     test(`format ${edition} — capability downloads — preserve the shared 1.0.0 bytes`, async ({
       request,
     }) => {
@@ -838,6 +842,37 @@ test.describe("discovery 1.4: homepage, search recovery and format 1.3", () => {
       expect(response.status(), path).toBe(200);
     }
     await expect(page.getByRole("link", { name: /\/catalog\.json|Catalog/i })).not.toHaveCount(0);
+  });
+
+  test("format 1.4 reference exposes the randomness category and profile fields", async ({
+    page,
+  }) => {
+    await page.goto("/formats/1.4/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Algorithm Specification 1.4" }),
+    ).toBeVisible();
+    await expect(page.locator("#format-edition")).toHaveValue("/formats/1.4/");
+    for (const anchor of [
+      "#field-randomness-result-correctness",
+      "#field-randomness-randomness-phase",
+      "#field-randomness-runtime-guarantee",
+      "#field-randomness-space-guarantee",
+      "#field-randomness-failure-detection",
+      "#field-randomness-failure-recovery",
+      "#field-randomness-reproducibility",
+      "#field-randomness-error-configurability",
+      "#section-migration",
+    ]) {
+      await expect(page.locator(anchor)).toHaveCount(1);
+    }
+    for (const path of [
+      "/formats/1.4/standard.md",
+      "/formats/1.4/capabilities.md",
+      "/formats/1.4/capabilities.json",
+    ]) {
+      const response = await page.request.get(path);
+      expect(response.status(), path).toBe(200);
+    }
   });
 
   test("format 1.2 remains available as the previous edition", async ({ page }) => {
@@ -1124,7 +1159,7 @@ test.describe("discovery 1.4: authoring previews and connection requests", () =>
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/contribute/#discovery-editor");
     await page.locator("#author-load-starter").click();
-    await expect(page.locator("#author-draft")).toHaveValue(/format = "1\.3"/);
+    await expect(page.locator("#author-draft")).toHaveValue(/format = "1\.4"/);
     await expect(page.locator("#author-draft")).toHaveValue(/independent_ai_review = ""/);
     await expect(page.locator("#discovery-search-preview")).toContainText("Draft · Ready to use");
     await page.locator("#discovery-title").fill("Blocked membership filter");

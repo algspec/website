@@ -141,14 +141,19 @@ async function main() {
       record((await request(path)).response.status === 200, `${alias} target failed: ${path}`);
   }
 
-  const formatPage = await request("/formats/1.3/");
+  const formatPage = await request("/formats/1.4/");
   record(
     formatPage.response.status === 200,
-    `/formats/1.3/ returned ${formatPage.response.status}`,
+    `/formats/1.4/ returned ${formatPage.response.status}`,
   );
   record(
-    Buffer.from(formatPage.bytes).toString("utf8").includes("Algorithm Specification 1.3"),
-    "Format 1.3 reference content missing",
+    Buffer.from(formatPage.bytes).toString("utf8").includes("Algorithm Specification 1.4"),
+    "Format 1.4 reference content missing",
+  );
+  const categoryPage = await request("/categories/randomized-and-probabilistic-algorithms/");
+  record(
+    categoryPage.response.status === 200,
+    `/categories/randomized-and-probabilistic-algorithms/ returned ${categoryPage.response.status}`,
   );
   for (const path of [
     "/capabilities/",
@@ -159,7 +164,7 @@ async function main() {
     const result = await request(path);
     record(result.response.status === 200, `${path} returned ${result.response.status}`);
   }
-  for (const edition of ["1.2", "1.3"]) {
+  for (const edition of ["1.2", "1.3", "1.4"]) {
     for (const path of [
       `/formats/${edition}/standard.md`,
       `/formats/${edition}/capabilities.md`,
@@ -265,7 +270,7 @@ async function main() {
   record(
     Buffer.from(previousFormatPage.bytes)
       .toString("utf8")
-      .includes("Previous edition — superseded by 1.3"),
+      .includes("Previous edition — superseded by 1.4"),
     "Format 1.0 previous-edition label missing",
   );
   const previousStandard = await request("/formats/1.0/standard.md");

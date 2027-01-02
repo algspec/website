@@ -51,6 +51,7 @@ const toc = [
   { id: "related-methods", label: "Related methods" },
   { id: "practical-performance", label: "Practical performance" },
   { id: "contract", label: "Contract and parameters" },
+  ...(doc.randomness ? [{ id: "randomness-profile", label: "Randomness profile" }] : []),
   { id: "method", label: "Method and invariants" },
   { id: "verification", label: "Verification and fixtures" },
   { id: "evidence", label: "Evidence and reviews" },
@@ -247,6 +248,31 @@ const primaryRelation =
       {doc.contract.persistence && <><dt><a href={formatRef("field-contract-persistence")}>Persistence</a></dt><dd class="preserve-lines">{doc.contract.persistence}</dd></>}
     </dl>
 
+    {doc.randomness && (
+      <>
+        <h3 class="subsection-heading" id="randomness-profile">Randomized and probabilistic profile</h3>
+        <p class="small">
+          This release belongs to the <a href="/categories/randomized-and-probabilistic-algorithms/">Randomized and Probabilistic Algorithms</a> category.
+          See the <a href={formatRef("section-randomness")}>format field rules</a> for the eight machine-readable attributes.
+        </p>
+        <div class="code-scroll" tabindex="0" role="region" aria-label="Randomness profile attributes">
+          <table class="field-table">
+            <thead><tr><th scope="col">Attribute</th><th scope="col">Declared value</th></tr></thead>
+            <tbody>
+              <tr><td>Result correctness</td><td><code>{doc.randomness.result_correctness}</code></td></tr>
+              <tr><td>Randomness phase</td><td>{doc.randomness.randomness_phase.map((value, index) => <>{index > 0 ? ", " : ""}<code>{value}</code></>)}</td></tr>
+              <tr><td>Runtime guarantee</td><td><code>{doc.randomness.runtime_guarantee}</code></td></tr>
+              <tr><td>Space guarantee</td><td><code>{doc.randomness.space_guarantee}</code></td></tr>
+              <tr><td>Failure detection</td><td><code>{doc.randomness.failure_detection}</code></td></tr>
+              <tr><td>Failure recovery</td><td>{doc.randomness.failure_recovery.map((value, index) => <>{index > 0 ? ", " : ""}<code>{value}</code></>)}</td></tr>
+              <tr><td>Reproducibility</td><td><code>{doc.randomness.reproducibility}</code></td></tr>
+              <tr><td>Error configurability</td><td><code>{doc.randomness.error_configurability}</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </>
+    )}
+
     <h3 class="subsection-heading">Parameters</h3>
     {
       parameters.length === 0 ? (
@@ -364,10 +390,10 @@ const primaryRelation =
       <strong>Status for this exact release:</strong> <StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} format={release.format} />.
       A status applies to the specified release and is not a certification of every implementation.
     </p>
-    {release.format === "1.3" ? (
+    {(release.format === "1.3" || release.format === "1.4") ? (
       <>
         <p class="small">
-          <strong>What format 1.3 status means here:</strong> a draft is ready to use while the author completes AI testing;
+          <strong>What format 1.3 and 1.4 status means here:</strong> a draft is ready to use while the author completes AI testing;
           published confirms that an AI agent completed all feasible testing across schema validation, reference implementation,
           functional, boundary, differential and performance categories. Withdrawn advises against use. Published status alone
           does not establish that execution occurred.
@@ -387,7 +413,7 @@ const primaryRelation =
     )}
     <h3 class="subsection-heading">Reviews</h3>
     {reviews.length === 0 ? (
-      <p>No {release.format === "1.3" ? "optional " : ""}editorial or reproduction reviews are recorded for release {release.version}.</p>
+      <p>No {(release.format === "1.3" || release.format === "1.4") ? "optional " : ""}editorial or reproduction reviews are recorded for release {release.version}.</p>
     ) : (
       reviews.map((review) => (
         <article class="check" id={`review-${review.id}`}>

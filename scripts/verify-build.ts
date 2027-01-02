@@ -91,6 +91,8 @@ export function verifyBuild(input: {
     "formats/1.1/index.html",
     "formats/1.2/index.html",
     "formats/1.3/index.html",
+    "formats/1.4/index.html",
+    "categories/randomized-and-probabilistic-algorithms/index.html",
     "tasks/index.html",
     "compare/index.html",
     "contribute/index.html",
@@ -124,6 +126,10 @@ export function verifyBuild(input: {
     "formats/1.3/capabilities.md",
     "formats/1.3/AlgSpec-Capabilities-1.0.0.md",
     "formats/1.3/capabilities.json",
+    "formats/1.4/standard.md",
+    "formats/1.4/capabilities.md",
+    "formats/1.4/AlgSpec-Capabilities-1.0.0.md",
+    "formats/1.4/capabilities.json",
   ]) {
     requireFile(staging, path, problems);
   }
@@ -142,6 +148,11 @@ export function verifyBuild(input: {
     { file: "formats/1.1/index.html", expectedPath: "/formats/1.1/" },
     { file: "formats/1.2/index.html", expectedPath: "/formats/1.2/" },
     { file: "formats/1.3/index.html", expectedPath: "/formats/1.3/" },
+    { file: "formats/1.4/index.html", expectedPath: "/formats/1.4/" },
+    {
+      file: "categories/randomized-and-probabilistic-algorithms/index.html",
+      expectedPath: "/categories/randomized-and-probabilistic-algorithms/",
+    },
     { file: "tasks/index.html", expectedPath: "/tasks/" },
     { file: "compare/index.html", expectedPath: "/compare/" },
     { file: "contribute/index.html", expectedPath: "/contribute/" },
@@ -325,7 +336,7 @@ export function verifyBuild(input: {
       requireFile(staging, "data/v1/catalog.json", problems) || "{}",
     ) as { snapshot?: string };
     if (apiCatalog.snapshot !== snapshot.snapshot) problems.push("Catalog API snapshot mismatch.");
-    for (const edition of ["1.2", "1.3"]) {
+    for (const edition of ["1.2", "1.3", "1.4"]) {
       const formatPage = requireFile(staging, `formats/${edition}/index.html`, problems);
       if (
         !formatPage.includes('id="capability-supports_deletion"') &&
@@ -340,6 +351,13 @@ export function verifyBuild(input: {
       !format13Page.includes('id="field-spec-human-review"')
     ) {
       problems.push("Format 1.3 reference lacks validation date fields.");
+    }
+    const format14Page = requireFile(staging, "formats/1.4/index.html", problems);
+    if (
+      !format14Page.includes('id="field-randomness-result-correctness"') ||
+      !format14Page.includes('id="field-randomness-error-configurability"')
+    ) {
+      problems.push("Format 1.4 reference lacks randomness profile fields.");
     }
   } catch {
     problems.push("Derived JSON snapshot checks failed.");

@@ -34,7 +34,7 @@ function identityLines(snapshot: Snapshot, release: SnapshotRelease): string[] {
     `License: ${release.license}`,
     `Embedded status: ${release.status}`,
     `Effective status: ${release.effectiveStatus}`,
-    ...(release.format === "1.3"
+    ...(release.format === "1.3" || release.format === "1.4"
       ? [
           `Status label: ${
             release.effectiveStatus === "published"
@@ -207,6 +207,21 @@ function fullContext(snapshot: Snapshot, release: SnapshotRelease): string {
     `### Freedom\n${bulletList(doc.contract.freedom)}`,
   ];
   if (doc.contract.randomness) lines.push("", `### Randomness\n${doc.contract.randomness}`);
+  if (doc.randomness) {
+    const profile = doc.randomness;
+    lines.push(
+      "",
+      "### Randomness profile",
+      `Result correctness: ${profile.result_correctness}`,
+      `Randomness phase: ${profile.randomness_phase.join(", ")}`,
+      `Runtime guarantee: ${profile.runtime_guarantee}`,
+      `Space guarantee: ${profile.space_guarantee}`,
+      `Failure detection: ${profile.failure_detection}`,
+      `Failure recovery: ${profile.failure_recovery.join(", ")}`,
+      `Reproducibility: ${profile.reproducibility}`,
+      `Error configurability: ${profile.error_configurability}`,
+    );
+  }
   if (doc.contract.accuracy) lines.push("", `### Accuracy\n${doc.contract.accuracy}`);
   if (doc.contract.concurrency) lines.push("", `### Concurrency\n${doc.contract.concurrency}`);
   if (doc.contract.persistence) lines.push("", `### Persistence\n${doc.contract.persistence}`);

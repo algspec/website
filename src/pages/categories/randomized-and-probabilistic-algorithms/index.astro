@@ -1,0 +1,132 @@
+---
+// Renders the dedicated Randomized and Probabilistic Algorithms category and its machine-readable profiles.
+// Not responsible for validating releases, selecting recommendations or inventing missing attributes.
+// Reached from browse guidance, release identity facts and release pages.
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import { snapshot } from "@/lib/snapshot.ts";
+import type { SnapshotRelease } from "@/lib/types.ts";
+
+const CATEGORY_ID = "randomized-and-probabilistic-algorithms";
+const CATEGORY_LABEL = "Randomized and Probabilistic Algorithms";
+
+function compareVersions(left: string, right: string): number {
+  const a = left.split(".").map((part) => Number(part));
+  const b = right.split(".").map((part) => Number(part));
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const av = a[index] ?? 0;
+    const bv = b[index] ?? 0;
+    if (av !== bv) return av - bv;
+  }
+  return left.localeCompare(right, "en");
+}
+
+const methods = snapshot.catalog
+  .map((record) => {
+    const releases = snapshot.releases
+      .filter((release) => release.id === record.id)
+      .sort((left, right) => compareVersions(right.version, left.version));
+    const selected = releases.find((release) => release.version === record.selectedVersion);
+    const release = selected ?? releases[0] ?? null;
+    return { record, release };
+  })
+  .filter(
+    (entry) =>
+      entry.release !== null &&
+      entry.release.document.classification.properties.includes("randomized"),
+  )
+  .map((entry) => ({ record: entry.record, release: entry.release as SnapshotRelease }))
+  .sort(
+    (left, right) =>
+      left.release.title.localeCompare(right.release.title, "en") ||
+      left.release.id.localeCompare(right.release.id, "en"),
+  );
+
+const attributes = [
+  ["Result correctness", "Exact, approximate, one-sided error or two-sided error."],
+  ["Randomness phase", "Construction, query, update or continuous."],
+  ["Runtime guarantee", "Worst-case, expected, high probability or amortized."],
+  ["Space guarantee", "Fixed, bounded, expected or high probability."],
+  ["Failure detection", "Detectable, undetectable or impossible."],
+  ["Failure recovery", "Retry, rebuild, fallback or accept error."],
+  ["Reproducibility", "Deterministic seed or nondeterministic."],
+  ["Error configurability", "Fixed, configurable or adaptive."],
+];
+---
+
+<BaseLayout
+  title={`${CATEGORY_LABEL} — AlgSpec`}
+  description="Randomized and probabilistic algorithms on AlgSpec, with machine-readable attributes describing result correctness, randomness phase, guarantees, failure handling, reproducibility and error configurability."
+  canonicalPath={`/categories/${CATEGORY_ID}/`}
+  width="reading"
+>
+  <div class="reading-column">
+    <p class="small"><a href="/">Home</a> · <a href="/specs/">Browse specifications</a> · <a href="/formats/1.4/#section-randomness">Format 1.4 random profile rules</a></p>
+    <h1 class="page-heading">{CATEGORY_LABEL}</h1>
+    <p class="page-intro">
+      This dedicated category groups methods whose defined procedure relies on random choices, even when a fixed seed permits replay.
+      Format 1.4 records the observable consequences of that randomness as eight closed machine-readable attributes in the <code>[randomness]</code> table.
+    </p>
+    <p class="small muted">
+      <code>{CATEGORY_ID}</code> · {methods.length} method{methods.length === 1 ? "" : "s"} · Category membership follows <code>classification.properties</code> containing <code>randomized</code>.
+      Historical format 1.3 releases remain valid members without a structured profile until a new release adds one.
+    </p>
+
+    <section aria-labelledby="attributes-heading">
+      <h2 id="attributes-heading" class="section-heading">Machine-readable attributes</h2>
+      <div class="code-scroll" tabindex="0" role="region" aria-label="Randomness profile attributes">
+        <table class="field-table">
+          <thead><tr><th scope="col">Attribute</th><th scope="col">Possible values</th></tr></thead>
+          <tbody>
+            {attributes.map(([name, values]) => (
+              <tr><td><code>{name}</code></td><td>{values}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small">
+        Read the <a href="/formats/1.4/#section-randomness">format 1.4 field reference</a> for the exact enum values and cross-field rules,
+        or fetch the original TOML and <a href="/data/v1/catalog.json"><code>/data/v1/catalog.json</code></a> for machine use.
+      </p>
+    </section>
+
+    <section aria-labelledby="methods-heading">
+      <h2 id="methods-heading" class="section-heading">Methods in this category</h2>
+      {methods.length === 0 ? (
+        <p>No catalog method currently declares the randomized property.</p>
+      ) : (
+        methods.map(({ record, release }) => (
+          <article class="scenario" id={release.id}>
+            <h3>
+              <a href={release.releasePagePath}>{release.title}</a>{" "}
+              <StatusBadge status={release.status} effectiveStatus={release.effectiveStatus} format={release.format} />
+            </h3>
+            <p>{release.document.spec.summary}</p>
+            <p class="small muted">
+              <code>{release.id}@{release.version}</code> · Format {release.format}
+              {record.recommendation === "recommended" ? " · Current recommendation" : ""}
+              {" · "}<a href={`/specs/${release.id}/`}>Current page</a>
+            </p>
+            {release.document.randomness ? (
+              <table class="field-table">
+                <caption>Declared randomness profile</caption>
+                <tbody>
+                  <tr><th scope="row">Result correctness</th><td><code>{release.document.randomness.result_correctness}</code></td></tr>
+                  <tr><th scope="row">Randomness phase</th><td>{release.document.randomness.randomness_phase.map((value, index) => <>{index > 0 ? ", " : ""}<code>{value}</code></>)}</td></tr>
+                  <tr><th scope="row">Runtime guarantee</th><td><code>{release.document.randomness.runtime_guarantee}</code></td></tr>
+                  <tr><th scope="row">Space guarantee</th><td><code>{release.document.randomness.space_guarantee}</code></td></tr>
+                  <tr><th scope="row">Failure detection</th><td><code>{release.document.randomness.failure_detection}</code></td></tr>
+                  <tr><th scope="row">Failure recovery</th><td>{release.document.randomness.failure_recovery.map((value, index) => <>{index > 0 ? ", " : ""}<code>{value}</code></>)}</td></tr>
+                  <tr><th scope="row">Reproducibility</th><td><code>{release.document.randomness.reproducibility}</code></td></tr>
+                  <tr><th scope="row">Error configurability</th><td><code>{release.document.randomness.error_configurability}</code></td></tr>
+                </tbody>
+              </table>
+            ) : (
+              <p class="small muted">Structured randomness profile is not recorded in this format {release.format} release; membership follows <code>classification.properties</code>.</p>
+            )}
+          </article>
+        ))
+      )}
+    </section>
+  </div>
+</BaseLayout>

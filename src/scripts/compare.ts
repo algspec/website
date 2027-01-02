@@ -224,7 +224,7 @@ function renderEvidence(column: ComparisonColumn): HTMLElement {
   const cell = el("div");
   if (!column.release) return unavailableCell(column);
   addBlock(cell, "Status", releaseStatusLabel(column.release));
-  if (column.release.format === "1.3") {
+  if (column.release.format === "1.3" || column.release.format === "1.4") {
     const spec = column.release.document.spec;
     addBlock(cell, "Independent AI review", spec.independent_ai_review || "Not recorded");
     addBlock(cell, "Human review", spec.human_review || "Not recorded");
@@ -296,7 +296,7 @@ function unavailableCell(column: ComparisonColumn): HTMLElement {
 
 function releaseStatusLabel(release: ComparisonColumn["release"]): string {
   if (!release) return "Unavailable";
-  if (release.format !== "1.3") {
+  if (release.format !== "1.3" && release.format !== "1.4") {
     return release.effectiveStatus !== release.status
       ? `${release.effectiveStatus} (stored status: ${release.status})`
       : release.effectiveStatus;
