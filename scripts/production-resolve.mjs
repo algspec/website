@@ -46,6 +46,39 @@ function isSha(value) {
   return typeof value === "string" && /^[0-9a-f]{40}$/.test(value);
 }
 
+// A reconciliation that skips deploy creates no production environment deployment.
+// Check only the newest deployment, since a failed upload could have changed the site.
+async function alreadyDeployed(websiteSha, specsSha) {
+  const base = `/repos/${WEBSITE}`;
+  const deployments = await api(`${base}/deployments?environment=production&per_page=1`);
+  const id = deployments?.[0]?.id;
+  if (!Number.isSafeInteger(id)) return false;
+  const statuses = await api(`${base}/deployments/${id}/statuses?per_page=1`);
+  const latest = statuses?.[0];
+  if (latest?.state !== "success") return false;
+
+  const link = new URL(latest.log_url);
+  if (link.origin !== "https://github.com") return false;
+  const match = /^\/algspec\/website\/actions\/runs\/(\d+)\/job\/\d+$/.exec(link.pathname);
+  if (!match) return false;
+  const runPath = `${base}/actions/runs/${match[1]}`;
+  const run = await api(runPath);
+  if (
+    run?.path !== ".github/workflows/production.yml" ||
+    run.head_branch !== "main" ||
+    run.status !== "completed" ||
+    run.conclusion !== "success"
+  )
+    return false;
+
+  // Failed and stale candidates also upload records. Only trust the successful run above.
+  const records = await api(`${runPath}/artifacts`);
+  const name = `deployment-record-${websiteSha}-${specsSha}`;
+  return (
+    records?.artifacts?.some((record) => record.name === name && record.expired === false) ?? false
+  );
+}
+
 async function resolve() {
   const event = process.env.EVENT_NAME ?? "";
   const websiteHead = await mainHead(WEBSITE);
@@ -92,16 +125,13 @@ async function resolve() {
 
   let skip = false;
   if (!force) {
-    let last = "";
     try {
-      const variable = await api(`/repos/${WEBSITE}/actions/variables/LAST_DEPLOYED_PAIR`);
-      last = variable?.value ?? "";
-    } catch {
-      // The job token may lack permission to read repository variables (403).
-      // Treat the last deployed pair as unknown and rebuild rather than skip.
-      console.log("::warning::LAST_DEPLOYED_PAIR unreadable; treating as unset and rebuilding.");
+      skip = await alreadyDeployed(websiteSha, specsSha);
+    } catch (error) {
+      console.log(
+        `::warning::Could not verify the latest production deployment. Rebuilding. ${error.message}`,
+      );
     }
-    skip = last === `${websiteSha}:${specsSha}`;
   }
   output({
     website_sha: websiteSha,

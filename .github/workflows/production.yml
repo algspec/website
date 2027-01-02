@@ -32,6 +32,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      deployments: read
     outputs:
       website_sha: ${{ steps.resolve.outputs.website_sha }}
       specs_sha: ${{ steps.resolve.outputs.specs_sha }}
@@ -284,7 +285,7 @@ jobs:
             sleep 10
           done
 
-      - name: Record verified deployment and last deployed pair
+      - name: Record verified deployment
         if: steps.heads.outputs.current == 'true'
         env:
           WEBSITE_SHA: ${{ needs.resolve.outputs.website_sha }}
@@ -296,13 +297,7 @@ jobs:
           PRODUCTION_URL: ${{ steps.production.outputs.production_url }}
           SMOKE_RESULT: production:passed
           WRANGLER_LOG: production-wrangler.log
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: algspec/website
-        run: |
-          set -euo pipefail
-          node bundle/website/scripts/record-deployment.mjs --file build/deployment-record.json --status verified
-          gh variable set LAST_DEPLOYED_PAIR --body "${WEBSITE_SHA}:${SPECS_SHA}" || \
-            echo "::warning title=Deployment record warning::Could not update LAST_DEPLOYED_PAIR; verify repository Actions variable permissions."
+        run: node bundle/website/scripts/record-deployment.mjs --file build/deployment-record.json --status verified
 
       - name: Upload deployment record outside dist
         if: always()
